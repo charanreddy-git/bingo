@@ -1,0 +1,78 @@
+// Bug Bingo — Main Application Entry Point
+
+document.addEventListener('DOMContentLoaded', async () => {
+  // Build language selection cards
+  const grid = document.getElementById('lang-grid');
+  Object.values(LANGUAGES).forEach(lang => {
+    const card = document.createElement('div');
+    card.className = 'lang-card';
+    card.style.setProperty('--accent', lang.color);
+    card.innerHTML = `
+      <div class="lang-icon" style="background:${lang.gradient}">${lang.icon}</div>
+      <h3>${lang.name}</h3>
+      <p class="lang-ext">${lang.extension}</p>
+    `;
+    card.addEventListener('click', () => selectLanguage(lang.id));
+    grid.appendChild(card);
+  });
+
+  // Initialize Monaco Editor
+  await EditorManager.init('monaco-container');
+
+  // Theme toggle
+  document.getElementById('theme-toggle').addEventListener('click', () => {
+    const isDark = EditorManager.toggleTheme();
+    document.body.classList.toggle('light-theme', !isDark);
+    document.getElementById('theme-toggle').textContent = isDark ? '☀️' : '🌙';
+  });
+
+  // Run button
+  document.getElementById('run-btn').addEventListener('click', () => Game.runCode());
+
+  // Language switcher in game
+  document.getElementById('lang-switcher').addEventListener('change', async (e) => {
+    const newLang = e.target.value;
+    if (newLang && newLang !== Game.currentLanguage) {
+      await selectLanguage(newLang);
+    }
+  });
+
+  // Global key shortcuts
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
+      e.preventDefault();
+      Game.runCode();
+    }
+  });
+});
+
+async function selectLanguage(langId) {
+  // Transition screens
+  const selectScreen = document.getElementById('language-select-screen');
+  const gameScreen = document.getElementById('game-screen');
+
+  selectScreen.style.opacity = '0';
+  setTimeout(async () => {
+    selectScreen.style.display = 'none';
+    gameScreen.style.display = 'grid';
+    requestAnimationFrame(() => {
+      gameScreen.style.opacity = '1';
+      EditorManager.layout();
+    });
+
+    // Update language switcher
+    document.getElementById('lang-switcher').value = langId;
+
+    // Start game
+    const success = await Game.start(langId);
+    if (!success) {
+      gameScreen.style.display = 'none';
+      selectScreen.style.display = 'flex';
+      selectScreen.style.opacity = '1';
+    }
+  }, 300);
+}
+
+// Global functions for win celebration buttons
+window.resetGame = () => Game.reset();
+window.exitGame = () => Game.exit();

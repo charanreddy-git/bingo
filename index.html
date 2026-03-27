@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bug Bingo — Debug & Win</title>
+  <meta name="description" content="Bug Bingo: A VS Code-style debugging contest game. Fix bugs in Python, C, C++, and Java to complete BINGO patterns and win!">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css">
+  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+</head>
+<body>
+  <!-- ===================== LANGUAGE SELECT SCREEN ===================== -->
+  <div id="language-select-screen" class="select-screen">
+    <div class="select-content">
+      <div class="logo-area">
+        <span class="logo-icon">🐞</span>
+        <h1 class="logo-title">Bug Bingo</h1>
+        <p class="logo-sub">Fix bugs. Complete patterns. Win the game.</p>
+      </div>
+      <div class="starter-badges">
+        <span class="starter-badge">25 bugs per run</span>
+        <span class="starter-badge">Instant test feedback</span>
+        <span class="starter-badge">Ctrl + Enter to run</span>
+      </div>
+      <div id="lang-grid" class="lang-grid"></div>
+      <p class="select-hint">Choose a language to start debugging</p>
+    </div>
+  </div>
+
+  <!-- ===================== GAME SCREEN ===================== -->
+  <div id="game-screen" class="game-screen" style="display:none;opacity:0">
+    <!-- Top Bar -->
+    <header class="top-bar">
+      <div class="top-bar-left">
+        <span class="top-logo">🐞</span>
+        <span class="top-title">Bug Bingo</span>
+        <select id="lang-switcher" class="lang-switcher">
+          <option value="python">Python</option>
+          <option value="c">C</option>
+          <option value="cpp">C++</option>
+          <option value="java">Java</option>
+        </select>
+      </div>
+      <div class="top-bar-center">
+        <div class="mission-meter">
+          <div class="mission-text">
+            <span>Mission</span>
+            <strong id="mission-progress">0/25</strong>
+          </div>
+          <div class="mission-track">
+            <span id="mission-fill"></span>
+          </div>
+        </div>
+        <div class="bingo-letters">
+          <span class="bingo-letter" style="--c:#FF6B6B">B</span>
+          <span class="bingo-letter" style="--c:#4ECDC4">I</span>
+          <span class="bingo-letter" style="--c:#45B7D1">N</span>
+          <span class="bingo-letter" style="--c:#A78BFA">G</span>
+          <span class="bingo-letter" style="--c:#F59E0B">O</span>
+        </div>
+      </div>
+      <div class="top-bar-right">
+        <div class="stat"><span class="stat-icon-sm">⏱</span><span id="timer-value" class="stat-val">00:00</span></div>
+        <div class="stat"><span class="stat-icon-sm">⭐</span><span id="score-value" class="stat-val">0</span></div>
+        <div class="stat"><span class="stat-icon-sm">🔥</span><span id="streak-value" class="stat-val">0x</span></div>
+        <button id="theme-toggle" class="icon-btn" title="Toggle theme">☀️</button>
+      </div>
+    </header>
+
+    <!-- Side Panel: Bingo Grid -->
+    <aside class="side-panel">
+      <div class="side-section">
+        <h3 class="side-title">Bug Map</h3>
+        <div class="mission-card">
+          <p class="mission-label">Solved</p>
+          <strong id="solved-count" class="solved-count">0 / 25</strong>
+          <p id="active-bug" class="active-bug">Pick any bug to start</p>
+        </div>
+        <div id="bingo-grid" class="bingo-grid"></div>
+      </div>
+    </aside>
+
+    <!-- Problem Panel: Code Snippet + Test Info -->
+    <section class="problem-panel">
+      <div class="panel-header">
+        <div class="panel-header-left">
+          <span class="panel-label">🐞 Buggy Code</span>
+          <span id="problem-title" class="problem-title-inline">Select a Bug</span>
+        </div>
+        <span id="problem-difficulty" class="difficulty-badge">—</span>
+      </div>
+      <div class="panel-body">
+        <pre id="problem-snippet" class="code-snippet"><code>// Click a bug cell from the grid to see the buggy code here.
+// Your job: find and fix the bug in the editor →</code></pre>
+        <div class="test-info">
+          <div id="problem-test" class="test-line"></div>
+          <div id="problem-expected" class="test-line"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Editor Panel -->
+    <section class="editor-panel">
+      <div class="panel-header editor-header">
+        <span class="panel-label">✏️ Editor</span>
+        <button id="run-btn" class="run-btn">▶ Run</button>
+      </div>
+      <div id="monaco-container" class="monaco-container"></div>
+    </section>
+
+    <!-- Console Panel -->
+    <section class="console-panel">
+      <div class="panel-header">
+        <span class="panel-label">⬛ Console</span>
+        <span class="console-hint">Ctrl+Enter to test your fix</span>
+      </div>
+      <pre id="console-output" class="console-output">Ready.
+</pre>
+    </section>
+  </div>
+
+  <!-- ===================== WIN CELEBRATION ===================== -->
+  <div id="win-celebration" class="win-overlay">
+    <div class="win-card">
+      <div class="trophy">🏆</div>
+      <h2 class="win-heading">BINGO!</h2>
+      <p class="win-sub">You've conquered all the bugs!</p>
+      <div class="win-stats">
+        <div class="win-stat"><span class="ws-icon">⏱️</span><div><span class="ws-label">Time</span><span id="final-time" class="ws-val">00:00</span></div></div>
+        <div class="win-stat"><span class="ws-icon">⭐</span><div><span class="ws-label">Score</span><span id="final-score" class="ws-val">0</span></div></div>
+        <div class="win-stat"><span class="ws-icon">🔥</span><div><span class="ws-label">Best Streak</span><span id="final-streak" class="ws-val">0x</span></div></div>
+      </div>
+      <div class="win-buttons">
+        <button class="win-btn" onclick="resetGame()">🔄 Play Again</button>
+        <button class="win-btn win-btn-alt" onclick="exitGame()">🚪 Exit</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Scripts (order matters: dependencies first) -->
+  <script src="data/languages.js"></script>
+  <script src="utils/toast.js"></script>
+  <script src="utils/mock-executor.js"></script>
+  <script src="utils/judge0-executor.js"></script>
+  <script src="components/editor.js"></script>
+  <script src="components/game.js"></script>
+  <script src="app.js"></script>
+  <!-- Monaco loader -->
+  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
+</body>
+</html>
