@@ -1,12 +1,5 @@
- {
-    "dependencies": {
-        "body-parser": "^2.2.0",
-        "cors": "^2.8.5",
-        "express": "^4.21.2",
-        "fs": "0.0.1-security",
-        "path": "^0.12.7"
-    },
-    "scripts": {
-        "start": "node server.js"
-    }
+{
+  "scripts": {
+    "start": "bun run server.js"
+  }
 }
