@@ -34,12 +34,6 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Initialize Monaco Editor
   await EditorManager.init('monaco-container');
 
-  // Theme toggle
-  document.getElementById('theme-toggle').addEventListener('click', () => {
-    const isDark = EditorManager.toggleTheme();
-    document.body.classList.toggle('light-theme', !isDark);
-    document.getElementById('theme-toggle').textContent = isDark ? '☀️' : '🌙';
-  });
 
   // Run button
   document.getElementById('run-btn').addEventListener('click', () => Game.runCode());
