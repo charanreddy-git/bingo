@@ -16,30 +16,25 @@ A small debugging game you can run locally in the browser. Pick a language (Pyth
 
 ### Prerequisites
 
-- Bun (recommended) or Node.js 18+ (the server uses built-in `fetch` and `AbortSignal.timeout()`)
-- npm (if using Node.js)
+- Bun runtime (https://bun.sh)
 
 ### Install & run
 
-Using Bun:
-```bash
-bun start
-```
+Install dependencies and start the local server using Bun:
 
-Using npm:
 ```bash
-npm install
-npm start
+bun install
+bun start
 ```
 
 Then open:
 
 - http://localhost:3001
 
-You can change the port:
+You can change the default port:
 
 ```bash
-PORT=4000 npm start  # or PORT=4000 bun start
+PORT=4000 bun start
 ```
 
 ## Judge0 (optional)
@@ -48,11 +43,11 @@ By default the app tries to reach Judge0 at `http://localhost:2358`. If it can�
 
 To use real execution:
 
-1. Run a Judge0 instance reachable from the Node/Bun server.
+1. Run a Judge0 instance reachable from the Bun server.
 2. Start this app with `JUDGE0_HOST` pointing to your Judge0 base URL.
 
 ```bash
-JUDGE0_HOST=http://localhost:2358 bun start  # or npm start
+JUDGE0_HOST=http://localhost:2358 bun start
 ```
 
 Health endpoints you can use for quick checks:
@@ -71,7 +66,7 @@ Health endpoints you can use for quick checks:
 
 ## Project structure
 
-- [server.js](server.js) — Bun/Node backend server (serves static files and exposes the Judge0 wrapper API)
+- [server.js](server.js) — Bun backend server (serves static files and exposes the Judge0 wrapper API)
 - [index.html](index.html) / [styles.css](styles.css) — UI shell and styling
 - [app.js](app.js) — client entry point (language select, theme toggle, run button)
 - [components/editor.js](components/editor.js) — Monaco editor wrapper
