@@ -10,7 +10,7 @@ A small debugging game you can run locally in the browser. Pick a language (Pyth
 - Two execution modes:
   - **Judge0 mode (real execution)** when a Judge0 instance is reachable
   - **Mock mode (offline)** when Judge0 is unavailable (the app auto-falls back)
-- Scoring, timer, and theme toggle
+- Scoring and timer
 
 ## Quick start
 
@@ -68,7 +68,7 @@ Health endpoints you can use for quick checks:
 
 - [server.js](server.js) — Bun backend server (serves static files and exposes the Judge0 wrapper API)
 - [index.html](index.html) / [styles.css](styles.css) — UI shell and styling
-- [app.js](app.js) — client entry point (language select, theme toggle, run button)
+- [app.js](app.js) — client entry point (language select, run button)
 - [components/editor.js](components/editor.js) — Monaco editor wrapper
 - [components/game.js](components/game.js) — core game state and flow logic
 - [utils/judge0-executor.js](utils/judge0-executor.js) — calls the wrapper API and evaluates visible/hidden tests
