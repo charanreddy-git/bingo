@@ -511,11 +511,6 @@ body {
   background: var(--success-soft);
   border-color: var(--success-border);
 }
-.stat:nth-child(3) { /* Streak */
-  color: var(--warning);
-  background: var(--warning-soft);
-  border-color: rgba(245, 158, 11, 0.2);
-}
 
 .score-pop {
   animation: scorePop 0.3s cubic-bezier(0.2, 0.8, 0.2, 1);
@@ -991,7 +986,7 @@ body {
 
 .win-stats {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 12px;
   margin-bottom: 30px;
 }
