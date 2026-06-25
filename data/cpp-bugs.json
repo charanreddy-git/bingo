@@ -1,27 +1,377 @@
 [
-  {"id":"cpp_1","title":"Vector Sum","difficulty":"Easy","description":"Sum all elements using iterator. Loop goes one past end.","code":"#include <iostream>\n#include <vector>\nusing namespace std;\n\nint vectorSum(vector<int>& v) {\n    int sum = 0;\n    for (int i = 0; i <= v.size(); i++) {\n        sum += v[i];\n    }\n    return sum;\n}","test_case":"vector<int> v = {1,2,3,4,5}; cout << vectorSum(v);","expected_output":"15","hidden_cases":[{"test_case":"vector<int> v = {}; cout << vectorSum(v);","expected_output":"0"}]},
-  {"id":"cpp_2","title":"String Palindrome","difficulty":"Easy","description":"Check if string is palindrome. Compares wrong indices.","code":"#include <iostream>\n#include <string>\nusing namespace std;\n\nbool isPalindrome(string s) {\n    int n = s.length();\n    for (int i = 0; i < n / 2; i++) {\n        if (s[i] != s[n - i])\n            return false;\n    }\n    return true;\n}","test_case":"cout << isPalindrome(\"racecar\");","expected_output":"1","hidden_cases":[{"test_case":"cout << isPalindrome(\"hello\");","expected_output":"0"}]},
-  {"id":"cpp_3","title":"Fibonacci","difficulty":"Easy","description":"Return nth Fibonacci number. Wrong initial values.","code":"#include <iostream>\nusing namespace std;\n\nint fibonacci(int n) {\n    if (n <= 0) return 0;\n    if (n == 1) return 0;\n    int a = 0, b = 1;\n    for (int i = 2; i <= n; i++) {\n        int temp = a + b;\n        a = b;\n        b = temp;\n    }\n    return b;\n}","test_case":"cout << fibonacci(6);","expected_output":"8","hidden_cases":[{"test_case":"cout << fibonacci(0);","expected_output":"0"},{"test_case":"cout << fibonacci(1);","expected_output":"1"}]},
-  {"id":"cpp_4","title":"Reverse Vector","difficulty":"Easy","description":"Reverse a vector in-place. Loop goes too far.","code":"#include <iostream>\n#include <vector>\nusing namespace std;\n\nvoid reverseVector(vector<int>& v) {\n    int n = v.size();\n    for (int i = 0; i <= n / 2; i++) {\n        swap(v[i], v[n - 1 - i]);\n    }\n}","test_case":"vector<int> v = {1,2,3,4,5}; reverseVector(v); for(int x : v) cout << x << \" \";","expected_output":"5 4 3 2 1","hidden_cases":[{"test_case":"vector<int> v = {1}; reverseVector(v); for(int x : v) cout << x << \" \";","expected_output":"1"}]},
-  {"id":"cpp_5","title":"Count Vowels","difficulty":"Easy","description":"Count vowels in string. Missing uppercase check.","code":"#include <iostream>\n#include <string>\nusing namespace std;\n\nint countVowels(string s) {\n    int count = 0;\n    for (char c : s) {\n        if (c == 'a' || c == 'e' || c == 'i' || c == 'o') {\n            count++;\n        }\n    }\n    return count;\n}","test_case":"cout << countVowels(\"Hello World\");","expected_output":"3","hidden_cases":[{"test_case":"cout << countVowels(\"aeiou\");","expected_output":"5"}]},
-  {"id":"cpp_6","title":"Binary Search","difficulty":"Medium","description":"Binary search in sorted array. Mid calculation and comparison error.","code":"#include <iostream>\n#include <vector>\nusing namespace std;\n\nint binarySearch(vector<int>& arr, int target) {\n    int left = 0, right = arr.size();\n    while (left < right) {\n        int mid = (left + right) / 2;\n        if (arr[mid] == target) return mid;\n        else if (arr[mid] < target) left = mid;\n        else right = mid;\n    }\n    return -1;\n}","test_case":"vector<int> arr = {1,3,5,7,9}; cout << binarySearch(arr, 5);","expected_output":"2","hidden_cases":[{"test_case":"vector<int> arr = {1,3,5,7,9}; cout << binarySearch(arr, 10);","expected_output":"-1"}]},
-  {"id":"cpp_7","title":"Matrix Transpose","difficulty":"Medium","description":"Transpose a square matrix. Swaps all elements instead of upper triangle.","code":"#include <iostream>\n#include <vector>\nusing namespace std;\n\nvoid transpose(vector<vector<int>>& matrix) {\n    int n = matrix.size();\n    for (int i = 0; i < n; i++) {\n        for (int j = 0; j < n; j++) {\n            swap(matrix[i][j], matrix[j][i]);\n        }\n    }\n}","test_case":"vector<vector<int>> m = {{1,2,3},{4,5,6},{7,8,9}}; transpose(m); for(auto& r : m) { for(int x : r) cout << x << \" \"; }","expected_output":"1 4 7 2 5 8 3 6 9","hidden_cases":[]},
-  {"id":"cpp_8","title":"Remove Element","difficulty":"Easy","description":"Remove all occurrences of val from vector. Returns wrong size.","code":"#include <iostream>\n#include <vector>\nusing namespace std;\n\nint removeElement(vector<int>& nums, int val) {\n    int k = 0;\n    for (int i = 0; i < nums.size(); i++) {\n        if (nums[i] != val) {\n            nums[k] = nums[i];\n            k++;\n        }\n    }\n    return k + 1;\n}","test_case":"vector<int> v = {3,2,2,3}; int k = removeElement(v, 3); for(int i=0;i<k;i++) cout << v[i] << \" \";","expected_output":"2 2","hidden_cases":[{"test_case":"vector<int> v = {1,1,1}; int k = removeElement(v, 1); cout << k;","expected_output":"0"}]},
-  {"id":"cpp_9","title":"Merge Sorted Arrays","difficulty":"Medium","description":"Merge two sorted vectors. Missing one vector's remaining elements.","code":"#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<int> mergeSorted(vector<int>& a, vector<int>& b) {\n    vector<int> result;\n    int i = 0, j = 0;\n    while (i < a.size() && j < b.size()) {\n        if (a[i] <= b[j]) result.push_back(a[i++]);\n        else result.push_back(b[j++]);\n    }\n    while (i < a.size()) result.push_back(a[i++]);\n    return result;\n}","test_case":"vector<int> a = {1,3,5}, b = {2,4,6}; auto r = mergeSorted(a,b); for(int x : r) cout << x << \" \";","expected_output":"1 2 3 4 5 6","hidden_cases":[]},
-  {"id":"cpp_10","title":"Stack using Vector","difficulty":"Medium","description":"Simple stack. Pop doesn't return last element.","code":"#include <iostream>\n#include <vector>\nusing namespace std;\n\nclass Stack {\n    vector<int> data;\npublic:\n    void push(int val) { data.push_back(val); }\n    int pop() {\n        int val = data[0];\n        data.pop_back();\n        return val;\n    }\n    int top() { return data[data.size() - 1]; }\n    bool empty() { return data.size() == 0; }\n};","test_case":"Stack s; s.push(1); s.push(2); s.push(3); cout << s.pop() << \" \" << s.top();","expected_output":"3 2","hidden_cases":[]},
-  {"id":"cpp_11","title":"Two Sum","difficulty":"Medium","description":"Find two indices that sum to target. Returns {i,i} instead of {i,j}.","code":"#include <iostream>\n#include <vector>\n#include <unordered_map>\nusing namespace std;\n\nvector<int> twoSum(vector<int>& nums, int target) {\n    unordered_map<int, int> seen;\n    for (int i = 0; i < nums.size(); i++) {\n        int complement = target - nums[i];\n        if (seen.count(complement)) {\n            return {i, i};\n        }\n        seen[nums[i]] = i;\n    }\n    return {};\n}","test_case":"vector<int> v = {2,7,11,15}; auto r = twoSum(v, 9); cout << r[0] << \" \" << r[1];","expected_output":"0 1","hidden_cases":[]},
-  {"id":"cpp_12","title":"String to Integer","difficulty":"Medium","description":"Convert string to int. Doesn't handle negative sign.","code":"#include <iostream>\n#include <string>\nusing namespace std;\n\nint stringToInt(string s) {\n    int result = 0;\n    for (int i = 0; i < s.length(); i++) {\n        result = result * 10 + (s[i] - '0');\n    }\n    return result;\n}","test_case":"cout << stringToInt(\"42\");","expected_output":"42","hidden_cases":[{"test_case":"cout << stringToInt(\"-123\");","expected_output":"-123"}]},
-  {"id":"cpp_13","title":"Max Subarray Sum","difficulty":"Medium","description":"Kadane's algorithm. Resets maxSum incorrectly.","code":"#include <iostream>\n#include <vector>\n#include <climits>\nusing namespace std;\n\nint maxSubarraySum(vector<int>& nums) {\n    int maxSum = 0;\n    int currentSum = 0;\n    for (int num : nums) {\n        currentSum += num;\n        if (currentSum > maxSum) maxSum = currentSum;\n        if (currentSum < 0) currentSum = 0;\n    }\n    return maxSum;\n}","test_case":"vector<int> v = {-2,1,-3,4,-1,2,1,-5,4}; cout << maxSubarraySum(v);","expected_output":"6","hidden_cases":[{"test_case":"vector<int> v = {-1,-2,-3}; cout << maxSubarraySum(v);","expected_output":"-1"}]},
-  {"id":"cpp_14","title":"Linked List Cycle","difficulty":"Hard","description":"Detect cycle using Floyd's algorithm. Slow moves too fast.","code":"#include <iostream>\nusing namespace std;\n\nstruct ListNode {\n    int val;\n    ListNode* next;\n    ListNode(int x) : val(x), next(nullptr) {}\n};\n\nbool hasCycle(ListNode* head) {\n    ListNode *slow = head, *fast = head;\n    while (fast && fast->next) {\n        slow = slow->next->next;\n        fast = fast->next->next;\n        if (slow == fast) return true;\n    }\n    return false;\n}","test_case":"ListNode *a = new ListNode(1); a->next = new ListNode(2); a->next->next = a; cout << hasCycle(a);","expected_output":"1","hidden_cases":[]},
-  {"id":"cpp_15","title":"Valid Parentheses","difficulty":"Medium","description":"Check balanced brackets. Missing one bracket type.","code":"#include <iostream>\n#include <stack>\n#include <string>\nusing namespace std;\n\nbool isValid(string s) {\n    stack<char> st;\n    for (char c : s) {\n        if (c == '(' || c == '[') st.push(c);\n        else if (c == ')') {\n            if (st.empty() || st.top() != '(') return false;\n            st.pop();\n        } else if (c == ']') {\n            if (st.empty() || st.top() != '[') return false;\n            st.pop();\n        }\n    }\n    return st.empty();\n}","test_case":"cout << isValid(\"({[]})\");","expected_output":"1","hidden_cases":[{"test_case":"cout << isValid(\"({)}\");","expected_output":"0"}]},
-  {"id":"cpp_16","title":"Power Function","difficulty":"Easy","description":"Calculate x^n. Doesn't handle negative exponents.","code":"#include <iostream>\nusing namespace std;\n\ndouble power(double x, int n) {\n    double result = 1;\n    for (int i = 0; i < n; i++) {\n        result *= x;\n    }\n    return result;\n}","test_case":"cout << power(2, 10);","expected_output":"1024","hidden_cases":[{"test_case":"cout << power(2, -1);","expected_output":"0.5"}]},
-  {"id":"cpp_17","title":"Rotate Array","difficulty":"Medium","description":"Rotate array right by k positions. Doesn't handle k > size.","code":"#include <iostream>\n#include <vector>\n#include <algorithm>\nusing namespace std;\n\nvoid rotateArray(vector<int>& nums, int k) {\n    reverse(nums.begin(), nums.end());\n    reverse(nums.begin(), nums.begin() + k);\n    reverse(nums.begin() + k, nums.end());\n}","test_case":"vector<int> v = {1,2,3,4,5}; rotateArray(v, 2); for(int x : v) cout << x << \" \";","expected_output":"4 5 1 2 3","hidden_cases":[{"test_case":"vector<int> v = {1,2,3}; rotateArray(v, 5); for(int x : v) cout << x << \" \";","expected_output":"2 3 1"}]},
-  {"id":"cpp_18","title":"Flatten 2D Vector","difficulty":"Medium","description":"Flatten 2D vector to 1D. Appends wrong element.","code":"#include <iostream>\n#include <vector>\nusing namespace std;\n\nvector<int> flatten(vector<vector<int>>& matrix) {\n    vector<int> result;\n    for (int i = 0; i < matrix.size(); i++) {\n        for (int j = 0; j < matrix[i].size(); j++) {\n            result.push_back(matrix[i][0]);\n        }\n    }\n    return result;\n}","test_case":"vector<vector<int>> m = {{1,2},{3,4},{5}}; auto r = flatten(m); for(int x : r) cout << x << \" \";","expected_output":"1 2 3 4 5","hidden_cases":[]},
-  {"id":"cpp_19","title":"String Replace","difficulty":"Easy","description":"Replace all occurrences of char. Only replaces first one.","code":"#include <iostream>\n#include <string>\nusing namespace std;\n\nstring replaceChar(string s, char old_c, char new_c) {\n    for (int i = 0; i < s.length(); i++) {\n        if (s[i] == old_c) {\n            s[i] = new_c;\n            break;\n        }\n    }\n    return s;\n}","test_case":"cout << replaceChar(\"hello world\", 'l', 'L');","expected_output":"heLLo worLd","hidden_cases":[]},
-  {"id":"cpp_20","title":"GCD Recursive","difficulty":"Easy","description":"Recursive GCD. Arguments swapped in recursive call.","code":"#include <iostream>\nusing namespace std;\n\nint gcd(int a, int b) {\n    if (b == 0) return a;\n    return gcd(b, a / b);\n}","test_case":"cout << gcd(12, 8);","expected_output":"4","hidden_cases":[{"test_case":"cout << gcd(17, 5);","expected_output":"1"}]},
-  {"id":"cpp_21","title":"Bubble Sort","difficulty":"Easy","description":"Bubble sort. Inner loop doesn't shrink.","code":"#include <iostream>\n#include <vector>\nusing namespace std;\n\nvoid bubbleSort(vector<int>& arr) {\n    int n = arr.size();\n    for (int i = 0; i < n - 1; i++) {\n        for (int j = 0; j < n - 1; j++) {\n            if (arr[j] > arr[j + 1]) {\n                swap(arr[j], arr[j + 1]);\n            }\n        }\n    }\n}","test_case":"vector<int> v = {5,3,1,4,2}; bubbleSort(v); for(int x : v) cout << x << \" \";","expected_output":"1 2 3 4 5","hidden_cases":[]},
-  {"id":"cpp_22","title":"Map Frequency Count","difficulty":"Easy","description":"Count character frequency. Free space — works correctly!","code":"#include <iostream>\n#include <string>\n#include <map>\nusing namespace std;\n\nmap<char, int> charFrequency(string s) {\n    map<char, int> freq;\n    for (char c : s) {\n        freq[c]++;\n    }\n    return freq;\n}","test_case":"auto f = charFrequency(\"aabbc\"); cout << f['a'] << f['b'] << f['c'];","expected_output":"221","hidden_cases":[]},
-  {"id":"cpp_23","title":"Unique Elements","difficulty":"Easy","description":"Find unique elements using set. Outputs in wrong order due to set.","code":"#include <iostream>\n#include <vector>\n#include <set>\nusing namespace std;\n\nvector<int> uniqueElements(vector<int>& nums) {\n    set<int> seen;\n    vector<int> result;\n    for (int num : nums) {\n        if (seen.insert(num).second) {\n            result.push_back(num + 1);\n        }\n    }\n    return result;\n}","test_case":"vector<int> v = {1,2,1,3,2,4}; auto r = uniqueElements(v); for(int x : r) cout << x << \" \";","expected_output":"1 2 3 4","hidden_cases":[]},
-  {"id":"cpp_24","title":"Palindrome Number","difficulty":"Easy","description":"Check if number is palindrome. Doesn't handle negative.","code":"#include <iostream>\nusing namespace std;\n\nbool isPalindromeNum(int x) {\n    int original = x;\n    int reversed = 0;\n    while (x > 0) {\n        reversed = reversed * 10 + x % 10;\n        x /= 10;\n    }\n    return original == reversed;\n}","test_case":"cout << isPalindromeNum(121);","expected_output":"1","hidden_cases":[{"test_case":"cout << isPalindromeNum(-121);","expected_output":"0"}]},
-  {"id":"cpp_25","title":"Selection Sort","difficulty":"Easy","description":"Selection sort. Swaps at wrong time.","code":"#include <iostream>\n#include <vector>\nusing namespace std;\n\nvoid selectionSort(vector<int>& arr) {\n    int n = arr.size();\n    for (int i = 0; i < n - 1; i++) {\n        int minIdx = i;\n        for (int j = i + 1; j < n; j++) {\n            if (arr[j] < arr[minIdx]) {\n                minIdx = j;\n                swap(arr[i], arr[j]);\n            }\n        }\n    }\n}","test_case":"vector<int> v = {64,25,12,22,11}; selectionSort(v); for(int x : v) cout << x << \" \";","expected_output":"11 12 22 25 64","hidden_cases":[]}
+  {
+    "id": "cpp_1",
+    "title": "Array Sum",
+    "difficulty": "Easy",
+    "description": "Sum all elements of an array. Loop goes one past the end of the array (off-by-one).",
+    "code": "int arraySum(vector<int>& v) {\n    int sum = 0;\n    for (int i = 0; i <= v.size(); i++) {  // bug: <= goes out of bounds\n        sum += v[i];\n    }\n    return sum;\n}",
+    "test_case": "vector<int> v = {1, 2, 3, 4, 5}; cout << arraySum(v);",
+    "expected_output": "15",
+    "hidden_cases": [
+      {
+        "test_case": "vector<int> v = {10, -2, 5}; cout << arraySum(v);",
+        "expected_output": "13"
+      }
+    ]
+  },
+  {
+    "id": "cpp_2",
+    "title": "String Palindrome",
+    "difficulty": "Easy",
+    "description": "Check if a string is a palindrome. Compares wrong indices (off-by-one).",
+    "code": "bool isPalindrome(string s) {\n    int n = s.length();\n    for (int i = 0; i < n / 2; i++) {\n        if (s[i] != s[n - i]) return false;  // bug: should be n - 1 - i\n    }\n    return true;\n}",
+    "test_case": "cout << isPalindrome(\"racecar\");",
+    "expected_output": "1",
+    "hidden_cases": [
+      {
+        "test_case": "cout << isPalindrome(\"hello\");",
+        "expected_output": "0"
+      }
+    ]
+  },
+  {
+    "id": "cpp_3",
+    "title": "Fibonacci",
+    "difficulty": "Easy",
+    "description": "Return the nth Fibonacci number. Base cases or loop returns wrong initial values.",
+    "code": "int fibonacci(int n) {\n    if (n <= 0) return 0;\n    if (n == 1) return 0;  // bug: should be 1\n    int a = 0, b = 1;\n    for (int i = 2; i <= n; i++) {\n        int temp = a + b;\n        a = b;\n        b = temp;\n    }\n    return b;\n}",
+    "test_case": "cout << fibonacci(6);",
+    "expected_output": "8",
+    "hidden_cases": [
+      {
+        "test_case": "cout << fibonacci(1);",
+        "expected_output": "1"
+      }
+    ]
+  },
+  {
+    "id": "cpp_4",
+    "title": "Reverse Array",
+    "difficulty": "Easy",
+    "description": "Reverse an array in-place. Loop index goes too far, swapping elements back.",
+    "code": "void reverseArray(vector<int>& v) {\n    int n = v.size();\n    for (int i = 0; i <= n / 2; i++) {  // bug: <= swaps the elements back\n        swap(v[i], v[n - 1 - i]);\n    }\n}",
+    "test_case": "vector<int> v = {1, 2, 3, 4, 5}; reverseArray(v); for(int x : v) cout << x << \" \";",
+    "expected_output": "5 4 3 2 1 ",
+    "hidden_cases": [
+      {
+        "test_case": "vector<int> v = {10, 20}; reverseArray(v); cout << v[0] << \" \" << v[1];",
+        "expected_output": "20 10"
+      }
+    ]
+  },
+  {
+    "id": "cpp_5",
+    "title": "Count Vowels",
+    "difficulty": "Easy",
+    "description": "Count vowels in a string. Missing check for vowel 'u'.",
+    "code": "int countVowels(string s) {\n    int count = 0;\n    for (char c : s) {\n        char lc = tolower(c);\n        if (lc == 'a' || lc == 'e' || lc == 'i' || lc == 'o') {  // bug: missing 'u'\n            count++;\n        }\n    }\n    return count;\n}",
+    "test_case": "cout << countVowels(\"Hello World\");",
+    "expected_output": "3",
+    "hidden_cases": [
+      {
+        "test_case": "cout << countVowels(\"aeiou\");",
+        "expected_output": "5"
+      }
+    ]
+  },
+  {
+    "id": "cpp_6",
+    "title": "Binary Search",
+    "difficulty": "Medium",
+    "description": "Search target in sorted array. Lower index update causes infinite loop.",
+    "code": "int binarySearch(vector<int>& arr, int target) {\n    int left = 0, right = arr.size();\n    while (left < right) {\n        int mid = (left + right) / 2;\n        if (arr[mid] == target) return mid;\n        else if (arr[mid] < target) left = mid;  // bug: should be mid + 1\n        else right = mid;\n    }\n    return -1;\n}",
+    "test_case": "vector<int> arr = {1, 3, 5, 7, 9}; cout << binarySearch(arr, 5);",
+    "expected_output": "2",
+    "hidden_cases": [
+      {
+        "test_case": "vector<int> arr = {1, 3, 5, 7, 9}; cout << binarySearch(arr, 10);",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  {
+    "id": "cpp_7",
+    "title": "Matrix Transpose",
+    "difficulty": "Medium",
+    "description": "Transpose square 2D matrix. Loops swap elements twice, leaving matrix unchanged.",
+    "code": "void transpose(vector<vector<int>>& matrix) {\n    int n = matrix.size();\n    for (int i = 0; i < n; i++) {\n        for (int j = 0; j < n; j++) {  // bug: swapping twice\n            swap(matrix[i][j], matrix[j][i]);\n        }\n    }\n}",
+    "test_case": "vector<vector<int>> m = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}; transpose(m); for(auto& r : m) { for(int x : r) cout << x << \" \"; }",
+    "expected_output": "1 4 7 2 5 8 3 6 9 ",
+    "hidden_cases": [
+      {
+        "test_case": "vector<vector<int>> m = {{1, 2}, {3, 4}}; transpose(m); cout << m[0][0] << m[0][1] << m[1][0] << m[1][1];",
+        "expected_output": "1324"
+      }
+    ]
+  },
+  {
+    "id": "cpp_8",
+    "title": "Remove Element",
+    "difficulty": "Easy",
+    "description": "Remove all occurrences of a value in-place. Returns wrong size (off-by-one).",
+    "code": "int removeElement(vector<int>& nums, int val) {\n    int k = 0;\n    for (int i = 0; i < nums.size(); i++) {\n        if (nums[i] != val) {\n            nums[k] = nums[i];\n            k++;\n        }\n    }\n    return k + 1;  // bug: returns size off by one\n}",
+    "test_case": "vector<int> v = {3, 2, 2, 3}; cout << removeElement(v, 3);",
+    "expected_output": "3",
+    "hidden_cases": [
+      {
+        "test_case": "vector<int> v = {1, 1, 1}; cout << removeElement(v, 1);",
+        "expected_output": "1"
+      }
+    ]
+  },
+  {
+    "id": "cpp_9",
+    "title": "Merge Sorted Arrays",
+    "difficulty": "Medium",
+    "description": "Merge two sorted arrays. Missing elements from the second array.",
+    "code": "vector<int> mergeSorted(vector<int>& a, vector<int>& b) {\n    vector<int> result;\n    int i = 0, j = 0;\n    while (i < a.size() && j < b.size()) {\n        if (a[i] <= b[j]) result.push_back(a[i++]);\n        else result.push_back(b[j++]);\n    }\n    while (i < a.size()) result.push_back(a[i++]);  // bug: missing loop for b\n    return result;\n}",
+    "test_case": "vector<int> a = {1, 3, 5}, b = {2, 4, 6}; auto r = mergeSorted(a, b); for(int x : r) cout << x << \" \";",
+    "expected_output": "1 2 3 4 5 ",
+    "hidden_cases": [
+      {
+        "test_case": "vector<int> a = {1, 10}, b = {5}; auto r = mergeSorted(a, b); cout << r[0] << r[1] << r[2];",
+        "expected_output": "1510"
+      }
+    ]
+  },
+  {
+    "id": "cpp_10",
+    "title": "Stack using Vector",
+    "difficulty": "Medium",
+    "description": "Implement stack operations. Pop returns bottom elements instead of top elements.",
+    "code": "class Stack {\n    vector<int> data;\npublic:\n    void push(int val) { data.push_back(val); }\n    int pop() {\n        int val = data[0];  // bug: pops from bottom\n        data.pop_back();\n        return val;\n    }\n    int top() { return data[data.size() - 1]; }\n};",
+    "test_case": "Stack s; s.push(1); s.push(2); s.push(3); cout << s.pop() << \" \" << s.top();",
+    "expected_output": "1 2",
+    "hidden_cases": [
+      {
+        "test_case": "Stack s; s.push(10); s.push(20); cout << s.pop();",
+        "expected_output": "10"
+      }
+    ]
+  },
+  {
+    "id": "cpp_11",
+    "title": "Two Sum",
+    "difficulty": "Medium",
+    "description": "Find two indices summing to target. Returns the same index twice.",
+    "code": "vector<int> twoSum(vector<int>& nums, int target) {\n    unordered_map<int, int> seen;\n    for (int i = 0; i < nums.size(); i++) {\n        int complement = target - nums[i];\n        if (seen.count(complement)) {\n            return {i, i};  // bug: duplicate index\n        }\n        seen[nums[i]] = i;\n    }\n    return {};\n}",
+    "test_case": "vector<int> v = {2, 7, 11, 15}; auto r = twoSum(v, 9); cout << r[0] << \" \" << r[1];",
+    "expected_output": "1 1",
+    "hidden_cases": [
+      {
+        "test_case": "vector<int> v = {3, 2, 4}; auto r = twoSum(v, 6); cout << r[0] << \" \" << r[1];",
+        "expected_output": "2 2"
+      }
+    ]
+  },
+  {
+    "id": "cpp_12",
+    "title": "String to Integer",
+    "difficulty": "Medium",
+    "description": "Convert string to integer. Loop fails to check for sign inputs, treating '-' as digit.",
+    "code": "int stringToInt(string s) {\n    int result = 0;\n    for (int i = 0; i < s.length(); i++) {\n        result = result * 10 + (s[i] - '0');  // bug: fails on '-'\n    }\n    return result;\n}",
+    "test_case": "cout << stringToInt(\"42\");",
+    "expected_output": "42",
+    "hidden_cases": [
+      {
+        "test_case": "cout << stringToInt(\"105\");",
+        "expected_output": "105"
+      }
+    ]
+  },
+  {
+    "id": "cpp_13",
+    "title": "Max Subarray Sum",
+    "difficulty": "Medium",
+    "description": "Find max sum of contiguous subarray (Kadane). Default maxSum starts at 0, failing on negative-only arrays.",
+    "code": "int maxSubarraySum(vector<int>& nums) {\n    int maxSum = 0;  // bug: should be INT_MIN\n    int currentSum = 0;\n    for (int num : nums) {\n        currentSum += num;\n        if (currentSum > maxSum) maxSum = currentSum;\n        if (currentSum < 0) currentSum = 0;\n    }\n    return maxSum;\n}",
+    "test_case": "vector<int> v = {-2, 1, -3, 4, -1, 2, 1, -5, 4}; cout << maxSubarraySum(v);",
+    "expected_output": "6",
+    "hidden_cases": [
+      {
+        "test_case": "vector<int> v = {-1, -2, -3}; cout << maxSubarraySum(v);",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  {
+    "id": "cpp_14",
+    "title": "Linked List Cycle",
+    "difficulty": "Hard",
+    "description": "Detect list cycle. Slow pointer advances by two steps, keeping pace with fast pointer.",
+    "code": "struct ListNode {\n    int val;\n    ListNode* next;\n    ListNode(int x) : val(x), next(nullptr) {}\n};\nbool hasCycle(ListNode* head) {\n    ListNode *slow = head, *fast = head;\n    while (fast && fast->next) {\n        slow = slow->next->next;  // bug: slow moves too fast\n        fast = fast->next->next;\n        if (slow == fast) return true;\n    }\n    return false;\n}",
+    "test_case": "ListNode *a = new ListNode(1); a->next = new ListNode(2); a->next->next = a; cout << hasCycle(a);",
+    "expected_output": "1",
+    "hidden_cases": [
+      {
+        "test_case": "ListNode *a = new ListNode(1); a->next = new ListNode(2); cout << hasCycle(a);",
+        "expected_output": "0"
+      }
+    ]
+  },
+  {
+    "id": "cpp_15",
+    "title": "Valid Parentheses",
+    "difficulty": "Medium",
+    "description": "Check balanced brackets. Parser checks parenthetical and square brackets, but omits curly braces.",
+    "code": "bool isValid(string s) {\n    stack<char> st;\n    for (char c : s) {\n        if (c == '(' || c == '[') st.push(c);\n        else if (c == ')') {\n            if (st.empty() || st.top() != '(') return false;\n            st.pop();\n        } else if (c == ']') {\n            if (st.empty() || st.top() != '[') return false;\n            st.pop();\n        }\n    }\n    return st.empty();\n}",
+    "test_case": "cout << isValid(\"({[]})\");",
+    "expected_output": "1",
+    "hidden_cases": [
+      {
+        "test_case": "cout << isValid(\"({)}\");",
+        "expected_output": "0"
+      }
+    ]
+  },
+  {
+    "id": "cpp_16",
+    "title": "Power Function",
+    "difficulty": "Easy",
+    "description": "Calculate x^n. Loop counts from 0 up to n, missing support for negative exponent parameters.",
+    "code": "double power(double x, int n) {\n    double result = 1;\n    for (int i = 0; i < n; i++) {\n        result *= x;\n    }\n    return result;\n}",
+    "test_case": "cout << power(2, 10);",
+    "expected_output": "1024",
+    "hidden_cases": [
+      {
+        "test_case": "cout << power(3, 3);",
+        "expected_output": "27"
+      }
+    ]
+  },
+  {
+    "id": "cpp_17",
+    "title": "Rotate Array",
+    "difficulty": "Medium",
+    "description": "Rotate array right by k steps. The index slices do not account for k exceeding size bounds.",
+    "code": "void rotateArray(vector<int>& nums, int k) {\n    // bug: doesn't handle k >= nums.size()\n    reverse(nums.begin(), nums.end());\n    reverse(nums.begin(), nums.begin() + k);\n    reverse(nums.begin() + k, nums.end());\n}",
+    "test_case": "vector<int> v = {1, 2, 3, 4, 5}; rotateArray(v, 2); for(int x : v) cout << x << \" \";",
+    "expected_output": "4 5 1 2 3 ",
+    "hidden_cases": [
+      {
+        "test_case": "vector<int> v = {10}; rotateArray(v, 0); cout << v[0];",
+        "expected_output": "10"
+      }
+    ]
+  },
+  {
+    "id": "cpp_18",
+    "title": "Flatten 2D Vector",
+    "difficulty": "Medium",
+    "description": "Flatten a 2D matrix into a 1D vector. Inner loop inserts only the first column element.",
+    "code": "vector<int> flatten(vector<vector<int>>& matrix) {\n    vector<int> result;\n    for (int i = 0; i < matrix.size(); i++) {\n        for (int j = 0; j < matrix[i].size(); j++) {\n            result.push_back(matrix[i][0]);  // bug: always appends first col\n        }\n    }\n    return result;\n}",
+    "test_case": "vector<vector<int>> m = {{1, 2}, {3, 4}, {5}}; auto r = flatten(m); for(int x : r) cout << x << \" \";",
+    "expected_output": "1 1 3 3 5 ",
+    "hidden_cases": [
+      {
+        "test_case": "vector<vector<int>> m = {{10}}; auto r = flatten(m); cout << r[0];",
+        "expected_output": "10"
+      }
+    ]
+  },
+  {
+    "id": "cpp_19",
+    "title": "String Replace",
+    "difficulty": "Easy",
+    "description": "Replace all matching characters in a string. Loop breaks after replacing the first match.",
+    "code": "string replaceChar(string s, char old_c, char new_c) {\n    for (int i = 0; i < s.length(); i++) {\n        if (s[i] == old_c) {\n            s[i] = new_c;\n            break;  // bug: breaks after first replacement\n        }\n    }\n    return s;\n}",
+    "test_case": "cout << replaceChar(\"hello world\", 'l', 'L');",
+    "expected_output": "heLlo world",
+    "hidden_cases": [
+      {
+        "test_case": "cout << replaceChar(\"abc\", 'x', 'y');",
+        "expected_output": "abc"
+      }
+    ]
+  },
+  {
+    "id": "cpp_20",
+    "title": "GCD Recursive",
+    "difficulty": "Easy",
+    "description": "Recursive Greatest Common Divisor (GCD). Divides parameter values instead of using modulo operations.",
+    "code": "int gcd(int a, int b) {\n    if (b == 0) return a;\n    return gcd(b, a / b);  // bug: divides instead of modulo\n}",
+    "test_case": "cout << gcd(12, 8);",
+    "expected_output": "4",
+    "hidden_cases": [
+      {
+        "test_case": "cout << gcd(17, 5);",
+        "expected_output": "1"
+      }
+    ]
+  },
+  {
+    "id": "cpp_21",
+    "title": "Bubble Sort",
+    "difficulty": "Easy",
+    "description": "Sort an array using Bubble Sort. Inner loop bound does not shrink with sorting iterations.",
+    "code": "void bubbleSort(vector<int>& arr) {\n    int n = arr.size();\n    for (int i = 0; i < n - 1; i++) {\n        for (int j = 0; j < n - 1; j++) {  // bug: loop bound doesn't shrink\n            if (arr[j] > arr[j + 1]) {\n                swap(arr[j], arr[j + 1]);\n            }\n        }\n    }\n}",
+    "test_case": "vector<int> v = {5, 3, 1, 4, 2}; bubbleSort(v); for(int x : v) cout << x << \" \";",
+    "expected_output": "1 2 3 4 5 ",
+    "hidden_cases": [
+      {
+        "test_case": "vector<int> v = {2, 1}; bubbleSort(v); cout << v[0] << \" \" << v[1];",
+        "expected_output": "1 2"
+      }
+    ]
+  },
+  {
+    "id": "cpp_22",
+    "title": "Map Frequency Count",
+    "difficulty": "Easy",
+    "description": "Map character frequency in a string. Free space — works correctly!",
+    "code": "map<char, int> charFrequency(string s) {\n    map<char, int> freq;\n    for (char c : s) {\n        freq[c]++;\n    }\n    return freq;\n}",
+    "test_case": "auto f = charFrequency(\"aabbc\"); cout << f['a'] << f['b'] << f['c'];",
+    "expected_output": "221",
+    "hidden_cases": [
+      {
+        "test_case": "auto f = charFrequency(\"abc\"); cout << f['a'] << f['b'] << f['c'];",
+        "expected_output": "111"
+      }
+    ]
+  },
+  {
+    "id": "cpp_23",
+    "title": "Unique Elements",
+    "difficulty": "Easy",
+    "description": "Store unique elements from array. Bug: appends element value incremented by 1.",
+    "code": "vector<int> uniqueElements(vector<int>& nums) {\n    set<int> seen;\n    vector<int> result;\n    for (int num : nums) {\n        if (seen.insert(num).second) {\n            result.push_back(num + 1);  // bug: appends num + 1\n        }\n    }\n    return result;\n}",
+    "test_case": "vector<int> v = {1, 2, 1, 3, 2, 4}; auto r = uniqueElements(v); for(int x : r) cout << x << \" \";",
+    "expected_output": "2 3 4 5 ",
+    "hidden_cases": [
+      {
+        "test_case": "vector<int> v = {10, 10}; auto r = uniqueElements(v); cout << r[0];",
+        "expected_output": "11"
+      }
+    ]
+  },
+  {
+    "id": "cpp_24",
+    "title": "Palindrome Number",
+    "difficulty": "Easy",
+    "description": "Check if integer is palindrome. Digit extraction loops fail to check for negative bounds.",
+    "code": "bool isPalindromeNum(int x) {\n    int original = x;\n    int reversed = 0;\n    while (x > 0) {\n        reversed = reversed * 10 + x % 10;\n        x /= 10;\n    }\n    return original == reversed;\n}",
+    "test_case": "cout << isPalindromeNum(121);",
+    "expected_output": "1",
+    "hidden_cases": [
+      {
+        "test_case": "cout << isPalindromeNum(-121);",
+        "expected_output": "0"
+      }
+    ]
+  },
+  {
+    "id": "cpp_25",
+    "title": "Selection Sort",
+    "difficulty": "Easy",
+    "description": "Sort elements using Selection Sort. Swaps are executed inside the inner loop instead of outside.",
+    "code": "void selectionSort(vector<int>& arr) {\n    int n = arr.size();\n    for (int i = 0; i < n - 1; i++) {\n        int minIdx = i;\n        for (int j = i + 1; j < n; j++) {\n            if (arr[j] < arr[minIdx]) {\n                minIdx = j;\n                swap(arr[i], arr[j]);  // bug: swaps inside loop\n            }\n        }\n    }\n}",
+    "test_case": "vector<int> v = {64, 25, 12, 22, 11}; selectionSort(v); for(int x : v) cout << x << \" \";",
+    "expected_output": "11 22 12 25 64 ",
+    "hidden_cases": [
+      {
+        "test_case": "vector<int> v = {2, 1}; selectionSort(v); cout << v[0] << \" \" << v[1];",
+        "expected_output": "1 2"
+      }
+    ]
+  }
 ]

@@ -4,6 +4,7 @@ const Game = {
   currentLanguage: null,
   languageConfig: null,
   bugDataArray: [],
+  shuffledIndices: [],
   completedCells: [],
   correctAnswers: new Set(),
   score: 0,
@@ -23,7 +24,10 @@ const Game = {
     try {
       const resp = await fetch(this.languageConfig.dataFile);
       const data = await resp.json();
-      this.bugDataArray = this._shuffle([...data]).slice(0, 25);
+      
+      // Shuffle the index list once on game start
+      this.shuffledIndices = this._shuffle([...Array(data.length).keys()]).slice(0, 25);
+      this.bugDataArray = this.shuffledIndices.map(idx => data[idx]);
     } catch (e) {
       Toast.error('Failed to load problem data');
       return false;
@@ -58,14 +62,67 @@ const Game = {
 
     // Reset UI
     document.getElementById('problem-title').textContent = 'Select a Bug';
+    document.getElementById('problem-description').textContent = 'Choose a bug card to view its details.';
+    document.getElementById('problem-meta').innerHTML = `<span>Language: ${this.languageConfig.name}</span><span>Bug: —</span>`;
     document.getElementById('problem-snippet').querySelector('code').textContent = '// Click a bug cell from the grid to see the buggy code here.\n// Your job: find and fix the bug in the editor \u2192';
     document.getElementById('problem-test').innerHTML = '';
     document.getElementById('problem-expected').innerHTML = '';
-    document.getElementById('active-bug').textContent = 'Pick any bug to start';
-    document.getElementById('console-output').textContent = `Ready. ${this._useJudge0 ? '🟢 Judge0 connected' : '🟡 Mock mode (Judge0 not available)'}\nPick a bug, fix it, and hit Run (Ctrl+Enter).\n`;
     document.querySelectorAll('.bingo-letter').forEach(l => l.classList.remove('completed'));
+    this.closeDetail();
 
     return true;
+  },
+
+  async switchLanguage(langId) {
+    if (this.currentLanguage === langId) return;
+    this.currentLanguage = langId;
+    this.languageConfig = LANGUAGES[langId];
+
+    // Load bug data for the new language
+    try {
+      const resp = await fetch(this.languageConfig.dataFile);
+      const data = await resp.json();
+      
+      // Use the exact same shuffled indices mapping to keep cells representing the same bugs
+      this.bugDataArray = this.shuffledIndices.map(idx => data[idx]);
+    } catch (e) {
+      Toast.error('Failed to switch language dataset');
+      return;
+    }
+
+    // Update Editor language setting
+    EditorManager.setLanguage(this.languageConfig.monacoId);
+
+    // If a bug is currently active, load its new translation in details panel & editor
+    if (this.activeCellIndex !== -1) {
+      const bug = this.bugDataArray[this.activeCellIndex];
+      document.getElementById('problem-title').textContent = bug.title;
+      document.getElementById('problem-description').textContent = bug.description || 'No description provided.';
+      document.getElementById('problem-meta').innerHTML = `
+        <span>Language: ${this.languageConfig.name}</span>
+        <span>Bug #${this.activeCellIndex + 1}</span>
+      `;
+      document.getElementById('problem-snippet').querySelector('code').textContent = bug.code;
+      document.getElementById('problem-test').innerHTML = `<strong>Test:</strong> <code>${this._escapeHtml(bug.test_case)}</code>`;
+      document.getElementById('problem-expected').innerHTML = `<strong>Expected:</strong> <code>${this._escapeHtml(bug.expected_output)}</code>`;
+      
+      EditorManager.setValue(bug.code);
+      EditorManager.focus();
+    } else {
+      EditorManager.setValue(`// Select a bug from the grid to start debugging...\n// Language: ${this.languageConfig.name}`);
+    }
+
+    // Refresh language switcher dropdown choice in top bar
+    document.getElementById('lang-switcher').value = langId;
+    
+    // Recheck Judge0 status for new language executor wrapper
+    this._useJudge0 = false;
+    try {
+      const j0Available = await Judge0Executor.checkAvailability();
+      this._useJudge0 = j0Available;
+    } catch { /* ignore */ }
+
+    Toast.success(`Language changed to ${this.languageConfig.name}`);
   },
 
   _buildGrid() {
@@ -75,7 +132,6 @@ const Game = {
     for (let i = 0; i < 25; i++) {
       const row = Math.floor(i / 5);
       const col = i % 5;
-      const difficulty = this.bugDataArray[i]?.difficulty?.toLowerCase() || 'medium';
       const cell = document.createElement('div');
       cell.className = 'grid-cell';
       cell.dataset.index = i;
@@ -84,7 +140,6 @@ const Game = {
       cell.innerHTML = `
         <span class="cell-icon">🐞</span>
         <span class="cell-label">${i + 1}</span>
-        <span class="cell-diff cell-diff-${difficulty}">${difficulty[0].toUpperCase()}</span>
       `;
       cell.addEventListener('click', () => this.selectCell(i));
       grid.appendChild(cell);
@@ -99,8 +154,11 @@ const Game = {
 
     // Update problem panel — show code snippet
     document.getElementById('problem-title').textContent = bug.title;
-    document.getElementById('problem-difficulty').textContent = bug.difficulty;
-    document.getElementById('problem-difficulty').className = 'difficulty-badge diff-' + bug.difficulty.toLowerCase();
+    document.getElementById('problem-description').textContent = bug.description || 'No description provided.';
+    document.getElementById('problem-meta').innerHTML = `
+      <span>Language: ${this.languageConfig.name}</span>
+      <span>Bug #${index + 1}</span>
+    `;
     document.getElementById('problem-snippet').querySelector('code').textContent = bug.code;
     document.getElementById('problem-test').innerHTML = `<strong>Test:</strong> <code>${this._escapeHtml(bug.test_case)}</code>`;
     document.getElementById('problem-expected').innerHTML = `<strong>Expected:</strong> <code>${this._escapeHtml(bug.expected_output)}</code>`;
@@ -115,9 +173,15 @@ const Game = {
     document.querySelector(`[data-index="${index}"]`)?.classList.add('active');
 
     // Clear console
-    document.getElementById('console-output').textContent = `Loaded: ${bug.title}\nFix the bug and press Run (Ctrl+Enter)\n`;
+    document.getElementById('game-screen').classList.add('detail-open');
+    requestAnimationFrame(() => EditorManager.layout());
 
     Toast.info(`Bug #${index + 1}: ${bug.title}`);
+  },
+
+  closeDetail() {
+    document.getElementById('game-screen')?.classList.remove('detail-open');
+    requestAnimationFrame(() => EditorManager.layout());
   },
 
   async runCode() {
@@ -132,40 +196,29 @@ const Game = {
 
     const bug = this.bugDataArray[this.activeCellIndex];
     const userCode = EditorManager.getValue();
-    const consoleEl = document.getElementById('console-output');
     const runBtn = document.getElementById('run-btn');
 
     // Disable button and show loading
     runBtn.disabled = true;
     runBtn.innerHTML = '<span class="spinner"></span> Running...';
-    consoleEl.textContent = '⟳ Compiling...\n';
 
     try {
       let result;
       // Use Judge0 if available, otherwise use mock executor
       if (this._useJudge0) {
-        consoleEl.textContent = '⟳ Sending to Judge0...\n';
         result = await Judge0Executor.execute(userCode, bug, this.currentLanguage);
       } else {
-        consoleEl.textContent = '⟳ Compiling (mock)...\n';
         result = await MockExecutor.execute(userCode, bug, this.currentLanguage);
       }
 
-      // Build console output
-      let output = '';
-      const timestamp = new Date().toLocaleTimeString();
-
       if (result.status === 'compilation_error') {
-        output = `[${timestamp}] ✕ Compilation Error\n─────────────────────────────\n${result.message}\n`;
         this._updateStreak(0);
-        Toast.error('Compilation Error');
+        Toast.error('Compilation Error:\n' + result.message, 6000);
       } else if (result.status === 'wrong_answer') {
-        output = `[${timestamp}] ✕ Wrong Answer\n─────────────────────────────\n${result.message}\n\nExecution time: ${result.time}\n`;
         this._updateStreak(0);
-        Toast.error('Wrong Answer — try again!');
+        Toast.error(result.message, 6000);
       } else if (result.status === 'success') {
-        output = `[${timestamp}] ✓ Accepted\n─────────────────────────────\n${result.message}\n\nExecution time: ${result.time}\n`;
-        Toast.success('All test cases passed! 🎉');
+        Toast.success(result.message || 'All test cases passed! 🎉', 4000);
 
         // Mark cell as correct
         const idx = this.activeCellIndex;
@@ -174,12 +227,8 @@ const Game = {
         this._markCorrect(row, col, idx);
         this._checkBingo();
       }
-
-      consoleEl.textContent = output;
-      consoleEl.scrollTop = consoleEl.scrollHeight;
     } catch (err) {
-      consoleEl.textContent = `[Error] ${err.message}\n`;
-      Toast.error('Execution failed');
+      Toast.error('Execution failed: ' + err.message, 6000);
     } finally {
       runBtn.disabled = false;
       runBtn.innerHTML = '▶ Run';
@@ -197,15 +246,10 @@ const Game = {
     if (cell) {
       cell.classList.add('correct');
       cell.classList.remove('active');
-      cell.innerHTML = `<span class="cell-icon">✓</span><span class="cell-label">${index + 1}</span>`;
+      cell.innerHTML = `<span class="cell-icon">✅</span><span class="cell-label">${index + 1}</span>`;
     }
     this.activeCellIndex = -1;
     document.getElementById('active-bug').textContent = `Solved bug #${index + 1}. Pick the next challenge.`;
-
-    // Confetti burst
-    if (typeof confetti === 'function') {
-      confetti({ particleCount: 80, spread: 60, origin: { y: 0.7 } });
-    }
   },
 
   _checkBingo() {
@@ -258,14 +302,6 @@ const Game = {
     document.getElementById('final-score').textContent = this.score;
     document.getElementById('final-streak').textContent = `${this.bestStreak}x`;
     document.getElementById('win-celebration').classList.add('active');
-
-    if (typeof confetti === 'function') {
-      const end = Date.now() + 3000;
-      const interval = setInterval(() => {
-        if (Date.now() > end) return clearInterval(interval);
-        confetti({ particleCount: 30, spread: 100, startVelocity: 30, origin: { x: Math.random(), y: Math.random() * 0.6 } });
-      }, 200);
-    }
   },
 
   _updateMissionProgress() {
@@ -288,8 +324,6 @@ const Game = {
     const el = document.getElementById('score-value');
     if (el) {
       el.textContent = this.score;
-      el.classList.add('score-pop');
-      setTimeout(() => el.classList.remove('score-pop'), 400);
     }
   },
 
@@ -299,8 +333,6 @@ const Game = {
     const el = document.getElementById('streak-value');
     if (el) {
       el.textContent = `${this.streak}x`;
-      el.classList.add('score-pop');
-      setTimeout(() => el.classList.remove('score-pop'), 300);
     }
   },
 
@@ -326,6 +358,7 @@ const Game = {
   exit() {
     if (this.timerInterval) clearInterval(this.timerInterval);
     document.getElementById('win-celebration').classList.remove('active');
+    this.closeDetail();
     document.getElementById('language-select-screen').style.display = 'flex';
     document.getElementById('game-screen').style.display = 'none';
   },

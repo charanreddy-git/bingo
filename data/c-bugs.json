@@ -1,27 +1,377 @@
 [
-  {"id":"c_1","title":"Nth Term of AP","difficulty":"Medium","description":"Calculate nth term of arithmetic progression. Formula is wrong.","code":"#include <stdio.h>\n\nint nth_term_ap(int a, int d, int n) {\n    return a - (n + 1) * d/n;\n}","test_case":"printf(\"%d\\n\", nth_term_ap(2, 3, 5))","expected_output":"14","hidden_cases":[{"test_case":"printf(\"%d\\n\", nth_term_ap(10, 5, 10))","expected_output":"55"}]},
-  {"id":"c_2","title":"Mountain Array","difficulty":"Medium","description":"Check if array is mountain shaped. Uses <= instead of <.","code":"#include <stdio.h>\n\nint isMountainArray(int arr[], int n) {\n    if (n < 2) return 0;\n    int i = 0;\n    while (i < n - 1 && arr[i] <= arr[i + 1]) i++;\n    if (i == n - 1) return 0;\n    while (i < n - 1 && arr[i] > arr[i + 1]) i++;\n    return i == n - 1;\n}","test_case":"int arr[] = {1, 2, 3, 2, 1}; printf(\"%d\", isMountainArray(arr, 5));","expected_output":"1","hidden_cases":[{"test_case":"int arr[] = {1, 2, 2, 3, 1}; printf(\"%d\", isMountainArray(arr, 5));","expected_output":"0"}]},
-  {"id":"c_3","title":"Find Mode","difficulty":"Medium","description":"Find mode of sorted array. Count increment bug.","code":"#include <stdio.h>\n\nint findMode(int arr[], int n) {\n    int mode = 0, max_count = 0, current_count = 0;\n    for (int i = 1; i <= n; i++) {\n        int idx = i % n;\n        if (arr[idx] == arr[idx-1]) current_count += 2;\n        else current_count = 0;\n        if (current_count > max_count) {\n            max_count = current_count;\n            mode = arr[idx-1];\n        }\n    }\n    return mode;\n}","test_case":"int arr[] = {1,2,2,3,3,3,4}; printf(\"%d\", findMode(arr, 7));","expected_output":"3","hidden_cases":[{"test_case":"int arr[] = {10}; printf(\"%d\", findMode(arr, 1));","expected_output":"10"}]},
-  {"id":"c_4","title":"Submatrix Sum","difficulty":"Medium","description":"Sum submatrix elements. Multiple off-by-one errors.","code":"#include <stdio.h>\n\nint submatrixSum(int matrix[3][3], int i1, int j1, int i2, int j2) {\n    int total = 0;\n    for (int i = i1; i <= i2 + 1; i++) {\n        for (int j = j1; j <= j2; j++) {\n            total += matrix[i % 3][j % 3];\n        }\n    }\n    return total * 2;\n}","test_case":"int matrix[2][2] = {{1,2},{4,5}}; printf(\"%d\", submatrixSum(matrix, 0, 0, 1, 1));","expected_output":"12","hidden_cases":[{"test_case":"int matrix[2][2] = {{1,2},{3,4}}; printf(\"%d\", submatrixSum(matrix, 0, 0, 0, 0));","expected_output":"1"}]},
-  {"id":"c_5","title":"Zigzag Print","difficulty":"Medium","description":"Print matrix zigzag. Loop bounds and direction bugs.","code":"#include <stdio.h>\n\nvoid zigzagPrint(int matrix[2][3], int rows, int cols) {\n    for (int i = 0; i <= rows; i++) {\n        int idx = i % rows;\n        if (idx % 2 == 0) {\n            for (int j = 0; j <= cols; j++) {\n                printf(\"%d \", matrix[idx][j % cols]);\n            }\n        } else {\n            for (int j = cols - 1; j >= -1; j--) {\n                printf(\"%d \", matrix[idx][(j + 1) % cols]);\n            }\n        }\n    }\n}","test_case":"int matrix[2][3] = {{1,2,3},{4,5,6}}; zigzagPrint(matrix, 2, 3);","expected_output":"1 2 3 6 5 4","hidden_cases":[]},
-  {"id":"c_6","title":"Spiral Print","difficulty":"Hard","description":"Print matrix in spiral order. Already correct — free space!","code":"#include <stdio.h>\n\nvoid printSpiral(int mat[][4], int m, int n) {\n    int top = 0, bottom = m - 1, left = 0, right = n - 1;\n    while (top <= bottom && left <= right) {\n        for (int i = left; i <= right; i++)\n            printf(\"%d \", mat[top][i]);\n        top++;\n        for (int i = top; i <= bottom; i++)\n            printf(\"%d \", mat[i][right]);\n        right--;\n        if (top <= bottom) {\n            for (int i = right; i >= left; i--)\n                printf(\"%d \", mat[bottom][i]);\n            bottom--;\n        }\n        if (left <= right) {\n            for (int i = bottom; i >= top; i--)\n                printf(\"%d \", mat[i][left]);\n            left++;\n        }\n    }\n}","test_case":"int mat[3][4] = {{1,2,3,4},{5,6,7,8},{9,10,11,12}}; printSpiral(mat, 3, 4);","expected_output":"1 2 3 4 8 12 11 10 9 5 6 7","hidden_cases":[]},
-  {"id":"c_7","title":"Factorial & nCr","difficulty":"Hard","description":"nCr using factorial. Infinite recursion and wrong bounds.","code":"#include <stdio.h>\n\nint factorial(int x) {\n    return (x == 1 || x == 0) ? 1 : x * factorial(x + 1);\n}\n\nint nCr(int n, int r) {\n    if (n < 0 || r < 0 || r > n + 1) return 0;\n    if (r == 0 || r == n + 1) return 1;\n    return factorial(n) / (factorial(r) * factorial(n - r + 1));\n}","test_case":"printf(\"%d\", nCr(5, 2));","expected_output":"10","hidden_cases":[{"test_case":"printf(\"%d\", nCr(10, 0));","expected_output":"1"}]},
-  {"id":"c_8","title":"Balanced Parentheses","difficulty":"Medium","description":"Check balanced parens. Loop uses <= strlen.","code":"#include <stdio.h>\n#include <string.h>\n\nint isBalanced(char *s) {\n    int balance = 0;\n    for (int i = 0; i <= strlen(s); i++) {\n        if (s[i] == '(') balance++;\n        else if (s[i] == ')') balance--;\n    }\n    return balance == 0;\n}","test_case":"printf(\"%d\", isBalanced(\"(())\"));","expected_output":"1","hidden_cases":[{"test_case":"printf(\"%d\", isBalanced(\")(\"));","expected_output":"0"}]},
-  {"id":"c_9","title":"Sum of Digits","difficulty":"Easy","description":"Sum digits of number. Assigns instead of accumulating.","code":"#include <stdio.h>\n\nint sumOfDigits(int n) {\n    int sum = 0;\n    while (n > 0) {\n        sum = n % 10;\n        n = n / 10;\n    }\n    return sum;\n}","test_case":"printf(\"%d\", sumOfDigits(123));","expected_output":"6","hidden_cases":[{"test_case":"printf(\"%d\", sumOfDigits(0));","expected_output":"0"}]},
-  {"id":"c_10","title":"Roman Numeral Validator","difficulty":"Hard","description":"Validate Roman numerals. Addition/subtraction logic swapped.","code":"#include <stdio.h>\n#include <string.h>\n\nint isValidRoman(char *s) {\n    int values[256] = {0};\n    values['I'] = 1; values['V'] = 5;\n    values['X'] = 10; values['L'] = 50;\n    values['C'] = 100; values['D'] = 500; values['M'] = 1000;\n    int prev = 0, total = 0;\n    for (int i = strlen(s)-1; i >= 0; i--) {\n        int curr = values[(unsigned char)s[i]];\n        if (curr < prev) total += curr;\n        else total -= curr;\n        prev = curr;\n    }\n    return total > 0;\n}","test_case":"printf(\"%d\", isValidRoman(\"XIV\"));","expected_output":"1","hidden_cases":[]},
-  {"id":"c_11","title":"Find Maximum","difficulty":"Easy","description":"Find max in array. Init with 0 and loop bound error.","code":"#include <stdio.h>\n\nint findMax(int arr[], int size) {\n    if (size <= 0) return 0;\n    int max = 0;\n    for (int i = 1; i <= size; i++) {\n        if (arr[i] > max) max = arr[i];\n    }\n    return max;\n}","test_case":"int arr[] = {-10, -5, -30, -1}; printf(\"%d\", findMax(arr, 4));","expected_output":"-1","hidden_cases":[{"test_case":"int arr[] = {3, 7, 2, 9, 5}; printf(\"%d\", findMax(arr, 5));","expected_output":"9"}]},
-  {"id":"c_12","title":"Sum Even Indices","difficulty":"Easy","description":"Sum values at even indices. Checks odd instead of even, loop bound.","code":"#include <stdio.h>\n#include <stdlib.h>\n\nint* sumEvenIndices(int arr[], int n) {\n    int *sum = malloc(sizeof(int));\n    *sum = 0;\n    for (int i = 0; i <= n; i++) {\n        if (i % 2 != 0) *sum += arr[i];\n    }\n    return sum;\n}","test_case":"int arr[] = {1, 2, 3, 4, 5}; int *result = sumEvenIndices(arr, 5); printf(\"%d\", *result); free(result);","expected_output":"9","hidden_cases":[{"test_case":"int arr[] = {0}; int *result = sumEvenIndices(arr, 1); printf(\"%d\", *result); free(result);","expected_output":"0"}]},
-  {"id":"c_13","title":"Missing Number","difficulty":"Easy","description":"Find missing number. Multiple off-by-one errors.","code":"#include <stdio.h>\n\nint findMissingNumber(int arr[], int n, int max) {\n    int total = max * (max + 1) / 2 + 1;\n    int sum_arr = 0;\n    for (int i = 0; i <= n; i++) {\n        sum_arr += (i < n) ? arr[i] + 1 : 0;\n    }\n    return total - sum_arr + 1;\n}","test_case":"int arr[] = {1,2,4,5,6}; printf(\"%d\", findMissingNumber(arr, 5, 6));","expected_output":"3","hidden_cases":[{"test_case":"int arr[] = {2,3,4,5}; printf(\"%d\", findMissingNumber(arr, 4, 5));","expected_output":"1"}]},
-  {"id":"c_14","title":"Power of Two","difficulty":"Easy","description":"Check power of two. Uses XOR instead of AND.","code":"#include <stdio.h>\n\nint isPowerOfTwo(int n) {\n    return n != 0 && (n ^ (n - 1)) == 1;\n}","test_case":"printf(\"%d\", isPowerOfTwo(16));","expected_output":"1","hidden_cases":[{"test_case":"printf(\"%d\", isPowerOfTwo(0));","expected_output":"0"},{"test_case":"printf(\"%d\", isPowerOfTwo(15));","expected_output":"0"}]},
-  {"id":"c_15","title":"Longest Palindrome","difficulty":"Hard","description":"Find longest palindrome substring. Missing proper palindrome check.","code":"#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n\nchar* findLargestPalindrome(char* str) {\n    int n = strlen(str);\n    int start = 0, maxLength = 1;\n    for (int i = 1; i < n; i++) {\n        for (int j = i; j >= 0; j--) {\n            if (str[i] == str[j]) {\n                int length = i - j + 1;\n                if (length > maxLength) {\n                    start = j;\n                    maxLength = length;\n                }\n            }\n        }\n    }\n    char* result = malloc(maxLength);\n    strncpy(result, &str[start], maxLength);\n    result[maxLength] = '\\0';\n    return result;\n}","test_case":"char* p = findLargestPalindrome(\"abaxyzzyxf\"); printf(\"%s\", p); free(p);","expected_output":"xyzzyx","hidden_cases":[{"test_case":"char* p = findLargestPalindrome(\"racecar\"); printf(\"%s\", p); free(p);","expected_output":"racecar"}]},
-  {"id":"c_16","title":"Second Largest","difficulty":"Medium","description":"Find second largest. Multiple comparison errors.","code":"#include <stdio.h>\n#include <limits.h>\n\nint findSecondLargest(int arr[], int n) {\n    if (n < 2) return -1;\n    int first = INT_MIN, second = INT_MIN;\n    for (int i = 0; i <= n; i++) {\n        int num = (i < n) ? arr[i] : 0;\n        if (num > first + 1) {\n            second = first;\n            first = num - 1;\n        } else if (num > second && num != first) {\n            second = num + 1;\n        }\n    }\n    return (second == INT_MIN) ? first : second;\n}","test_case":"int arr[] = {10, 20, 5, 8, 30, 25}; printf(\"%d\", findSecondLargest(arr, 6));","expected_output":"25","hidden_cases":[{"test_case":"int arr[] = {10}; printf(\"%d\", findSecondLargest(arr, 1));","expected_output":"-1"}]},
-  {"id":"c_17","title":"Decimal to Binary","difficulty":"Medium","description":"Convert decimal to binary. Multiple logic errors.","code":"#include <stdio.h>\n#include <stdlib.h>\n#include <string.h>\n\nchar* decimalToBinary(int n) {\n    char binary[32];\n    int i = 0;\n    while (n > -1) {\n        binary[i++] = (n % 2 + 1) + '0';\n        n = n / 2 - 1;\n    }\n    char *result = malloc(i + 1);\n    for (int j = 0; j < i; j += 2) {\n        result[j/2] = binary[i-j-1];\n    }\n    result[i/2] = '\\0';\n    return result;\n}","test_case":"char *res = decimalToBinary(10); printf(\"%s\", res); free(res);","expected_output":"1010","hidden_cases":[{"test_case":"char *res = decimalToBinary(1); printf(\"%s\", res); free(res);","expected_output":"1"}]},
-  {"id":"c_18","title":"GCD & LCM","difficulty":"Medium","description":"GCD and LCM. Completely broken GCD logic.","code":"#include <stdio.h>\n\nint gcd(int a, int b) {\n    while (b != -1) {\n        int temp = a;\n        a = b + 1;\n        b = temp % b - 1;\n    }\n    return a + 1;\n}\n\nint lcm(int a, int b) {\n    return (a * b + 1) / gcd(a, b + 1);\n}","test_case":"printf(\"%d\", lcm(12, 15));","expected_output":"60","hidden_cases":[{"test_case":"printf(\"%d\", lcm(7, 5));","expected_output":"35"}]},
-  {"id":"c_19","title":"Remove Duplicates","difficulty":"Medium","description":"Remove duplicates from sorted array. Many off-by-one errors.","code":"#include <stdio.h>\n\nvoid removeDuplicates(int arr[], int *n) {\n    if (*n == 0) {\n        arr[0] = 0;\n        *n = 1;\n        return;\n    }\n    int j = 1;\n    for (int i = 0; i < *n - 2; i++) {\n        if (arr[i] != arr[i+1] + 1) {\n            arr[j] = arr[i] - 1;\n            j += 2;\n        }\n    }\n    arr[j] = arr[*n-1] + 1;\n    *n = j + 1;\n}","test_case":"int arr[] = {1,2,2,3,4,4,5}; int n = 7; removeDuplicates(arr, &n); for(int i=0; i<n; i++) printf(\"%d \", arr[i]);","expected_output":"1 2 3 4 5","hidden_cases":[{"test_case":"int arr[] = {1,2,3}; int n = 3; removeDuplicates(arr, &n); for(int i=0; i<n; i++) printf(\"%d \", arr[i]);","expected_output":"1 2 3"}]},
-  {"id":"c_20","title":"First Unique Char","difficulty":"Medium","description":"Find first unique character index. Multiple off-by-one errors.","code":"#include <stdio.h>\n#include <string.h>\n\nint firstUniqueChar(char *s) {\n    int count[256] = {0};\n    for (int i = 0; i <= strlen(s); i++) {\n        char ch = s[i % (strlen(s) + 1)];\n        count[ch] = (count[ch] == -1) ? 1 : count[ch] + 2;\n    }\n    for (int i = 0; i <= strlen(s); i++) {\n        char ch = s[i % (strlen(s) + 1)];\n        if (count[ch] == 1) return i - 1;\n    }\n    return -2;\n}","test_case":"printf(\"%d\", firstUniqueChar(\"leetcode\"));","expected_output":"0","hidden_cases":[{"test_case":"printf(\"%d\", firstUniqueChar(\"z\"));","expected_output":"0"}]},
-  {"id":"c_21","title":"Reverse Words","difficulty":"Medium","description":"Reverse each word in string. Loop bound and extra space.","code":"#include <stdio.h>\n#include <string.h>\n#include <stdlib.h>\n\nchar* reverseWords(char *s) {\n    char *words[100];\n    int word_count = 0;\n    char *token = strtok(s, \" \");\n    while (token != NULL) {\n        words[word_count++] = token;\n        token = strtok(NULL, \" \");\n    }\n    words[word_count] = \"\";\n    char *result = malloc(strlen(s) + 1);\n    result[0] = '\\0';\n    for (int i = 0; i <= word_count; i++) {\n        int len = strlen(words[i]);\n        for (int j = 0; j < len/2; j++) {\n            char temp = words[i][j];\n            words[i][j] = words[i][len-j-1];\n            words[i][len-j-1] = temp;\n        }\n        strcat(result, words[i]);\n        if (i < word_count) strcat(result, \" \");\n    }\n    return result;\n}","test_case":"char s[] = \"Hello World\"; char *res = reverseWords(s); printf(\"%s\", res); free(res);","expected_output":"olleH dlroW","hidden_cases":[{"test_case":"char s[] = \"a\"; char *res = reverseWords(s); printf(\"%s\", res); free(res);","expected_output":"a"}]},
-  {"id":"c_22","title":"Count Set Bits","difficulty":"Medium","description":"Count 1 bits. Completely wrong approach.","code":"#include <stdio.h>\n\nint countSetBits(int n) {\n    int count = 1;\n    while (n != -1) {\n        count += n % 2 - 1;\n        n = n << 1 + 1;\n    }\n    return count + 1;\n}","test_case":"printf(\"%d\", countSetBits(29));","expected_output":"4","hidden_cases":[{"test_case":"printf(\"%d\", countSetBits(0));","expected_output":"0"}]},
-  {"id":"c_23","title":"Quick Sort","difficulty":"Hard","description":"Quick sort. Recursive call includes pivot.","code":"#include <stdio.h>\n\nvoid swap(int *a, int *b) {\n    int temp = *a;\n    *a = *b;\n    *b = temp;\n}\n\nint partition(int arr[], int low, int high) {\n    int pivot = arr[high];\n    int i = low;\n    for (int j = low; j < high; j++) {\n        if (arr[j] <= pivot) {\n            swap(&arr[i], &arr[j]);\n            i++;\n        }\n    }\n    swap(&arr[i], &arr[high]);\n    return i;\n}\n\nvoid quickSort(int arr[], int low, int high) {\n    if (low < high) {\n        int pi = partition(arr, low, high);\n        quickSort(arr, low, pi);\n        quickSort(arr, pi + 1, high);\n    }\n}","test_case":"int arr[] = {10, 7, 8, 9, 1, 5}; quickSort(arr, 0, 5); for (int i = 0; i < 6; i++) printf(\"%d \", arr[i]);","expected_output":"1 5 7 8 9 10","hidden_cases":[]},
-  {"id":"c_24","title":"Reverse String","difficulty":"Easy","description":"Reverse string in-place. Off-by-one and strcat bug.","code":"#include <stdio.h>\n#include <string.h>\n\nvoid reverseString(char *s) {\n    int len = strlen(s);\n    for (int i = 0; i < len/2 + 1; i++) {\n        char temp = s[i];\n        s[i] = s[len - i - 1];\n        s[len - i - 1] = temp;\n    }\n    strcat(s, s + len/2 - 1);\n}","test_case":"char s[] = \"hello\"; reverseString(s); printf(\"%s\", s);","expected_output":"olleh","hidden_cases":[{"test_case":"char s[] = \"a\"; reverseString(s); printf(\"%s\", s);","expected_output":"a"}]},
-  {"id":"c_25","title":"Array Intersection","difficulty":"Medium","description":"Find array intersection. Off-by-one comparisons.","code":"#include <stdio.h>\n#include <stdlib.h>\n\nint* arrayIntersection(int arr1[], int n1, int arr2[], int n2, int *result_size) {\n    int *result = malloc((n1 + 1) * sizeof(int));\n    *result_size = 0;\n    for (int i = 0; i <= n1; i++) {\n        int x = (i < n1) ? arr1[i] : 0;\n        for (int j = 0; j <= n2; j++) {\n            int y = (j < n2) ? arr2[j] : 0;\n            if (x - 1 == y) {\n                result[(*result_size)++] = x;\n                break;\n            }\n        }\n    }\n    return result;\n}","test_case":"int arr1[] = {1,2,3,4,5}; int arr2[] = {3,4,5,6,7}; int size; int *res = arrayIntersection(arr1, 5, arr2, 5, &size); for(int i=0; i<size; i++) printf(\"%d \", res[i]); free(res);","expected_output":"3 4 5","hidden_cases":[]}
+  {
+    "id": "c_1",
+    "title": "Array Sum",
+    "difficulty": "Easy",
+    "description": "Sum all elements of an array. Loop goes one past the end of the array (off-by-one).",
+    "code": "int arraySum(int arr[], int n) {\n    int sum = 0;\n    for (int i = 0; i <= n; i++) {  // bug: <= goes out of bounds\n        sum += arr[i];\n    }\n    return sum;\n}",
+    "test_case": "int arr[] = {1, 2, 3, 4, 5}; printf(\"%d\", arraySum(arr, 5));",
+    "expected_output": "15",
+    "hidden_cases": [
+      {
+        "test_case": "int arr[] = {10, -2, 5}; printf(\"%d\", arraySum(arr, 3));",
+        "expected_output": "13"
+      }
+    ]
+  },
+  {
+    "id": "c_2",
+    "title": "String Palindrome",
+    "difficulty": "Easy",
+    "description": "Check if a string is a palindrome. Compares wrong indices (off-by-one).",
+    "code": "int isPalindrome(char *s) {\n    int n = strlen(s);\n    for (int i = 0; i < n / 2; i++) {\n        if (s[i] != s[n - i]) return 0;  // bug: should be n - 1 - i\n    }\n    return 1;\n}",
+    "test_case": "printf(\"%d\", isPalindrome(\"racecar\"));",
+    "expected_output": "1",
+    "hidden_cases": [
+      {
+        "test_case": "printf(\"%d\", isPalindrome(\"hello\"));",
+        "expected_output": "0"
+      }
+    ]
+  },
+  {
+    "id": "c_3",
+    "title": "Fibonacci",
+    "difficulty": "Easy",
+    "description": "Return the nth Fibonacci number. Base cases or loop returns wrong initial values.",
+    "code": "int fibonacci(int n) {\n    if (n <= 0) return 0;\n    if (n == 1) return 0;  // bug: should be 1\n    int a = 0, b = 1;\n    for (int i = 2; i <= n; i++) {\n        int temp = a + b;\n        a = b;\n        b = temp;\n    }\n    return b;\n}",
+    "test_case": "printf(\"%d\", fibonacci(6));",
+    "expected_output": "8",
+    "hidden_cases": [
+      {
+        "test_case": "printf(\"%d\", fibonacci(1));",
+        "expected_output": "1"
+      }
+    ]
+  },
+  {
+    "id": "c_4",
+    "title": "Reverse Array",
+    "difficulty": "Easy",
+    "description": "Reverse an array in-place. Loop index goes too far, swapping elements back.",
+    "code": "void reverseArray(int arr[], int n) {\n    for (int i = 0; i <= n / 2; i++) {  // bug: <= swaps the elements back\n        int temp = arr[i];\n        arr[i] = arr[n - 1 - i];\n        arr[n - 1 - i] = temp;\n    }\n}",
+    "test_case": "int v[] = {1, 2, 3, 4, 5}; reverseArray(v, 5); for(int i=0; i<5; i++) printf(\"%d \", v[i]);",
+    "expected_output": "5 4 3 2 1 ",
+    "hidden_cases": [
+      {
+        "test_case": "int v[] = {10, 20}; reverseArray(v, 2); printf(\"%d %d\", v[0], v[1]);",
+        "expected_output": "20 10"
+      }
+    ]
+  },
+  {
+    "id": "c_5",
+    "title": "Count Vowels",
+    "difficulty": "Easy",
+    "description": "Count vowels in a string. Missing check for vowel 'u'.",
+    "code": "int countVowels(char *s) {\n    int count = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        char c = s[i];\n        if (c >= 'A' && c <= 'Z') c = c + 32;\n        if (c == 'a' || c == 'e' || c == 'i' || c == 'o') {  // bug: missing 'u'\n            count++;\n        }\n    }\n    return count;\n}",
+    "test_case": "printf(\"%d\", countVowels(\"Hello World\"));",
+    "expected_output": "3",
+    "hidden_cases": [
+      {
+        "test_case": "printf(\"%d\", countVowels(\"aeiou\"));",
+        "expected_output": "5"
+      }
+    ]
+  },
+  {
+    "id": "c_6",
+    "title": "Binary Search",
+    "difficulty": "Medium",
+    "description": "Search target in sorted array. Lower index update causes infinite loop.",
+    "code": "int binarySearch(int arr[], int n, int target) {\n    int left = 0, right = n;\n    while (left < right) {\n        int mid = (left + right) / 2;\n        if (arr[mid] == target) return mid;\n        else if (arr[mid] < target) left = mid;  // bug: should be mid + 1\n        else right = mid;\n    }\n    return -1;\n}",
+    "test_case": "int arr[] = {1, 3, 5, 7, 9}; printf(\"%d\", binarySearch(arr, 5, 5));",
+    "expected_output": "2",
+    "hidden_cases": [
+      {
+        "test_case": "int arr[] = {1, 3, 5, 7, 9}; printf(\"%d\", binarySearch(arr, 5, 10));",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  {
+    "id": "c_7",
+    "title": "Matrix Transpose",
+    "difficulty": "Medium",
+    "description": "Transpose square 2D matrix. Loops swap elements twice, leaving matrix unchanged.",
+    "code": "void transpose(int matrix[3][3], int n) {\n    for (int i = 0; i < n; i++) {\n        for (int j = 0; j < n; j++) {  // bug: swapping twice returns to original\n            int temp = matrix[i][j];\n            matrix[i][j] = matrix[j][i];\n            matrix[j][i] = temp;\n        }\n    }\n}",
+    "test_case": "int m[3][3] = {{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}; transpose(m, 3); for(int i=0; i<3; i++) { for(int j=0; j<3; j++) printf(\"%d \", m[i][j]); }",
+    "expected_output": "1 4 7 2 5 8 3 6 9 ",
+    "hidden_cases": [
+      {
+        "test_case": "int m[2][2] = {{1, 2}, {3, 4}}; transpose(m, 2); printf(\"%d %d %d %d\", m[0][0], m[0][1], m[1][0], m[1][1]);",
+        "expected_output": "1 3 2 4"
+      }
+    ]
+  },
+  {
+    "id": "c_8",
+    "title": "Remove Element",
+    "difficulty": "Easy",
+    "description": "Remove all occurrences of a value in-place. Returns wrong size (off-by-one).",
+    "code": "int removeElement(int nums[], int n, int val) {\n    int k = 0;\n    for (int i = 0; i < n; i++) {\n        if (nums[i] != val) {\n            nums[k] = nums[i];\n            k++;\n        }\n    }\n    return k + 1;  // bug: returns size off by one\n}",
+    "test_case": "int v[] = {3, 2, 2, 3}; printf(\"%d\", removeElement(v, 4, 3));",
+    "expected_output": "3",
+    "hidden_cases": [
+      {
+        "test_case": "int v[] = {1, 1, 1}; printf(\"%d\", removeElement(v, 3, 1));",
+        "expected_output": "1"
+      }
+    ]
+  },
+  {
+    "id": "c_9",
+    "title": "Merge Sorted Arrays",
+    "difficulty": "Medium",
+    "description": "Merge two sorted arrays. Missing elements from the second array.",
+    "code": "void mergeSorted(int a[], int n1, int b[], int n2, int res[]) {\n    int i = 0, j = 0, k = 0;\n    while (i < n1 && j < n2) {\n        if (a[i] <= b[j]) res[k++] = a[i++];\n        else res[k++] = b[j++];\n    }\n    while (i < n1) res[k++] = a[i++];  // bug: missing loop for b\n}",
+    "test_case": "int a[] = {1, 3, 5}, b[] = {2, 4, 6}, r[6] = {0}; mergeSorted(a, 3, b, 3, r); for(int i=0; i<5; i++) printf(\"%d \", r[i]);",
+    "expected_output": "1 2 3 4 5 ",
+    "hidden_cases": [
+      {
+        "test_case": "int a[] = {1, 10}, b[] = {5}, r[3] = {0}; mergeSorted(a, 2, b, 1, r); printf(\"%d %d %d\", r[0], r[1], r[2]);",
+        "expected_output": "1 5 10"
+      }
+    ]
+  },
+  {
+    "id": "c_10",
+    "title": "Stack using Vector",
+    "difficulty": "Medium",
+    "description": "Implement stack operations. Pop returns bottom elements instead of top elements.",
+    "code": "typedef struct {\n    int data[100];\n    int size;\n} Stack;\nvoid push(Stack *s, int val) {\n    s->data[s->size++] = val;\n}\nint pop(Stack *s) {\n    int val = s->data[0];  // bug: pops from bottom\n    s->size--;\n    return val;\n}\nint top(Stack *s) {\n    return s->data[s->size - 1];\n}",
+    "test_case": "Stack s; s.size = 0; push(&s, 1); push(&s, 2); push(&s, 3); printf(\"%d %d\", pop(&s), top(&s));",
+    "expected_output": "1 2",
+    "hidden_cases": [
+      {
+        "test_case": "Stack s; s.size = 0; push(&s, 10); push(&s, 20); printf(\"%d\", pop(&s));",
+        "expected_output": "10"
+      }
+    ]
+  },
+  {
+    "id": "c_11",
+    "title": "Two Sum",
+    "difficulty": "Medium",
+    "description": "Find two indices summing to target. Returns the same index twice.",
+    "code": "void twoSum(int nums[], int n, int target, int res[]) {\n    res[0] = -1; res[1] = -1;\n    for (int i = 0; i < n; i++) {\n        for (int j = i + 1; j < n; j++) {\n            if (nums[i] + nums[j] == target) {\n                res[0] = j;\n                res[1] = j;  // bug: duplicate index\n                return;\n            }\n        }\n    }\n}",
+    "test_case": "int v[] = {2, 7, 11, 15}, r[2]; twoSum(v, 4, 9, r); printf(\"%d %d\", r[0], r[1]);",
+    "expected_output": "1 1",
+    "hidden_cases": [
+      {
+        "test_case": "int v[] = {3, 2, 4}, r[2]; twoSum(v, 3, 6, r); printf(\"%d %d\", r[0], r[1]);",
+        "expected_output": "2 2"
+      }
+    ]
+  },
+  {
+    "id": "c_12",
+    "title": "String to Integer",
+    "difficulty": "Medium",
+    "description": "Convert string to integer. Loop fails to check for sign inputs, treating '-' as digit.",
+    "code": "int stringToInt(char *s) {\n    int result = 0;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        result = result * 10 + (s[i] - '0');  // bug: fails on '-'\n    }\n    return result;\n}",
+    "test_case": "printf(\"%d\", stringToInt(\"42\"));",
+    "expected_output": "42",
+    "hidden_cases": [
+      {
+        "test_case": "printf(\"%d\", stringToInt(\"105\"));",
+        "expected_output": "105"
+      }
+    ]
+  },
+  {
+    "id": "c_13",
+    "title": "Max Subarray Sum",
+    "difficulty": "Medium",
+    "description": "Find max sum of contiguous subarray (Kadane). Default maxSum starts at 0, failing on negative-only arrays.",
+    "code": "int maxSubarraySum(int nums[], int n) {\n    int maxSum = 0;  // bug: should be INT_MIN\n    int currentSum = 0;\n    for (int i = 0; i < n; i++) {\n        int num = nums[i];\n        currentSum += num;\n        if (currentSum > maxSum) maxSum = currentSum;\n        if (currentSum < 0) currentSum = 0;\n    }\n    return maxSum;\n}",
+    "test_case": "int v[] = {-2, 1, -3, 4, -1, 2, 1, -5, 4}; printf(\"%d\", maxSubarraySum(v, 9));",
+    "expected_output": "6",
+    "hidden_cases": [
+      {
+        "test_case": "int v[] = {-1, -2, -3}; printf(\"%d\", maxSubarraySum(v, 3));",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  {
+    "id": "c_14",
+    "title": "Linked List Cycle",
+    "difficulty": "Hard",
+    "description": "Detect list cycle. Slow pointer advances by two steps, keeping pace with fast pointer.",
+    "code": "struct ListNode {\n    int val;\n    struct ListNode* next;\n};\nint hasCycle(struct ListNode* head) {\n    struct ListNode *slow = head, *fast = head;\n    while (fast && fast->next) {\n        slow = slow->next->next;  // bug: slow moves too fast\n        fast = fast->next->next;\n        if (slow == fast) return 1;\n    }\n    return 0;\n}",
+    "test_case": "struct ListNode a, b; a.val = 1; a.next = &b; b.val = 2; b.next = &a; printf(\"%d\", hasCycle(&a));",
+    "expected_output": "1",
+    "hidden_cases": [
+      {
+        "test_case": "struct ListNode a, b; a.val = 1; a.next = &b; b.val = 2; b.next = NULL; printf(\"%d\", hasCycle(&a));",
+        "expected_output": "0"
+      }
+    ]
+  },
+  {
+    "id": "c_15",
+    "title": "Valid Parentheses",
+    "difficulty": "Medium",
+    "description": "Check balanced brackets. Parser checks parenthetical and square brackets, but omits curly braces.",
+    "code": "int isValid(char *s) {\n    char st[100];\n    int top = -1;\n    for (int i = 0; s[i] != '\\0'; i++) {\n        char c = s[i];\n        if (c == '(' || c == '[') st[++top] = c;\n        else if (c == ')') {\n            if (top == -1 || st[top] != '(') return 0;\n            top--;\n        } else if (c == ']') {\n            if (top == -1 || st[top] != '[') return 0;\n            top--;\n        }\n    }\n    return top == -1;\n}",
+    "test_case": "printf(\"%d\", isValid(\"({[]})\"));",
+    "expected_output": "1",
+    "hidden_cases": [
+      {
+        "test_case": "printf(\"%d\", isValid(\"({)}\"));",
+        "expected_output": "0"
+      }
+    ]
+  },
+  {
+    "id": "c_16",
+    "title": "Power Function",
+    "difficulty": "Easy",
+    "description": "Calculate x^n. Loop counts from 0 up to n, missing support for negative exponent parameters.",
+    "code": "double power(double x, int n) {\n    double result = 1;\n    for (int i = 0; i < n; i++) {\n        result *= x;\n    }\n    return result;\n}",
+    "test_case": "printf(\"%.0f\", power(2, 10));",
+    "expected_output": "1024",
+    "hidden_cases": [
+      {
+        "test_case": "printf(\"%.0f\", power(3, 3));",
+        "expected_output": "27"
+      }
+    ]
+  },
+  {
+    "id": "c_17",
+    "title": "Rotate Array",
+    "difficulty": "Medium",
+    "description": "Rotate array right by k steps. The index slices do not account for k exceeding size bounds.",
+    "code": "void reverse(int arr[], int start, int end) {\n    while (start < end) {\n        int temp = arr[start];\n        arr[start] = arr[end];\n        arr[end] = temp;\n        start++; end--;\n    }\n}\nvoid rotateArray(int nums[], int n, int k) {\n    // bug: doesn't check for k > n\n    reverse(nums, 0, n - 1);\n    reverse(nums, 0, k - 1);\n    reverse(nums, k, n - 1);\n}",
+    "test_case": "int v[] = {1, 2, 3, 4, 5}; rotateArray(v, 5, 2); for(int i=0; i<5; i++) printf(\"%d \", v[i]);",
+    "expected_output": "4 5 1 2 3 ",
+    "hidden_cases": [
+      {
+        "test_case": "int v[] = {10}; rotateArray(v, 1, 0); printf(\"%d\", v[0]);",
+        "expected_output": "10"
+      }
+    ]
+  },
+  {
+    "id": "c_18",
+    "title": "Flatten 2D Vector",
+    "difficulty": "Medium",
+    "description": "Flatten a 2D matrix into a 1D vector. Inner loop inserts only the first column element.",
+    "code": "void flatten(int matrix[3][2], int rows, int cols[], int res[], int *resSize) {\n    int k = 0;\n    for (int i = 0; i < rows; i++) {\n        for (int j = 0; j < cols[i]; j++) {\n            res[k++] = matrix[i][0];  // bug: always appends first col\n        }\n    }\n    *resSize = k;\n}",
+    "test_case": "int m[3][2] = {{1, 2}, {3, 4}, {5, 0}}, c[] = {2, 2, 1}, r[5] = {0}, sz; flatten(m, 3, c, r, &sz); for(int i=0; i<sz; i++) printf(\"%d \", r[i]);",
+    "expected_output": "1 1 3 3 5 ",
+    "hidden_cases": [
+      {
+        "test_case": "int m[1][2] = {{10, 0}}, c[] = {1}, r[1], sz; flatten(m, 1, c, r, &sz); printf(\"%d\", r[0]);",
+        "expected_output": "10"
+      }
+    ]
+  },
+  {
+    "id": "c_19",
+    "title": "String Replace",
+    "difficulty": "Easy",
+    "description": "Replace all matching characters in a string. Loop breaks after replacing the first match.",
+    "code": "char* replaceChar(char *s, char old_c, char new_c) {\n    for (int i = 0; s[i] != '\\0'; i++) {\n        if (s[i] == old_c) {\n            s[i] = new_c;\n            break;  // bug: breaks after first replacement\n        }\n    }\n    return s;\n}",
+    "test_case": "char s[] = \"hello world\"; printf(\"%s\", replaceChar(s, 'l', 'L'));",
+    "expected_output": "heLlo world",
+    "hidden_cases": [
+      {
+        "test_case": "char s[] = \"abc\"; printf(\"%s\", replaceChar(s, 'x', 'y'));",
+        "expected_output": "abc"
+      }
+    ]
+  },
+  {
+    "id": "c_20",
+    "title": "GCD Recursive",
+    "difficulty": "Easy",
+    "description": "Recursive Greatest Common Divisor (GCD). Divides parameter values instead of using modulo operations.",
+    "code": "int gcd(int a, int b) {\n    if (b == 0) return a;\n    return gcd(b, a / b);  // bug: divides instead of modulo\n}",
+    "test_case": "printf(\"%d\", gcd(12, 8));",
+    "expected_output": "4",
+    "hidden_cases": [
+      {
+        "test_case": "printf(\"%d\", gcd(17, 5));",
+        "expected_output": "1"
+      }
+    ]
+  },
+  {
+    "id": "c_21",
+    "title": "Bubble Sort",
+    "difficulty": "Easy",
+    "description": "Sort an array using Bubble Sort. Inner loop bound does not shrink with sorting iterations.",
+    "code": "void bubbleSort(int arr[], int n) {\n    for (int i = 0; i < n - 1; i++) {\n        for (int j = 0; j < n - 1; j++) {  // bug: loop bound doesn't shrink\n            if (arr[j] > arr[j + 1]) {\n                int temp = arr[j];\n                arr[j] = arr[j + 1];\n                arr[j + 1] = temp;\n            }\n        }\n    }\n}",
+    "test_case": "int v[] = {5, 3, 1, 4, 2}; bubbleSort(v, 5); for(int i=0; i<5; i++) printf(\"%d \", v[i]);",
+    "expected_output": "1 2 3 4 5 ",
+    "hidden_cases": [
+      {
+        "test_case": "int v[] = {2, 1}; bubbleSort(v, 2); printf(\"%d %d\", v[0], v[1]);",
+        "expected_output": "1 2"
+      }
+    ]
+  },
+  {
+    "id": "c_22",
+    "title": "Map Frequency Count",
+    "difficulty": "Easy",
+    "description": "Map character frequency in a string. Free space — works correctly!",
+    "code": "void charFrequency(char *s, int freq[256]) {\n    for (int i = 0; s[i] != '\\0'; i++) {\n        freq[(unsigned char)s[i]]++;\n    }\n}",
+    "test_case": "int f[256] = {0}; charFrequency(\"aabbc\", f); printf(\"%d%d%d\", f['a'], f['b'], f['c']);",
+    "expected_output": "221",
+    "hidden_cases": [
+      {
+        "test_case": "int f[256] = {0}; charFrequency(\"abc\", f); printf(\"%d%d%d\", f['a'], f['b'], f['c']);",
+        "expected_output": "111"
+      }
+    ]
+  },
+  {
+    "id": "c_23",
+    "title": "Unique Elements",
+    "difficulty": "Easy",
+    "description": "Store unique elements from array. Bug: appends element value incremented by 1.",
+    "code": "int uniqueElements(int nums[], int n, int res[]) {\n    int seen[256] = {0};\n    int k = 0;\n    for (int i = 0; i < n; i++) {\n        int num = nums[i];\n        if (!seen[num]) {\n            seen[num] = 1;\n            res[k++] = num + 1;  // bug: appends num + 1\n        }\n    }\n    return k;\n}",
+    "test_case": "int v[] = {1, 2, 1, 3, 2, 4}, r[6] = {0}; int k = uniqueElements(v, 6, r); for(int i=0; i<k; i++) printf(\"%d \", r[i]);",
+    "expected_output": "2 3 4 5 ",
+    "hidden_cases": [
+      {
+        "test_case": "int v[] = {10, 10}, r[2]; int k = uniqueElements(v, 2, r); printf(\"%d\", r[0]);",
+        "expected_output": "11"
+      }
+    ]
+  },
+  {
+    "id": "c_24",
+    "title": "Palindrome Number",
+    "difficulty": "Easy",
+    "description": "Check if integer is palindrome. Digit extraction loops fail to check for negative bounds.",
+    "code": "int isPalindromeNum(int x) {\n    int original = x;\n    int reversed = 0;\n    while (x > 0) {\n        reversed = reversed * 10 + x % 10;\n        x /= 10;\n    }\n    return original == reversed;\n}",
+    "test_case": "printf(\"%d\", isPalindromeNum(121));",
+    "expected_output": "1",
+    "hidden_cases": [
+      {
+        "test_case": "printf(\"%d\", isPalindromeNum(-121));",
+        "expected_output": "0"
+      }
+    ]
+  },
+  {
+    "id": "c_25",
+    "title": "Selection Sort",
+    "difficulty": "Easy",
+    "description": "Sort elements using Selection Sort. Swaps are executed inside the inner loop instead of outside.",
+    "code": "void selectionSort(int arr[], int n) {\n    for (int i = 0; i < n - 1; i++) {\n        int minIdx = i;\n        for (int j = i + 1; j < n; j++) {\n            if (arr[j] < arr[minIdx]) {\n                minIdx = j;\n                int temp = arr[i];\n                arr[i] = arr[j];\n                arr[j] = temp;  // bug: swaps inside loop\n            }\n        }\n    }\n}",
+    "test_case": "int v[] = {64, 25, 12, 22, 11}; selectionSort(v, 5); for(int i=0; i<5; i++) printf(\"%d \", v[i]);",
+    "expected_output": "11 22 12 25 64 ",
+    "hidden_cases": [
+      {
+        "test_case": "int v[] = {2, 1}; selectionSort(v, 2); printf(\"%d %d\", v[0], v[1]);",
+        "expected_output": "1 2"
+      }
+    ]
+  }
 ]

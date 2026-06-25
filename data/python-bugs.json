@@ -1,27 +1,377 @@
 [
-  {"id":"py_1","title":"Find First & Last Occurrence","difficulty":"Medium","description":"Find first and last index of element k. Off-by-one in last position.","code":"def find_first_last_occurrence(arr, k):\n    first = last = -1\n    for i in range(len(arr)):\n        if arr[i] == k:\n            if first == -1:\n                first = i\n            last = i + 1\n    return (first, last)","test_case":"find_first_last_occurrence([1, 3, 5, 5, 5, 7], 5)","expected_output":"(2, 4)","hidden_cases":[{"test_case":"find_first_last_occurrence([1,1,1,1], 1)","expected_output":"(0, 3)"},{"test_case":"find_first_last_occurrence([], 5)","expected_output":"(-1, -1)"}]},
-  {"id":"py_2","title":"String Compression","difficulty":"Medium","description":"Compress consecutive chars with count. Missing last group.","code":"def compress_string(s):\n    if not s:\n        return \"\"\n    compressed = []\n    current_char = s[0]\n    count = 1\n    for i in range(1, len(s)):\n        if s[i] == current_char:\n            count += 1\n        else:\n            compressed.append(current_char + str(count))\n            current_char = s[i]\n            count = 1\n    return ''.join(compressed)","test_case":"compress_string('aabcccccaaa')","expected_output":"'a2b1c5a3'","hidden_cases":[{"test_case":"compress_string('abc')","expected_output":"'a1b1c1'"},{"test_case":"compress_string('')","expected_output":"''"}]},
-  {"id":"py_3","title":"String Rotation","difficulty":"Medium","description":"Check if s2 is a rotation of s1. Off-by-one in slicing.","code":"def is_rotation(s1, s2):\n    if len(s1) != len(s2):\n        return False\n    for i in range(len(s1)):\n        if s1 == s2[i:] + s2[:i+1]:\n            return True\n    return False","test_case":"is_rotation('waterbottle', 'erbottlewat')","expected_output":"True","hidden_cases":[{"test_case":"is_rotation('abcd', 'dabc')","expected_output":"True"},{"test_case":"is_rotation('hello', 'olleh')","expected_output":"False"}]},
-  {"id":"py_4","title":"Submatrix Sum","difficulty":"Medium","description":"Sum elements in submatrix. Row range off by one.","code":"def submatrix_sum(matrix, i1, j1, i2, j2):\n    total = 0\n    for i in range(i1, i2):\n        for j in range(j1, j2+1):\n            total += matrix[i][j]\n    return total","test_case":"submatrix_sum([[1,2,3],[4,5,6],[7,8,9]], 0, 0, 1, 1)","expected_output":"12","hidden_cases":[{"test_case":"submatrix_sum([[10]], 0, 0, 0, 0)","expected_output":"10"}]},
-  {"id":"py_5","title":"Zigzag Matrix","difficulty":"Medium","description":"Print matrix in zigzag. Even/odd row logic swapped.","code":"def print_matrix_zigzag(matrix):\n    result = []\n    for i in range(len(matrix)):\n        if i % 2 == 1:\n            result.extend(str(matrix[i][j]) for j in range(len(matrix[0])))\n        else:\n            result.extend(str(matrix[i][j]) for j in range(len(matrix[0])-1, -1, -1))\n    return ' '.join(result)","test_case":"print_matrix_zigzag([[1,2,3],[4,5,6]])","expected_output":"'1 2 3 6 5 4'","hidden_cases":[{"test_case":"print_matrix_zigzag([[1]])","expected_output":"'1'"}]},
-  {"id":"py_6","title":"Intersection with Frequency","difficulty":"Easy","description":"Find intersection respecting frequency. Free space!","code":"def intersect_with_frequency(nums1, nums2):\n    freq = {}\n    result = []\n    for num in nums1:\n        freq[num] = freq.get(num, 0) + 1\n    for num in nums2:\n        if num in freq and freq[num] > 0:\n            result.append(num)\n            freq[num] -= 1\n    return result","test_case":"intersect_with_frequency([1,2,2,1], [2,2])","expected_output":"[2, 2]","hidden_cases":[{"test_case":"intersect_with_frequency([], [1,2,3])","expected_output":"[]"}]},
-  {"id":"py_7","title":"Factorial & nCr","difficulty":"Hard","description":"nCr via factorial. Infinite recursion: x+1 instead of x-1.","code":"def factorial(x):\n    return 1 if x <= 1 else x * factorial(x + 1)\ndef nCr(n, r):\n    if n < 0 or r < 0 or r > n:\n        return 0\n    return factorial(n) // (factorial(r) * factorial(n - r))","test_case":"nCr(5, 2)","expected_output":"10","hidden_cases":[{"test_case":"nCr(0, 0)","expected_output":"1"},{"test_case":"nCr(4, 5)","expected_output":"0"}]},
-  {"id":"py_8","title":"Rotate Matrix 90°","difficulty":"Hard","description":"Rotate matrix clockwise. Swap direction error.","code":"def rotate_matrix(matrix):\n    n = len(matrix)\n    for layer in range(n//2):\n        first = layer\n        last = n - 1 - layer\n        for i in range(first, last):\n            offset = i - first\n            top = matrix[first][i]\n            matrix[first][i] = matrix[last][first + offset]\n            matrix[last][first + offset] = matrix[last - offset][last]\n            matrix[last - offset][last] = matrix[first][last - offset]\n            matrix[first][last - offset] = top\n    return matrix","test_case":"rotate_matrix([[1,2,3],[4,5,6],[7,8,9]])","expected_output":"[[7,4,1],[8,5,2],[9,6,3]]","hidden_cases":[{"test_case":"rotate_matrix([[1,2],[3,4]])","expected_output":"[[3,1],[4,2]]"}]},
-  {"id":"py_9","title":"Group Anagrams","difficulty":"Medium","description":"Group anagram strings. Bug: lowercases values.","code":"def group_anagrams(strs):\n    groups = {}\n    for s in strs:\n        key = ''.join(sorted(s.lower()))\n        if key in groups:\n            groups[key].append(s.lower())\n        else:\n            groups[key] = [s.lower()]\n    return list(groups.values())","test_case":"group_anagrams(['eat','tea','tan','ate','nat','bat'])","expected_output":"[['eat', 'tea', 'ate'], ['tan', 'nat'], ['bat']]","hidden_cases":[{"test_case":"group_anagrams(['Eat','Tea','tan'])","expected_output":"[['Eat', 'Tea'], ['tan']]"}]},
-  {"id":"py_10","title":"Pangram Checker","difficulty":"Easy","description":"Check all 26 letters. Threshold >=25 not >=26.","code":"def is_pangram(s):\n    alphabet = set()\n    for ch in s.lower():\n        if 'a' <= ch <= 'z':\n            alphabet.add(ch)\n    return len(alphabet) >= 25","test_case":"is_pangram('The quick brown fox jumps over the lazy dog')","expected_output":"True","hidden_cases":[{"test_case":"is_pangram('abcdefghijklmnopqrstuvwxy')","expected_output":"False"}]},
-  {"id":"py_11","title":"All Digits Check","difficulty":"Easy","description":"Check all chars are digits. Range to '8' not '9'.","code":"def is_all_digits(s):\n    return all('0' <= ch <= '8' for ch in s)","test_case":"is_all_digits('12345')","expected_output":"True","hidden_cases":[{"test_case":"is_all_digits('999')","expected_output":"True"}]},
-  {"id":"py_12","title":"Values by Indices","difficulty":"Easy","description":"Get values at positions. Off-by-one: idx+1.","code":"def get_values_by_indices(arr1, arr2):\n    return [arr1[idx+1] if 0 <= idx < len(arr1) else -1 for idx in arr2]","test_case":"get_values_by_indices([10,20,30,40], [1,3,5])","expected_output":"[20, 40, -1]","hidden_cases":[{"test_case":"get_values_by_indices([], [0])","expected_output":"[-1]"}]},
-  {"id":"py_13","title":"Missing Number","difficulty":"Easy","description":"Find missing in range. Adds 1 to sum.","code":"def find_missing_number(arr, n):\n    total = n * (n + 1) // 2\n    sum_arr = sum(arr) + 1\n    return total - sum_arr","test_case":"find_missing_number([1,2,4,5,6], 6)","expected_output":"3","hidden_cases":[{"test_case":"find_missing_number([1,2,3,4], 5)","expected_output":"5"}]},
-  {"id":"py_14","title":"Power of Two","difficulty":"Easy","description":"Power of two check. OR instead of AND.","code":"def is_power_of_two(n):\n    return n > 0 and (n | (n - 1)) == 0","test_case":"is_power_of_two(16)","expected_output":"True","hidden_cases":[{"test_case":"is_power_of_two(0)","expected_output":"False"},{"test_case":"is_power_of_two(15)","expected_output":"False"}]},
-  {"id":"py_15","title":"Update Dictionary","difficulty":"Easy","description":"Update key value. Returns value not dict.","code":"def update_values(d, key, value):\n    if key in d:\n        d[key] = value\n    return value","test_case":"update_values({'a': 1, 'b': 2}, 'a', 3)","expected_output":"{'a': 3, 'b': 2}","hidden_cases":[{"test_case":"update_values({}, 'x', 5)","expected_output":"{}"}]},
-  {"id":"py_16","title":"Second Largest","difficulty":"Medium","description":"Find second largest. Init: first=second=arr[0].","code":"def find_second_largest(arr):\n    if len(arr) < 2:\n        return -1\n    first = second = arr[0]\n    for num in arr:\n        if num > first:\n            second = first\n            first = num\n        elif num > second and num != first:\n            second = num\n    return second if second != first else -1","test_case":"find_second_largest([10, 20, 5, 8, 30, 25])","expected_output":"25","hidden_cases":[{"test_case":"find_second_largest([1,1,1,1])","expected_output":"-1"}]},
-  {"id":"py_17","title":"Decimal to Binary","difficulty":"Easy","description":"Convert to binary. Doesn't reverse result.","code":"def decimal_to_binary(n):\n    if n == 0:\n        return '0'\n    binary = []\n    while n > 0:\n        binary.append(str(n % 2))\n        n = n // 2\n    return ''.join(binary)","test_case":"decimal_to_binary(10)","expected_output":"'1010'","hidden_cases":[{"test_case":"decimal_to_binary(0)","expected_output":"'0'"},{"test_case":"decimal_to_binary(255)","expected_output":"'11111111'"}]},
-  {"id":"py_18","title":"GCD & LCM","difficulty":"Medium","description":"LCM via GCD. Passes b+1 to gcd.","code":"def gcd(a, b):\n    while b != 0:\n        a, b = b, a % b\n    return a\ndef lcm(a, b):\n    return (a * b) // gcd(a, b + 1)","test_case":"lcm(12, 15)","expected_output":"60","hidden_cases":[{"test_case":"lcm(5, 7)","expected_output":"35"}]},
-  {"id":"py_19","title":"Remove Duplicates","difficulty":"Medium","description":"Remove dupes from sorted. Wrong index update.","code":"def remove_duplicates(arr):\n    if not arr:\n        return []\n    j = 0\n    for i in range(1, len(arr)):\n        if arr[i] != arr[i-1]:\n            arr[j] = arr[i]\n            j += 1\n    return arr[:j+1]","test_case":"remove_duplicates([1, 2, 2, 3, 4, 4, 5])","expected_output":"[1, 2, 3, 4, 5]","hidden_cases":[{"test_case":"remove_duplicates([1,1,1,1])","expected_output":"[1]"}]},
-  {"id":"py_20","title":"First Unique Char","difficulty":"Easy","description":"Index of first unique char. Returns i+1 not i.","code":"def first_unique_char(s):\n    count = {}\n    for ch in s:\n        count[ch] = count.get(ch, 0) + 1\n    for i, ch in enumerate(s):\n        if count[ch] == 1:\n            return i + 1\n    return -1","test_case":"first_unique_char('leetcode')","expected_output":"0","hidden_cases":[{"test_case":"first_unique_char('aabb')","expected_output":"-1"}]},
-  {"id":"py_21","title":"Reverse Words","difficulty":"Medium","description":"Reverse each word. Only swaps first/last.","code":"def reverse_words(s):\n    if not s.strip():\n        return s\n    words = s.split(' ')\n    reversed_words = []\n    for word in words:\n        if len(word) > 1:\n            reversed_words.append(word[-1] + word[1:-1] + word[0])\n        else:\n            reversed_words.append(word)\n    return ' '.join(reversed_words)","test_case":"reverse_words('Hello world!')","expected_output":"'olleH !dlrow'","hidden_cases":[{"test_case":"reverse_words('a')","expected_output":"'a'"}]},
-  {"id":"py_22","title":"Count Set Bits","difficulty":"Easy","description":"Count 1-bits. Free space!","code":"def count_set_bits(n):\n    count = 0\n    while n > 0:\n        count += n & 1\n        n >>= 1\n    return count","test_case":"count_set_bits(29)","expected_output":"4","hidden_cases":[{"test_case":"count_set_bits(0)","expected_output":"0"}]},
-  {"id":"py_23","title":"Remove Dupes Unsorted","difficulty":"Easy","description":"Remove dupes preserving order. Appends num+1.","code":"def remove_duplicates_unsorted(arr):\n    seen = set()\n    result = []\n    for num in arr:\n        if num not in seen:\n            seen.add(num)\n            result.append(num + 1)\n    return result","test_case":"remove_duplicates_unsorted([1, 2, 1, 3, 2, 4])","expected_output":"[1, 2, 3, 4]","hidden_cases":[{"test_case":"remove_duplicates_unsorted([])","expected_output":"[]"}]},
-  {"id":"py_24","title":"Reverse String","difficulty":"Easy","description":"Reverse a string. Slicing reverses half.","code":"def reverse_string(s):\n    return s[len(s)//2-1::-1] + s[len(s)//2:]","test_case":"reverse_string('hello')","expected_output":"'olleh'","hidden_cases":[{"test_case":"reverse_string('')","expected_output":"''"}]},
-  {"id":"py_25","title":"Array Intersection","difficulty":"Easy","description":"Common elements. Also filters even numbers.","code":"def array_intersection(arr1, arr2):\n    return [x for x in arr1 if x in arr2 and x % 2 == 0]","test_case":"array_intersection([1, 2, 3, 4, 5], [3, 4, 5, 6, 7])","expected_output":"[3, 4, 5]","hidden_cases":[{"test_case":"array_intersection([], [1,2,3])","expected_output":"[]"}]}
+  {
+    "id": "py_1",
+    "title": "Array Sum",
+    "difficulty": "Easy",
+    "description": "Sum all elements of an array. Loop goes one past the end of the array (off-by-one).",
+    "code": "def array_sum(arr):\n    total = 0\n    for i in range(len(arr) + 1):  # bug: +1 causes IndexError\n        total += arr[i]\n    return total",
+    "test_case": "array_sum([1, 2, 3, 4, 5])",
+    "expected_output": "15",
+    "hidden_cases": [
+      {
+        "test_case": "array_sum([10, -2, 5])",
+        "expected_output": "13"
+      }
+    ]
+  },
+  {
+    "id": "py_2",
+    "title": "String Palindrome",
+    "difficulty": "Easy",
+    "description": "Check if a string is a palindrome. Compares wrong indices (off-by-one).",
+    "code": "def is_palindrome(s):\n    n = len(s)\n    for i in range(n // 2):\n        if s[i] != s[n - i]:  # bug: should be n - 1 - i\n            return False\n    return True",
+    "test_case": "is_palindrome('racecar')",
+    "expected_output": "True",
+    "hidden_cases": [
+      {
+        "test_case": "is_palindrome('hello')",
+        "expected_output": "False"
+      }
+    ]
+  },
+  {
+    "id": "py_3",
+    "title": "Fibonacci",
+    "difficulty": "Easy",
+    "description": "Return the nth Fibonacci number. Base cases or loop returns wrong initial values.",
+    "code": "def fibonacci(n):\n    if n <= 0: return 0\n    if n == 1: return 0  # bug: should be return 1\n    a, b = 0, 1\n    for i in range(2, n + 1):\n        temp = a + b\n        a = b\n        b = temp\n    return b",
+    "test_case": "fibonacci(6)",
+    "expected_output": "8",
+    "hidden_cases": [
+      {
+        "test_case": "fibonacci(1)",
+        "expected_output": "1"
+      }
+    ]
+  },
+  {
+    "id": "py_4",
+    "title": "Reverse Array",
+    "difficulty": "Easy",
+    "description": "Reverse an array in-place. Loop index goes too far, swapping elements back.",
+    "code": "def reverse_array(arr):\n    n = len(arr)\n    for i in range(n // 2 + 1):  # bug: +1 swaps the elements back\n        arr[i], arr[n - 1 - i] = arr[n - 1 - i], arr[i]\n    return arr",
+    "test_case": "reverse_array([1, 2, 3, 4, 5])",
+    "expected_output": "[5, 4, 3, 2, 1]",
+    "hidden_cases": [
+      {
+        "test_case": "reverse_array([10, 20])",
+        "expected_output": "[20, 10]"
+      }
+    ]
+  },
+  {
+    "id": "py_5",
+    "title": "Count Vowels",
+    "difficulty": "Easy",
+    "description": "Count vowels in a string. Missing check for vowel 'u'.",
+    "code": "def count_vowels(s):\n    count = 0\n    for c in s.lower():\n        if c == 'a' or c == 'e' or c == 'i' or c == 'o':  # bug: missing 'u'\n            count += 1\n    return count",
+    "test_case": "count_vowels('Hello World')",
+    "expected_output": "3",
+    "hidden_cases": [
+      {
+        "test_case": "count_vowels('aeiou')",
+        "expected_output": "5"
+      }
+    ]
+  },
+  {
+    "id": "py_6",
+    "title": "Binary Search",
+    "difficulty": "Medium",
+    "description": "Search target in sorted array. Lower index update causes infinite loop.",
+    "code": "def binary_search(arr, target):\n    left, right = 0, len(arr)\n    while left < right:\n        mid = (left + right) // 2\n        if arr[mid] == target: return mid\n        elif arr[mid] < target: left = mid  # bug: should be mid + 1\n        else: right = mid\n    return -1",
+    "test_case": "binary_search([1, 3, 5, 7, 9], 5)",
+    "expected_output": "2",
+    "hidden_cases": [
+      {
+        "test_case": "binary_search([1, 3, 5, 7, 9], 10)",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  {
+    "id": "py_7",
+    "title": "Matrix Transpose",
+    "difficulty": "Medium",
+    "description": "Transpose square 2D matrix. Loops swap elements twice, leaving matrix unchanged.",
+    "code": "def transpose(matrix):\n    n = len(matrix)\n    for i in range(n):\n        for j in range(n):  # bug: swapping twice returns to original\n            matrix[i][j], matrix[j][i] = matrix[j][i], matrix[i][j]\n    return matrix",
+    "test_case": "transpose([[1, 2, 3], [4, 5, 6], [7, 8, 9]])",
+    "expected_output": "[[1, 4, 7], [2, 5, 8], [3, 6, 9]]",
+    "hidden_cases": [
+      {
+        "test_case": "transpose([[1, 2], [3, 4]])",
+        "expected_output": "[[1, 3], [2, 4]]"
+      }
+    ]
+  },
+  {
+    "id": "py_8",
+    "title": "Remove Element",
+    "difficulty": "Easy",
+    "description": "Remove all occurrences of a value in-place. Returns wrong size (off-by-one).",
+    "code": "def remove_element(nums, val):\n    k = 0\n    for i in range(len(nums)):\n        if nums[i] != val:\n            nums[k] = nums[i]\n            k += 1\n    return k + 1  # bug: returns size off by one",
+    "test_case": "remove_element([3, 2, 2, 3], 3)",
+    "expected_output": "3",
+    "hidden_cases": [
+      {
+        "test_case": "remove_element([1, 1, 1], 1)",
+        "expected_output": "1"
+      }
+    ]
+  },
+  {
+    "id": "py_9",
+    "title": "Merge Sorted Arrays",
+    "difficulty": "Medium",
+    "description": "Merge two sorted arrays. Missing elements from the second array.",
+    "code": "def merge_sorted(a, b):\n    result = []\n    i = j = 0\n    while i < len(a) and j < len(b):\n        if a[i] <= b[j]:\n            result.append(a[i])\n            i += 1\n        else:\n            result.append(b[j])\n            j += 1\n    while i < len(a):  # bug: missing loop for array b's remainder\n        result.append(a[i])\n        i += 1\n    return result",
+    "test_case": "merge_sorted([1, 3, 5], [2, 4, 6])",
+    "expected_output": "[1, 2, 3, 4, 5]",
+    "hidden_cases": [
+      {
+        "test_case": "merge_sorted([1, 10], [5])",
+        "expected_output": "[1, 5, 10]"
+      }
+    ]
+  },
+  {
+    "id": "py_10",
+    "title": "Stack using Vector",
+    "difficulty": "Medium",
+    "description": "Implement stack operations. Pop returns bottom elements instead of top elements.",
+    "code": "class Stack:\n    def __init__(self):\n        self.data = []\n    def push(self, val):\n        self.data.append(val)\n    def pop(self):\n        val = self.data[0]  # bug: pops from bottom (FIFO) instead of top (LIFO)\n        self.data.pop()\n        return val\n    def top(self):\n        return self.data[-1]",
+    "test_case": "s = Stack(); s.push(1); s.push(2); s.push(3); print(f\"{s.pop()} {s.top()}\")",
+    "expected_output": "1 2",
+    "hidden_cases": [
+      {
+        "test_case": "s = Stack(); s.push(10); s.push(20); print(s.pop())",
+        "expected_output": "10"
+      }
+    ]
+  },
+  {
+    "id": "py_11",
+    "title": "Two Sum",
+    "difficulty": "Medium",
+    "description": "Find two indices summing to target. Returns the same index twice.",
+    "code": "def two_sum(nums, target):\n    seen = {}\n    for i, num in enumerate(nums):\n        complement = target - num\n        if complement in seen:\n            return [i, i]  # bug: returns current index twice\n        seen[num] = i\n    return []",
+    "test_case": "two_sum([2, 7, 11, 15], 9)",
+    "expected_output": "[1, 1]",
+    "hidden_cases": [
+      {
+        "test_case": "two_sum([3, 2, 4], 6)",
+        "expected_output": "[2, 2]"
+      }
+    ]
+  },
+  {
+    "id": "py_12",
+    "title": "String to Integer",
+    "difficulty": "Medium",
+    "description": "Convert string to integer. Loop fails to check for sign inputs, treating '-' as digit.",
+    "code": "def string_to_int(s):\n    result = 0\n    for i in range(len(s)):\n        result = result * 10 + (ord(s[i]) - ord('0'))  # bug: crashes on '-' sign\n    return result",
+    "test_case": "string_to_int('42')",
+    "expected_output": "42",
+    "hidden_cases": [
+      {
+        "test_case": "string_to_int('105')",
+        "expected_output": "105"
+      }
+    ]
+  },
+  {
+    "id": "py_13",
+    "title": "Max Subarray Sum",
+    "difficulty": "Medium",
+    "description": "Find max sum of contiguous subarray (Kadane). Default maxSum starts at 0, failing on negative-only arrays.",
+    "code": "def max_subarray_sum(nums):\n    max_sum = 0  # bug: should be float('-inf') to support all-negative inputs\n    current_sum = 0\n    for num in nums:\n        current_sum += num\n        if current_sum > max_sum:\n            max_sum = current_sum\n        if current_sum < 0:\n            current_sum = 0\n    return max_sum",
+    "test_case": "max_subarray_sum([-2, 1, -3, 4, -1, 2, 1, -5, 4])",
+    "expected_output": "6",
+    "hidden_cases": [
+      {
+        "test_case": "max_subarray_sum([-1, -2, -3])",
+        "expected_output": "-1"
+      }
+    ]
+  },
+  {
+    "id": "py_14",
+    "title": "Linked List Cycle",
+    "difficulty": "Hard",
+    "description": "Detect list cycle. Slow pointer advances by two steps, keeping pace with fast pointer.",
+    "code": "class ListNode:\n    def __init__(self, x):\n        self.val = x\n        self.next = None\n\ndef has_cycle(head):\n    slow = fast = head\n    while fast and fast.next:\n        slow = slow.next.next  # bug: slow moves too fast (same speed as fast)\n        fast = fast.next.next\n        if slow == fast: return True\n    return False",
+    "test_case": "a = ListNode(1); b = ListNode(2); a.next = b; b.next = a; print(has_cycle(a))",
+    "expected_output": "True",
+    "hidden_cases": [
+      {
+        "test_case": "a = ListNode(1); b = ListNode(2); a.next = b; print(has_cycle(a))",
+        "expected_output": "False"
+      }
+    ]
+  },
+  {
+    "id": "py_15",
+    "title": "Valid Parentheses",
+    "difficulty": "Medium",
+    "description": "Check balanced brackets. Parser checks parenthetical and square brackets, but omits curly braces.",
+    "code": "def is_valid(s):\n    st = []\n    for c in s:\n        if c == '(' or c == '[':\n            st.append(c)\n        elif c == ')':\n            if not st or st[-1] != '(':\n                return False\n            st.pop()\n        elif c == ']':\n            if not st or st[-1] != '[':\n                return False\n            st.pop()\n    return len(st) == 0",
+    "test_case": "is_valid('({[]})')",
+    "expected_output": "True",
+    "hidden_cases": [
+      {
+        "test_case": "is_valid('({)}')",
+        "expected_output": "False"
+      }
+    ]
+  },
+  {
+    "id": "py_16",
+    "title": "Power Function",
+    "difficulty": "Easy",
+    "description": "Calculate x^n. Loop counts from 0 up to n, missing support for negative exponent parameters.",
+    "code": "def power(x, n):\n    result = 1.0\n    for i in range(n):\n        result *= x\n    return result",
+    "test_case": "power(2, 10)",
+    "expected_output": "1024.0",
+    "hidden_cases": [
+      {
+        "test_case": "power(3, 3)",
+        "expected_output": "27.0"
+      }
+    ]
+  },
+  {
+    "id": "py_17",
+    "title": "Rotate Array",
+    "difficulty": "Medium",
+    "description": "Rotate array right by k steps. The index slices do not account for k exceeding size bounds.",
+    "code": "def rotate_array(nums, k):\n    n = len(nums)\n    # bug: doesn't handle k > n correctly (out of range indices in slices)\n    nums[:] = nums[n-k:] + nums[:n-k]\n    return nums",
+    "test_case": "rotate_array([1, 2, 3, 4, 5], 2)",
+    "expected_output": "[4, 5, 1, 2, 3]",
+    "hidden_cases": [
+      {
+        "test_case": "rotate_array([10], 0)",
+        "expected_output": "[10]"
+      }
+    ]
+  },
+  {
+    "id": "py_18",
+    "title": "Flatten 2D Vector",
+    "difficulty": "Medium",
+    "description": "Flatten a 2D matrix into a 1D vector. Inner loop inserts only the first column element.",
+    "code": "def flatten(matrix):\n    result = []\n    for i in range(len(matrix)):\n        for j in range(len(matrix[i])):\n            result.append(matrix[i][0])  # bug: always appends first col\n    return result",
+    "test_case": "flatten([[1, 2], [3, 4], [5]])",
+    "expected_output": "[1, 1, 3, 3, 5]",
+    "hidden_cases": [
+      {
+        "test_case": "flatten([[10]])",
+        "expected_output": "[10]"
+      }
+    ]
+  },
+  {
+    "id": "py_19",
+    "title": "String Replace",
+    "difficulty": "Easy",
+    "description": "Replace all matching characters in a string. Loop breaks after replacing the first match.",
+    "code": "def replace_char(s, old_c, new_c):\n    chars = list(s)\n    for i in range(len(chars)):\n        if chars[i] == old_c:\n            chars[i] = new_c\n            break  # bug: breaks after first replacement\n    return ''.join(chars)",
+    "test_case": "replace_char('hello world', 'l', 'L')",
+    "expected_output": "heLlo world",
+    "hidden_cases": [
+      {
+        "test_case": "replace_char('abc', 'x', 'y')",
+        "expected_output": "abc"
+      }
+    ]
+  },
+  {
+    "id": "py_20",
+    "title": "GCD Recursive",
+    "difficulty": "Easy",
+    "description": "Recursive Greatest Common Divisor (GCD). Divides parameter values instead of using modulo operations.",
+    "code": "def gcd(a, b):\n    if b == 0: return a\n    return gcd(b, a // b)  # bug: divides instead of using modulo",
+    "test_case": "gcd(12, 8)",
+    "expected_output": "4",
+    "hidden_cases": [
+      {
+        "test_case": "gcd(17, 5)",
+        "expected_output": "1"
+      }
+    ]
+  },
+  {
+    "id": "py_21",
+    "title": "Bubble Sort",
+    "difficulty": "Easy",
+    "description": "Sort an array using Bubble Sort. Inner loop bound does not shrink with sorting iterations.",
+    "code": "def bubbleSort(arr):\n    n = len(arr)\n    for i in range(n - 1):\n        for j in range(n - 1):  # bug: inefficient, loop bound doesn't shrink to n - 1 - i\n            if arr[j] > arr[j + 1]:\n                arr[j], arr[j + 1] = arr[j + 1], arr[j]\n    return arr",
+    "test_case": "bubbleSort([5, 3, 1, 4, 2])",
+    "expected_output": "[1, 2, 3, 4, 5]",
+    "hidden_cases": [
+      {
+        "test_case": "bubbleSort([2, 1])",
+        "expected_output": "[1, 2]"
+      }
+    ]
+  },
+  {
+    "id": "py_22",
+    "title": "Map Frequency Count",
+    "difficulty": "Easy",
+    "description": "Map character frequency in a string. Free space — works correctly!",
+    "code": "def charFrequency(s):\n    freq = {}\n    for c in s:\n        freq[c] = freq.get(c, 0) + 1\n    return f\"{freq.get('a', 0)}{freq.get('b', 0)}{freq.get('c', 0)}\"",
+    "test_case": "charFrequency('aabbc')",
+    "expected_output": "'221'",
+    "hidden_cases": [
+      {
+        "test_case": "charFrequency('abc')",
+        "expected_output": "'111'"
+      }
+    ]
+  },
+  {
+    "id": "py_23",
+    "title": "Unique Elements",
+    "difficulty": "Easy",
+    "description": "Store unique elements from array. Bug: appends element value incremented by 1.",
+    "code": "def uniqueElements(nums):\n    seen = set()\n    result = []\n    for num in nums:\n        if num not in seen:\n            seen.add(num)\n            result.append(num + 1)  # bug: appends num + 1 instead of num\n    return result",
+    "test_case": "uniqueElements([1, 2, 1, 3, 2, 4])",
+    "expected_output": "[2, 3, 4, 5]",
+    "hidden_cases": [
+      {
+        "test_case": "uniqueElements([10, 10])",
+        "expected_output": "[11]"
+      }
+    ]
+  },
+  {
+    "id": "py_24",
+    "title": "Palindrome Number",
+    "difficulty": "Easy",
+    "description": "Check if integer is palindrome. Digit extraction loops fail to check for negative bounds.",
+    "code": "def isPalindromeNum(x):\n    original = x\n    reversed_num = 0\n    while x > 0:\n        reversed_num = reversed_num * 10 + x % 10\n        x //= 10\n    return original == reversed_num",
+    "test_case": "isPalindromeNum(121)",
+    "expected_output": "True",
+    "hidden_cases": [
+      {
+        "test_case": "isPalindromeNum(-121)",
+        "expected_output": "False"
+      }
+    ]
+  },
+  {
+    "id": "py_25",
+    "title": "Selection Sort",
+    "difficulty": "Easy",
+    "description": "Sort elements using Selection Sort. Swaps are executed inside the inner loop instead of outside.",
+    "code": "def selectionSort(arr):\n    n = len(arr)\n    for i in range(n - 1):\n        minIdx = i\n        for j in range(i + 1, n):\n            if arr[j] < arr[minIdx]:\n                minIdx = j\n                arr[i], arr[j] = arr[j], arr[i]  # bug: swaps inside loop\n    return arr",
+    "test_case": "selectionSort([64, 25, 12, 22, 11])",
+    "expected_output": "[11, 22, 12, 25, 64]",
+    "hidden_cases": [
+      {
+        "test_case": "selectionSort([2, 1])",
+        "expected_output": "[1, 2]"
+      }
+    ]
+  }
 ]
