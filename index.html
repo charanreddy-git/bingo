@@ -14,18 +14,36 @@
   <!-- ===================== LANGUAGE SELECT SCREEN ===================== -->
   <div id="language-select-screen" class="select-screen">
     <div class="select-content">
-      <div class="logo-area">
-        <span class="logo-icon">🐞</span>
-        <h1 class="logo-title">Bug Bingo</h1>
-        <p class="logo-sub">Fix bugs. Complete patterns. Win the game.</p>
+      <!-- Left side: Contest Info and Start Action -->
+      <div class="contest-info-panel">
+        <div class="contest-header">
+          <span class="logo-icon">🐞</span>
+          <h1 class="logo-title">Bug Bingo Coding Contest</h1>
+          <p class="logo-sub">Inspect code snippets, identify logic bugs, and deploy correct fixes to complete spatial BINGO patterns on the board.</p>
+        </div>
+        <div class="contest-meta-grid">
+          <div class="meta-item">
+            <span class="meta-label">Challenges</span>
+            <span class="meta-value">25 Bugs</span>
+          </div>
+          <div class="meta-item">
+            <span class="meta-label">Est. Duration</span>
+            <span class="meta-value">45 Minutes</span>
+          </div>
+        </div>
+        <div class="selection-summary">
+          <span class="summary-label">Selected Language</span>
+          <strong id="selected-lang-label" class="summary-value">—</strong>
+        </div>
+        <button id="start-contest-btn" class="start-btn" disabled>Start Contest</button>
       </div>
-      <div class="starter-badges">
-        <span class="starter-badge">25 bugs per run</span>
-        <span class="starter-badge">Instant test feedback</span>
-        <span class="starter-badge">Ctrl + Enter to run</span>
+      
+      <!-- Right side: Language Select Cards -->
+      <div class="language-selection-panel">
+        <h2 class="selection-title">Select Language</h2>
+        <div id="lang-grid" class="lang-grid"></div>
+        <p class="select-hint">Choose a language from the options above to proceed.</p>
       </div>
-      <div id="lang-grid" class="lang-grid"></div>
-      <p class="select-hint">Choose a language to start debugging</p>
     </div>
   </div>
 
