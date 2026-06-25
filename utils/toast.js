@@ -12,12 +12,12 @@ const Toast = {
   show(message, type = 'info', duration = 3000) {
     this._init();
 
-    const icons = { success: '✓', error: '✕', warning: '⚠', info: 'ℹ' };
+    const icons = { success: '✅', error: '❌', warning: '⚠️', info: '💡' };
     const toast = document.createElement('div');
     toast.className = `toast-notification toast-${type}`;
 
     toast.innerHTML = `
-      <span class="toast-icon">${icons[type] || 'ℹ'}</span>
+      <span class="toast-icon">${icons[type] || '💡'}</span>
       <span class="toast-msg">${message}</span>
     `;
 
