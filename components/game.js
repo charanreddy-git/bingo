@@ -8,8 +8,6 @@ const Game = {
   completedCells: [],
   correctAnswers: new Set(),
   score: 0,
-  streak: 0,
-  bestStreak: 0,
   startTime: 0,
   timerInterval: null,
   activeCellIndex: -1,
@@ -35,8 +33,6 @@ const Game = {
 
     // Reset state
     this.score = 0;
-    this.streak = 0;
-    this.bestStreak = 0;
     this.activeCellIndex = -1;
     this.correctAnswers = new Set();
     this.completedCells = Array.from({ length: 5 }, () => Array(5).fill(false));
@@ -45,7 +41,6 @@ const Game = {
     // Build grid
     this._buildGrid();
     this._updateScore(0);
-    this._updateStreak(0);
     this._updateMissionProgress();
     this._startTimer();
 
@@ -212,10 +207,8 @@ const Game = {
       }
 
       if (result.status === 'compilation_error') {
-        this._updateStreak(0);
         Toast.error('Compilation Error:\n' + result.message, 6000);
       } else if (result.status === 'wrong_answer') {
-        this._updateStreak(0);
         Toast.error(result.message, 6000);
       } else if (result.status === 'success') {
         Toast.success(result.message || 'All test cases passed! 🎉', 4000);
@@ -239,7 +232,6 @@ const Game = {
     this.correctAnswers.add(index);
     this.completedCells[row][col] = true;
     this._updateScore(100);
-    this._updateStreak(this.streak + 1);
     this._updateMissionProgress();
 
     const cell = document.querySelector(`[data-index="${index}"]`);
@@ -300,7 +292,6 @@ const Game = {
 
     document.getElementById('final-time').textContent = `${mins}:${secs}`;
     document.getElementById('final-score').textContent = this.score;
-    document.getElementById('final-streak').textContent = `${this.bestStreak}x`;
     document.getElementById('win-celebration').classList.add('active');
   },
 
@@ -327,14 +318,7 @@ const Game = {
     }
   },
 
-  _updateStreak(nextStreak) {
-    this.streak = nextStreak;
-    this.bestStreak = Math.max(this.bestStreak, nextStreak);
-    const el = document.getElementById('streak-value');
-    if (el) {
-      el.textContent = `${this.streak}x`;
-    }
-  },
+
 
   _startTimer() {
     if (this.timerInterval) clearInterval(this.timerInterval);

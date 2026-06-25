@@ -10,7 +10,7 @@ A small debugging game you can run locally in the browser. Pick a language (Pyth
 - Two execution modes:
   - **Judge0 mode (real execution)** when a Judge0 instance is reachable
   - **Mock mode (offline)** when Judge0 is unavailable (the app auto-falls back)
-- Scoring, streaks, timer, and theme toggle
+- Scoring, timer, and theme toggle
 
 ## Quick start
 
