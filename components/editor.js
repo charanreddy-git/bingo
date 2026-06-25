@@ -2,7 +2,6 @@
 const EditorManager = {
   _editor: null,
   _currentLanguage: 'python',
-  _darkMode: true,
 
   async init(containerId) {
     return new Promise((resolve) => {
@@ -67,17 +66,7 @@ const EditorManager = {
     return this._editor ? this._editor.getModel().getValue() : '';
   },
 
-  setTheme(dark) {
-    this._darkMode = dark;
-    if (this._editor) {
-      monaco.editor.setTheme(dark ? 'vs-dark' : 'vs');
-    }
-  },
 
-  toggleTheme() {
-    this.setTheme(!this._darkMode);
-    return this._darkMode;
-  },
 
   focus() {
     if (this._editor) this._editor.focus();
