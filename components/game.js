@@ -359,6 +359,13 @@ const Game = {
     if (this.timerInterval) clearInterval(this.timerInterval);
     document.getElementById('win-celebration').classList.remove('active');
     this.closeDetail();
+    
+    // Reset selection screen states
+    document.getElementById('start-contest-btn').setAttribute('disabled', 'true');
+    document.getElementById('selected-lang-label').textContent = '—';
+    document.querySelectorAll('.lang-card').forEach(c => c.classList.remove('selected'));
+    document.getElementById('language-select-screen').style.opacity = '1';
+    
     document.getElementById('language-select-screen').style.display = 'flex';
     document.getElementById('game-screen').style.display = 'none';
   },

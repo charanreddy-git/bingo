@@ -1,6 +1,8 @@
 // Bug Bingo — Main Application Entry Point
 
 document.addEventListener('DOMContentLoaded', async () => {
+  let selectedLangId = null;
+
   // Build language selection cards
   const grid = document.getElementById('lang-grid');
   Object.values(LANGUAGES).forEach(lang => {
@@ -12,8 +14,21 @@ document.addEventListener('DOMContentLoaded', async () => {
       <h3>${lang.name}</h3>
       <p class="lang-ext">${lang.extension}</p>
     `;
-    card.addEventListener('click', () => selectLanguage(lang.id));
+    card.addEventListener('click', () => {
+      document.querySelectorAll('.lang-card').forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      selectedLangId = lang.id;
+      document.getElementById('selected-lang-label').textContent = lang.name;
+      document.getElementById('start-contest-btn').removeAttribute('disabled');
+    });
     grid.appendChild(card);
+  });
+
+  // Start contest button listener
+  document.getElementById('start-contest-btn').addEventListener('click', () => {
+    if (selectedLangId) {
+      selectLanguage(selectedLangId);
+    }
   });
 
   // Initialize Monaco Editor
