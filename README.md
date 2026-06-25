@@ -16,11 +16,17 @@ A small debugging game you can run locally in the browser. Pick a language (Pyth
 
 ### Prerequisites
 
-- Node.js 18+ (the server uses built-in `fetch` and `AbortSignal.timeout()`)
-- npm
+- Bun (recommended) or Node.js 18+ (the server uses built-in `fetch` and `AbortSignal.timeout()`)
+- npm (if using Node.js)
 
 ### Install & run
 
+Using Bun:
+```bash
+bun start
+```
+
+Using npm:
 ```bash
 npm install
 npm start
@@ -33,7 +39,7 @@ Then open:
 You can change the port:
 
 ```bash
-PORT=4000 npm start
+PORT=4000 npm start  # or PORT=4000 bun start
 ```
 
 ## Judge0 (optional)
@@ -42,11 +48,11 @@ By default the app tries to reach Judge0 at `http://localhost:2358`. If it can�
 
 To use real execution:
 
-1. Run a Judge0 instance reachable from the Node server.
+1. Run a Judge0 instance reachable from the Node/Bun server.
 2. Start this app with `JUDGE0_HOST` pointing to your Judge0 base URL.
 
 ```bash
-JUDGE0_HOST=http://localhost:2358 npm start
+JUDGE0_HOST=http://localhost:2358 bun start  # or npm start
 ```
 
 Health endpoints you can use for quick checks:
@@ -65,14 +71,15 @@ Health endpoints you can use for quick checks:
 
 ## Project structure
 
-- [server.js](server.js) — Express server (serves static files and exposes the Judge0 wrapper API)
+- [server.js](server.js) — Bun/Node backend server (serves static files and exposes the Judge0 wrapper API)
 - [index.html](index.html) / [styles.css](styles.css) — UI shell and styling
 - [app.js](app.js) — client entry point (language select, theme toggle, run button)
-- [components/editor.js](components/editor.js) — Monaco wrapper
-- [components/game.js](components/game.js) — game logic
+- [components/editor.js](components/editor.js) — Monaco editor wrapper
+- [components/game.js](components/game.js) — core game state and flow logic
 - [utils/judge0-executor.js](utils/judge0-executor.js) — calls the wrapper API and evaluates visible/hidden tests
 - [utils/mock-executor.js](utils/mock-executor.js) — offline/mock execution fallback
-- [data/](data/) — bug datasets per language
+- [utils/toast.js](utils/toast.js) — CSS-styled toast notifications
+- [data/](data/) — aligned bug datasets per language
 
 ## Contributing
 

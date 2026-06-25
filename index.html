@@ -7,9 +7,8 @@
   <meta name="description" content="Bug Bingo: A VS Code-style debugging contest game. Fix bugs in Python, C, C++, and Java to complete BINGO patterns and win!">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 </head>
 <body>
   <!-- ===================== LANGUAGE SELECT SCREEN ===================== -->
@@ -35,7 +34,6 @@
     <!-- Top Bar -->
     <header class="top-bar">
       <div class="top-bar-left">
-        <span class="top-logo">🐞</span>
         <span class="top-title">Bug Bingo</span>
         <select id="lang-switcher" class="lang-switcher">
           <option value="python">Python</option>
@@ -50,30 +48,31 @@
             <span>Mission</span>
             <strong id="mission-progress">0/25</strong>
           </div>
-          <div class="mission-track">
-            <span id="mission-fill"></span>
-          </div>
+        <div class="mission-track">
+          <span id="mission-fill"></span>
         </div>
-        <div class="bingo-letters">
+      </div>
+      </div>
+      <div class="top-bar-right">
+        <div class="stat timer-stat"><span class="timer-label">⏳ Time</span><span id="timer-value" class="stat-val">00:00</span></div>
+        <div class="stat"><span class="stat-label">Score</span><span id="score-value" class="stat-val">0</span></div>
+        <div class="stat"><span class="stat-label">Streak</span><span id="streak-value" class="stat-val">0x</span></div>
+        <button id="theme-toggle" class="icon-btn" title="Toggle theme">☀️</button>
+      </div>
+    </header>
+
+    <button id="detail-close" class="detail-close" aria-label="Close bug detail">×</button>
+
+    <!-- Side Panel: Bingo Grid -->
+    <aside class="side-panel">
+      <div class="side-section">
+        <div class="bingo-letters" aria-hidden="true">
           <span class="bingo-letter" style="--c:#FF6B6B">B</span>
           <span class="bingo-letter" style="--c:#4ECDC4">I</span>
           <span class="bingo-letter" style="--c:#45B7D1">N</span>
           <span class="bingo-letter" style="--c:#A78BFA">G</span>
           <span class="bingo-letter" style="--c:#F59E0B">O</span>
         </div>
-      </div>
-      <div class="top-bar-right">
-        <div class="stat"><span class="stat-icon-sm">⏱</span><span id="timer-value" class="stat-val">00:00</span></div>
-        <div class="stat"><span class="stat-icon-sm">⭐</span><span id="score-value" class="stat-val">0</span></div>
-        <div class="stat"><span class="stat-icon-sm">🔥</span><span id="streak-value" class="stat-val">0x</span></div>
-        <button id="theme-toggle" class="icon-btn" title="Toggle theme">☀️</button>
-      </div>
-    </header>
-
-    <!-- Side Panel: Bingo Grid -->
-    <aside class="side-panel">
-      <div class="side-section">
-        <h3 class="side-title">Bug Map</h3>
         <div class="mission-card">
           <p class="mission-label">Solved</p>
           <strong id="solved-count" class="solved-count">0 / 25</strong>
@@ -83,6 +82,31 @@
       </div>
     </aside>
 
+    <!-- Workspace Empty State -->
+    <div id="workspace-empty-state" class="workspace-empty-state">
+      <div class="empty-state-content">
+        <div class="empty-icon-wrapper">
+          <span class="empty-icon">🐞</span>
+        </div>
+        <h2>Pick a Bug to Start</h2>
+        <p>Select any cell on the BINGO board to load the buggy code snippet. Fix it in the Monaco editor and pass all tests to claim the cell and work toward completing BINGO patterns!</p>
+        <div class="shortcut-list">
+          <div class="shortcut-item">
+            <kbd>Ctrl/Cmd</kbd> + <kbd>Enter</kbd>
+            <span>Run tests instantly</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="points-badge">+100 pts</span>
+            <span>Per solved bug snippet</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="points-badge">+200 pts</span>
+            <span>Per completed BINGO pattern</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
     <!-- Problem Panel: Code Snippet + Test Info -->
     <section class="problem-panel">
       <div class="panel-header">
@@ -90,9 +114,13 @@
           <span class="panel-label">🐞 Buggy Code</span>
           <span id="problem-title" class="problem-title-inline">Select a Bug</span>
         </div>
-        <span id="problem-difficulty" class="difficulty-badge">—</span>
       </div>
       <div class="panel-body">
+        <p id="problem-description" class="problem-description">Choose a bug card to view its details.</p>
+        <div id="problem-meta" class="problem-meta">
+          <span>Language: —</span>
+          <span>Bug: —</span>
+        </div>
         <pre id="problem-snippet" class="code-snippet"><code>// Click a bug cell from the grid to see the buggy code here.
 // Your job: find and fix the bug in the editor →</code></pre>
         <div class="test-info">
@@ -102,40 +130,32 @@
       </div>
     </section>
 
-    <!-- Editor Panel -->
+     <!-- Editor Panel -->
     <section class="editor-panel">
       <div class="panel-header editor-header">
-        <span class="panel-label">✏️ Editor</span>
-        <button id="run-btn" class="run-btn">▶ Run</button>
+        <span class="panel-label">Editor</span>
+        <button id="run-btn" class="run-btn">Run</button>
       </div>
       <div id="monaco-container" class="monaco-container"></div>
     </section>
 
-    <!-- Console Panel -->
-    <section class="console-panel">
-      <div class="panel-header">
-        <span class="panel-label">⬛ Console</span>
-        <span class="console-hint">Ctrl+Enter to test your fix</span>
-      </div>
-      <pre id="console-output" class="console-output">Ready.
-</pre>
-    </section>
+
   </div>
 
   <!-- ===================== WIN CELEBRATION ===================== -->
   <div id="win-celebration" class="win-overlay">
     <div class="win-card">
-      <div class="trophy">🏆</div>
-      <h2 class="win-heading">BINGO!</h2>
-      <p class="win-sub">You've conquered all the bugs!</p>
+      <div class="trophy">✅</div>
+      <h2 class="win-heading">Contest Completed</h2>
+      <p class="win-sub">You have successfully solved the code board challenges.</p>
       <div class="win-stats">
-        <div class="win-stat"><span class="ws-icon">⏱️</span><div><span class="ws-label">Time</span><span id="final-time" class="ws-val">00:00</span></div></div>
-        <div class="win-stat"><span class="ws-icon">⭐</span><div><span class="ws-label">Score</span><span id="final-score" class="ws-val">0</span></div></div>
-        <div class="win-stat"><span class="ws-icon">🔥</span><div><span class="ws-label">Best Streak</span><span id="final-streak" class="ws-val">0x</span></div></div>
+        <div class="win-stat"><span class="ws-icon">⏳</span><div><span class="ws-label">Time</span><span id="final-time" class="ws-val">00:00</span></div></div>
+        <div class="win-stat"><span class="ws-label">Score</span><div><span id="final-score" class="ws-val">0</span></div></div>
+        <div class="win-stat"><span class="ws-label">Streak</span><div><span id="final-streak" class="ws-val">0x</span></div></div>
       </div>
       <div class="win-buttons">
-        <button class="win-btn" onclick="resetGame()">🔄 Play Again</button>
-        <button class="win-btn win-btn-alt" onclick="exitGame()">🚪 Exit</button>
+        <button class="win-btn" onclick="resetGame()">Play Again</button>
+        <button class="win-btn win-btn-alt" onclick="exitGame()">Exit</button>
       </div>
     </div>
   </div>

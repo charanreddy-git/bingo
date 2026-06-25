@@ -29,11 +29,14 @@ document.addEventListener('DOMContentLoaded', async () => {
   // Run button
   document.getElementById('run-btn').addEventListener('click', () => Game.runCode());
 
+  // Detail view close button
+  document.getElementById('detail-close').addEventListener('click', () => Game.closeDetail());
+
   // Language switcher in game
   document.getElementById('lang-switcher').addEventListener('change', async (e) => {
     const newLang = e.target.value;
     if (newLang && newLang !== Game.currentLanguage) {
-      await selectLanguage(newLang);
+      await Game.switchLanguage(newLang);
     }
   });
 
