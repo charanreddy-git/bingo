@@ -66,8 +66,6 @@ const EditorManager = {
     return this._editor ? this._editor.getModel().getValue() : '';
   },
 
-
-
   focus() {
     if (this._editor) this._editor.focus();
   },

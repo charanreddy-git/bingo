@@ -18,10 +18,6 @@ const Judge0Executor = {
     return this._available;
   },
 
-  isAvailable() {
-    return this._available === true;
-  },
-
   // Execute code against Judge0 via wrapper API
   async execute(userCode, bugData, language) {
     const resp = await fetch(`${JUDGE0_API}/submit`, {

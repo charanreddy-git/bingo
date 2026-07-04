@@ -327,8 +327,6 @@ const Game = {
     }
   },
 
-
-
   _startTimer() {
     if (this.timerInterval) clearInterval(this.timerInterval);
     this.startTime = Date.now();
