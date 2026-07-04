@@ -86,7 +86,7 @@ Bun.serve({
       }
       
       try {
-        const bugFilePath = path.join(import.meta.dir, `data/${language}-bugs.json`);
+        const bugFilePath = path.join(import.meta.dir, `public/data/${language}-bugs.json`);
         const bugFile = Bun.file(bugFilePath);
         if (!(await bugFile.exists())) {
            return Response.json({ status: 'error', stderr: 'Language not supported' }, { status: 400 });
@@ -157,7 +157,7 @@ Bun.serve({
     }
 
     // Static files
-    const filePath = path.join(import.meta.dir, url.pathname === "/" ? "index.html" : url.pathname);
+    const filePath = path.join(import.meta.dir, "public", url.pathname === "/" ? "index.html" : url.pathname);
     const file = Bun.file(filePath);
     if (await file.exists()) return new Response(file);
 
