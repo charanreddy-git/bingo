@@ -227,6 +227,20 @@ const Game = {
         const row = Math.floor(idx / 5);
         const col = idx % 5;
         this._markCorrect(row, col, idx);
+        
+        // Cell celebration animation
+        if (typeof confetti === 'function') {
+          const cell = document.querySelector(`[data-index="${idx}"]`);
+          if (cell) {
+             const rect = cell.getBoundingClientRect();
+             const x = (rect.left + rect.width / 2) / window.innerWidth;
+             const y = (rect.top + rect.height / 2) / window.innerHeight;
+             confetti({ particleCount: 40, spread: 50, origin: { x, y } });
+          } else {
+             confetti({ particleCount: 50, spread: 60, origin: { y: 0.7 } });
+          }
+        }
+
         this._checkBingo();
       }
     } catch (err) {
