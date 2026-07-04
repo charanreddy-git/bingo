@@ -80,8 +80,8 @@ Bun.serve({
       }
       rateLimits.set(ip, now);
 
-      const { code, language, pid } = await req.json();
-      if (!code || !language || !pid) {
+      const { code, language, language_id, pid } = await req.json();
+      if (!code || !language || !language_id || !pid) {
         return Response.json({ passed: false, status: 'error', stderr: 'Missing required fields' }, { status: 400 });
       }
       
@@ -97,17 +97,9 @@ Bun.serve({
            return Response.json({ status: 'error', stderr: 'Bug not found' }, { status: 404 });
         }
 
-        const langMap = {
-          'python': 71,
-          'c': 50,
-          'cpp': 54,
-          'java': 62
-        };
-        const languageId = langMap[language];
-
         // visible case
         const fullCode = buildProgram(code, bugData, language);
-        const result = await runTestCase(fullCode, languageId, '', bugData.expected_output);
+        const result = await runTestCase(fullCode, language_id, '', bugData.expected_output);
         
         const statusId = result.status?.id || 0;
         const stdout = result.stdout || '';
@@ -134,7 +126,7 @@ Bun.serve({
         for (let i = 0; i < bugData.hidden_cases.length; i++) {
           const hc = bugData.hidden_cases[i];
           const hcCode = buildProgram(code, { ...bugData, test_case: hc.test_case }, language);
-          const hcResult = await runTestCase(hcCode, languageId, '', hc.expected_output);
+          const hcResult = await runTestCase(hcCode, language_id, '', hc.expected_output);
           
           const hcStatusId = hcResult.status?.id || 0;
           const hcStdout = hcResult.stdout || '';

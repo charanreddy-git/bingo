@@ -20,12 +20,14 @@ const Judge0Executor = {
 
   // Execute code against Judge0 via wrapper API
   async execute(userCode, bugData, language) {
+    const langConfig = LANGUAGES[language];
     const resp = await fetch(`${JUDGE0_API}/submit`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         code: userCode,
         language: language,
+        language_id: langConfig.judge0Id,
         pid: bugData.id
       })
     });
