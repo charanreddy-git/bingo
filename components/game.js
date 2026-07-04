@@ -12,6 +12,7 @@ const Game = {
   timerInterval: null,
   activeCellIndex: -1,
   completedPatterns: [],
+  lastSubmitTime: 0,
 
   // Initialize game with selected language
   async start(langId) {
@@ -189,13 +190,21 @@ const Game = {
       return;
     }
 
+    const now = Date.now();
+    if (this.lastSubmitTime && (now - this.lastSubmitTime < 30000)) {
+      const waitTime = Math.ceil((30000 - (now - this.lastSubmitTime)) / 1000);
+      Toast.warning(`You can submit only once every 30 seconds. Please wait ${waitTime}s.`);
+      return;
+    }
+    this.lastSubmitTime = now;
+
     const bug = this.bugDataArray[this.activeCellIndex];
     const userCode = EditorManager.getValue();
     const runBtn = document.getElementById('run-btn');
 
     // Disable button and show loading
     runBtn.disabled = true;
-    runBtn.innerHTML = '<span class="spinner"></span> Running...';
+    runBtn.innerHTML = '<span class="spinner"></span> Submitting...';
 
     try {
       let result;
@@ -224,7 +233,7 @@ const Game = {
       Toast.error('Execution failed: ' + err.message, 6000);
     } finally {
       runBtn.disabled = false;
-      runBtn.innerHTML = '▶ Run';
+      runBtn.innerHTML = 'Submit';
     }
   },
 
@@ -265,7 +274,7 @@ const Game = {
     if (completedCount > currentLetters) {
       for (let i = currentLetters; i < Math.min(completedCount, 5); i++) {
         letters[i].classList.add('completed');
-        this._updateScore(200);
+        this._updateScore(50);
         if (typeof confetti === 'function') {
           confetti({ particleCount: 50, spread: 70, origin: { y: 0.5 } });
         }
@@ -284,7 +293,7 @@ const Game = {
       this.timerInterval = null;
     }
 
-    this._updateScore(1000);
+    this._updateScore(100);
 
     const elapsed = Math.floor((Date.now() - this.startTime) / 1000);
     const mins = Math.floor(elapsed / 60).toString().padStart(2, '0');

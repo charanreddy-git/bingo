@@ -1,89 +1,37 @@
 # Bug Bingo
 
-A small debugging game you can run locally in the browser. Pick a language (Python, C, C++, Java), select a buggy snippet on a 5×5 board, fix it in the Monaco editor, and run tests to mark the cell as solved and complete BINGO patterns.
-
-## Features
-
-- 4 languages: Python, C, C++, Java
-- 25 bugs per run (shuffled from the dataset)
-- In-browser Monaco editor with Ctrl/Cmd + Enter to run
-- Two execution modes:
-  - **Judge0 mode (real execution)** when a Judge0 instance is reachable
-  - **Mock mode (offline)** when Judge0 is unavailable (the app auto-falls back)
-- Scoring and timer
+A small debugging game you can run locally in the browser. Pick a language (Python, C, C++, Java), select a buggy snippet on a 5×5 board, fix it, and run tests to complete BINGO patterns.
 
 ## Quick start
 
-### Prerequisites
+You will need the **Bun** runtime installed (https://bun.sh).
 
-- Bun runtime (https://bun.sh)
-
-### Install & run
-
-Install dependencies and start the local server using Bun:
+Install dependencies and start the local server:
 
 ```bash
 bun install
 bun start
 ```
 
-Then open:
+Then open http://localhost:3001 in your browser.
 
-- http://localhost:3001
+## How to Play
 
-You can change the default port:
+1. **Pick a language**: Choose Python, C, C++, or Java.
+2. **Select a Bug**: Click any cell on the 5×5 grid.
+3. **Fix the Bug**: Edit the buggy code snippet to solve the issue.
+4. **Submit**: Click **Submit** (or press Ctrl/Cmd + Enter). Note: You can only submit once every 30 seconds.
+5. **Win**: Complete BINGO patterns to earn points and claim victory!
 
-```bash
-PORT=4000 bun start
-```
+## Judge0 Integration (Optional)
 
-## Judge0 (optional)
+By default, the game uses a mock environment to simulate execution. For real execution, you can connect it to a Judge0 instance.
 
-By default the app tries to reach Judge0 at `http://localhost:2358`. If it can’t, the game continues in mock mode.
-
-To use real execution:
-
-1. Run a Judge0 instance reachable from the Bun server.
-2. Start this app with `JUDGE0_HOST` pointing to your Judge0 base URL.
-
+Start the app pointing to your Judge0 server:
 ```bash
 JUDGE0_HOST=http://localhost:2358 bun start
 ```
-
-Health endpoints you can use for quick checks:
-
-- `GET /health` — server is up
-- `GET /api/judge/health` — whether Judge0 is reachable
-
-## How to play
-
-1. Start the server and open the app in your browser.
-2. Choose a language.
-3. Click any cell on the 5×5 grid to load a buggy snippet.
-4. Fix the bug in the editor.
-5. Click **Run** (or press Ctrl/Cmd + Enter).
-6. Pass the visible test and the hidden tests to mark the cell solved.
-
-## Project structure
-
-- [server.js](server.js) — Bun backend server (serves static files and exposes the Judge0 wrapper API)
-- [index.html](index.html) / [styles.css](styles.css) — UI shell and styling
-- [app.js](app.js) — client entry point (language select, run button)
-- [components/editor.js](components/editor.js) — Monaco editor wrapper
-- [components/game.js](components/game.js) — core game state and flow logic
-- [utils/judge0-executor.js](utils/judge0-executor.js) — calls the wrapper API and evaluates visible/hidden tests
-- [utils/mock-executor.js](utils/mock-executor.js) — offline/mock execution fallback
-- [utils/toast.js](utils/toast.js) — CSS-styled toast notifications
-- [data/](data/) — aligned bug datasets per language
+The backend securely evaluates your code against both visible and hidden test cases.
 
 ## Contributing
-
-Contributions are welcome.
-
-- Fork the repo and create a feature branch.
-- Keep changes focused and small.
-- If you add or modify bug datasets, ensure the JSON objects include `title`, `difficulty`, `code`, `test_case`, `expected_output`, and `hidden_cases`.
-
-## License
-
-No license file is included in this repository yet. If you intend to accept public contributions, add a license (for example MIT/Apache-2.0/GPL) and keep it consistent with any third-party dependencies.
+Contributions are welcome! Please fork the repo, create a feature branch, and submit a PR with small, focused changes.

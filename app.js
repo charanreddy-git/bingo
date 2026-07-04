@@ -59,6 +59,11 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 async function selectLanguage(langId) {
+  // Request full screen like a test environment
+  if (document.documentElement.requestFullscreen) {
+    document.documentElement.requestFullscreen().catch(e => console.log('Fullscreen error:', e));
+  }
+
   // Transition screens
   const selectScreen = document.getElementById('language-select-screen');
   const gameScreen = document.getElementById('game-screen');
@@ -87,4 +92,9 @@ async function selectLanguage(langId) {
 
 // Global functions for win celebration buttons
 window.resetGame = () => Game.reset();
-window.exitGame = () => Game.exit();
+window.exitGame = () => {
+  if (document.fullscreenElement && document.exitFullscreen) {
+    document.exitFullscreen().catch(e => console.log('Exit fullscreen error:', e));
+  }
+  Game.exit();
+};
