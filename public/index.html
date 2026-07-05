@@ -3,62 +3,209 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bug Bingo — Debug & Win</title>
-  <meta name="description" content="Bug Bingo: A VS Code-style debugging contest game. Fix bugs in Python, C, C++, and Java to complete BINGO patterns and win!">
+  <title>Bug Bingo — Contest</title>
+  <meta name="description" content="Bug Bingo: A VS Code-style debugging contest game.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
+  <style>
+    /* Additional Styles for Landing Page */
+    .landing-screen {
+      position: fixed;
+      inset: 0;
+      background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.9)), url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%234A5568" fill-opacity="0.1"%3E%3Cpath d="M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      transition: opacity 0.5s;
+    }
+    .landing-content {
+      background: rgba(30, 41, 59, 0.6);
+      backdrop-filter: blur(16px);
+      -webkit-backdrop-filter: blur(16px);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      padding: 3rem;
+      border-radius: 1.5rem;
+      text-align: center;
+      max-width: 600px;
+      width: 100%;
+      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
+      animation: fadeIn 0.8s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(20px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    .landing-title {
+      font-size: 3.5rem;
+      font-family: 'Space Grotesk', sans-serif;
+      margin-bottom: 0.5rem;
+      background: linear-gradient(135deg, #4ECDC4, #FF6B6B);
+      -webkit-background-clip: text;
+      color: transparent;
+      font-weight: 700;
+      letter-spacing: -1px;
+    }
+    .landing-desc {
+      color: #94A3B8;
+      font-size: 1.1rem;
+      margin-bottom: 2rem;
+      line-height: 1.6;
+    }
+    .countdown-timer {
+      font-size: 4.5rem;
+      font-family: 'JetBrains Mono', monospace;
+      font-weight: 700;
+      color: #F8FAFC;
+      margin: 1.5rem 0;
+      letter-spacing: -2px;
+      text-shadow: 0 4px 24px rgba(78, 205, 196, 0.4);
+    }
+    .contest-meta {
+      display: flex;
+      justify-content: center;
+      gap: 1.5rem;
+      margin-bottom: 2rem;
+    }
+    .meta-box {
+      background: rgba(15, 23, 42, 0.4);
+      padding: 1rem 1.5rem;
+      border-radius: 0.75rem;
+      border: 1px solid rgba(255, 255, 255, 0.05);
+      flex: 1;
+    }
+    .meta-box span {
+      display: block;
+      font-size: 0.8rem;
+      text-transform: uppercase;
+      letter-spacing: 1px;
+      color: #64748B;
+      margin-bottom: 0.25rem;
+    }
+    .meta-box strong {
+      font-size: 1.1rem;
+      color: #E2E8F0;
+    }
+    .registration-form {
+      display: flex;
+      flex-direction: column;
+      gap: 1.25rem;
+      text-align: left;
+      margin-top: 2rem;
+      display: none;
+      animation: fadeIn 0.5s ease-out;
+    }
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 0.5rem;
+    }
+    .form-group label {
+      font-size: 0.9rem;
+      color: #94A3B8;
+      font-weight: 500;
+    }
+    .form-group input, .form-group select {
+      background: rgba(15, 23, 42, 0.6);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      color: #F8FAFC;
+      padding: 0.875rem 1rem;
+      border-radius: 0.5rem;
+      font-family: 'Inter', sans-serif;
+      font-size: 1rem;
+      transition: all 0.2s;
+    }
+    .form-group input:focus, .form-group select:focus {
+      outline: none;
+      border-color: #4ECDC4;
+      box-shadow: 0 0 0 2px rgba(78, 205, 196, 0.2);
+    }
+    .enter-btn {
+      background: linear-gradient(135deg, #4ECDC4, #45B7D1);
+      color: #fff;
+      border: none;
+      padding: 1rem;
+      border-radius: 0.5rem;
+      font-weight: 600;
+      font-size: 1.1rem;
+      cursor: pointer;
+      transition: all 0.2s;
+      margin-top: 0.5rem;
+    }
+    .enter-btn:disabled {
+      background: rgba(255, 255, 255, 0.1);
+      cursor: not-allowed;
+      color: #64748B;
+    }
+    .enter-btn:not(:disabled):hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(78, 205, 196, 0.4);
+    }
+  </style>
 </head>
 <body>
-  <!-- ===================== LANGUAGE SELECT SCREEN ===================== -->
-  <div id="language-select-screen" class="select-screen">
-    <div class="select-content">
-      <!-- Left side: Contest Info and Start Action -->
-      <div class="contest-info-panel">
-        <div class="contest-header">
-          <span class="logo-icon">🐞</span>
-          <h1 class="logo-title">Bug Bingo Coding Contest</h1>
-          <p class="logo-sub">Inspect code snippets, identify logic bugs, and deploy correct fixes to complete spatial BINGO patterns on the board.</p>
+  
+  <div id="landing-screen" class="landing-screen">
+    <div class="landing-content">
+      <h1 class="landing-title">Bug Bingo Contest</h1>
+      <p class="landing-desc">Identify bugs, deploy correct fixes, and complete BINGO patterns.</p>
+      
+      <div class="contest-meta">
+        <div class="meta-box">
+          <span>Duration</span>
+          <strong>60 Minutes</strong>
         </div>
-        <div class="contest-meta-grid">
-          <div class="meta-item">
-            <span class="meta-label">Challenges</span>
-            <span class="meta-value">25 Bugs</span>
-          </div>
-          <div class="meta-item">
-            <span class="meta-label">Est. Duration</span>
-            <span class="meta-value">45 Minutes</span>
-          </div>
+        <div class="meta-box">
+          <span>Problems</span>
+          <strong>25 Bugs</strong>
         </div>
-        <div class="selection-summary">
-          <span class="summary-label">Selected Language</span>
-          <strong id="selected-lang-label" class="summary-value">—</strong>
+        <div class="meta-box">
+          <span>Languages</span>
+          <strong>C, C++, Java, Python</strong>
         </div>
-        <button id="start-contest-btn" class="start-btn" disabled>Start Contest</button>
       </div>
       
-      <!-- Right side: Language Select Cards -->
-      <div class="language-selection-panel">
-        <h2 class="selection-title">Select Language</h2>
-        <div id="lang-grid" class="lang-grid"></div>
-        <p class="select-hint">Choose a language from the options above to proceed.</p>
+      <div style="background: rgba(15, 23, 42, 0.4); padding: 1rem; border-radius: 0.75rem; border: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 2rem; text-align: left; color: #E2E8F0; font-size: 0.95rem;">
+        <strong style="color: #4ECDC4;">Rules:</strong>
+        <ul style="margin-top: 0.5rem; padding-left: 1.5rem; color: #94A3B8;">
+          <li>Solve bug snippets to claim cells on the BINGO board.</li>
+          <li>Each solved bug awards +100 pts.</li>
+          <li>Completing a BINGO line awards +50 pts.</li>
+          <li>The contest is exactly 60 minutes long.</li>
+        </ul>
+      </div>
+
+      <div id="countdown-label" style="color: var(--text-muted);">Contest Begins In</div>
+      <div id="landing-countdown" class="countdown-timer">00:00:00</div>
+      
+      <button id="show-register-btn" class="enter-btn" disabled style="width:100%; margin-top:1rem;">Waiting for Contest...</button>
+
+      <div id="registration-form" class="registration-form">
+        <div class="form-group">
+          <label>Team Name</label>
+          <input type="text" id="team-name" placeholder="Enter your team name" required>
+        </div>
+        <div class="form-group">
+          <label>Language</label>
+          <select id="team-language">
+            <option value="python">Python</option>
+            <option value="c">C</option>
+            <option value="cpp">C++</option>
+            <option value="java">Java</option>
+          </select>
+        </div>
+        <button id="register-btn" class="enter-btn">Register & Enter Contest</button>
       </div>
     </div>
   </div>
 
   <!-- ===================== GAME SCREEN ===================== -->
   <div id="game-screen" class="game-screen" style="display:none;opacity:0">
-    <!-- Top Bar -->
     <header class="top-bar">
       <div class="top-bar-left">
         <span class="top-title">Bug Bingo</span>
-        <select id="lang-switcher" class="lang-switcher">
-          <option value="python">Python</option>
-          <option value="c">C</option>
-          <option value="cpp">C++</option>
-          <option value="java">Java</option>
-        </select>
       </div>
       <div class="top-bar-center">
         <div class="mission-meter">
@@ -72,14 +219,13 @@
       </div>
       </div>
       <div class="top-bar-right">
-        <div class="stat timer-stat"><span class="timer-label">⏳ Time</span><span id="timer-value" class="stat-val">00:00</span></div>
+        <div class="stat timer-stat"><span class="timer-label">⏳ Time</span><span id="timer-value" class="stat-val">60:00</span></div>
         <div class="stat"><span class="stat-label">Score</span><span id="score-value" class="stat-val">0</span></div>
       </div>
     </header>
 
     <button id="detail-close" class="detail-close" aria-label="Close bug detail">×</button>
 
-    <!-- Side Panel: Bingo Grid -->
     <aside class="side-panel">
       <div class="side-section">
         <div class="bingo-letters" aria-hidden="true">
@@ -98,7 +244,6 @@
       </div>
     </aside>
 
-    <!-- Workspace Empty State -->
     <div id="workspace-empty-state" class="workspace-empty-state">
       <div class="empty-state-content">
         <div class="empty-icon-wrapper">
@@ -123,7 +268,6 @@
       </div>
     </div>
 
-    <!-- Problem Panel: Code Snippet + Test Info -->
     <section class="problem-panel">
       <div class="panel-header">
         <div class="panel-header-left">
@@ -146,7 +290,6 @@
       </div>
     </section>
 
-     <!-- Editor Panel -->
     <section class="editor-panel">
       <div class="panel-header editor-header">
         <span class="panel-label">Editor</span>
@@ -155,37 +298,26 @@
       <div id="monaco-container" class="monaco-container"></div>
     </section>
 
-
   </div>
 
-  <!-- ===================== WIN CELEBRATION ===================== -->
   <div id="win-celebration" class="win-overlay">
     <div class="win-card">
-      <div class="trophy">✅</div>
-      <h2 class="win-heading">Contest Completed</h2>
-      <p class="win-sub">You have successfully solved the code board challenges.</p>
+      <div class="trophy">🏁</div>
+      <h2 class="win-heading">Contest Finished</h2>
+      <p class="win-sub">The contest has ended. Thank you for participating.</p>
       <div class="win-stats">
-        <div class="win-stat"><span class="ws-icon">⏳</span><div><span class="ws-label">Time</span><span id="final-time" class="ws-val">00:00</span></div></div>
         <div class="win-stat"><span class="ws-label">Score</span><div><span id="final-score" class="ws-val">0</span></div></div>
-
-      </div>
-      <div class="win-buttons">
-        <button class="win-btn" onclick="resetGame()">Play Again</button>
-        <button class="win-btn win-btn-alt" onclick="exitGame()">Exit</button>
       </div>
     </div>
   </div>
 
-  <!-- Scripts (order matters: dependencies first) -->
+  <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <script src="data/languages.js"></script>
   <script src="utils/toast.js"></script>
-  <script src="utils/mock-executor.js"></script>
-  <script src="utils/judge0-executor.js"></script>
   <script src="components/editor.js"></script>
   <script src="components/game.js"></script>
   <script src="app.js"></script>
-  <!-- Monaco loader -->
   <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
 </body>
 </html>
