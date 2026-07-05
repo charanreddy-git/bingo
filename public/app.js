@@ -1,55 +1,89 @@
-// Bug Bingo — Main Application Entry Point
+// Bug Bingo — Contest Application Entry Point
 
 document.addEventListener('DOMContentLoaded', async () => {
-  let selectedLangId = null;
+  let contestStartTime = 0;
+  let contestDuration = 0;
+  let teamId = localStorage.getItem('team_id');
+  
+  try {
+    const res = await fetch('/api/contest_status');
+    const data = await res.json();
+    contestStartTime = data.startTime;
+    contestDuration = data.duration;
+  } catch(e) {
+    console.error("Failed to fetch contest status");
+  }
 
-  // Build language selection cards
-  const grid = document.getElementById('lang-grid');
-  Object.values(LANGUAGES).forEach(lang => {
-    const card = document.createElement('div');
-    card.className = 'lang-card';
-    card.style.setProperty('--accent', lang.color);
-    card.innerHTML = `
-      <div class="lang-icon" style="background:${lang.gradient}">${lang.icon}</div>
-      <h3>${lang.name}</h3>
-      <p class="lang-ext">${lang.extension}</p>
-    `;
-    card.addEventListener('click', () => {
-      document.querySelectorAll('.lang-card').forEach(c => c.classList.remove('selected'));
-      card.classList.add('selected');
-      selectedLangId = lang.id;
-      document.getElementById('selected-lang-label').textContent = lang.name;
-      document.getElementById('start-contest-btn').removeAttribute('disabled');
-    });
-    grid.appendChild(card);
+  const countdownEl = document.getElementById('landing-countdown');
+  const btn = document.getElementById('show-register-btn');
+  const form = document.getElementById('registration-form');
+
+  const updateCountdown = () => {
+    const now = Date.now();
+    const diff = contestStartTime - now;
+    if (diff <= 0) {
+      countdownEl.textContent = "00:00:00";
+      document.getElementById('countdown-label').textContent = "Contest is Live!";
+      btn.textContent = "Register / Enter Contest";
+      btn.disabled = false;
+      return;
+    }
+    const h = Math.floor(diff / (1000 * 60 * 60)).toString().padStart(2, '0');
+    const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
+    const s = Math.floor((diff % (1000 * 60)) / 1000).toString().padStart(2, '0');
+    countdownEl.textContent = `${h}:${m}:${s}`;
+    requestAnimationFrame(updateCountdown);
+  };
+  requestAnimationFrame(updateCountdown);
+
+  btn.addEventListener('click', async () => {
+    if (teamId) {
+      // Check if team is valid and try to enter
+      const success = await enterContest(teamId, contestStartTime, contestDuration);
+      if (success) return;
+    }
+    btn.style.display = 'none';
+    form.style.display = 'flex';
   });
 
-  // Start contest button listener
-  document.getElementById('start-contest-btn').addEventListener('click', () => {
-    if (selectedLangId) {
-      selectLanguage(selectedLangId);
+  document.getElementById('register-btn').addEventListener('click', async () => {
+    const name = document.getElementById('team-name').value.trim();
+    const lang = document.getElementById('team-language').value;
+    if (!name) {
+      Toast.error("Please enter a team name");
+      return;
+    }
+    
+    try {
+      const btnEl = document.getElementById('register-btn');
+      btnEl.disabled = true;
+      btnEl.textContent = "Registering...";
+      const res = await fetch('/api/register', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ team_name: name, language: lang })
+      });
+      const data = await res.json();
+      if (data.status === 'success') {
+        localStorage.setItem('team_id', data.team_id);
+        teamId = data.team_id;
+        await enterContest(teamId, contestStartTime, contestDuration);
+      } else {
+        Toast.error(data.error || "Registration failed");
+        btnEl.disabled = false;
+        btnEl.textContent = "Register & Enter Contest";
+      }
+    } catch (e) {
+      Toast.error("Failed to connect");
+      document.getElementById('register-btn').disabled = false;
+      document.getElementById('register-btn').textContent = "Register & Enter Contest";
     }
   });
 
-  // Initialize Monaco Editor
   await EditorManager.init('monaco-container');
-
-
-  // Run button
   document.getElementById('run-btn').addEventListener('click', () => Game.runCode());
-
-  // Detail view close button
   document.getElementById('detail-close').addEventListener('click', () => Game.closeDetail());
-
-  // Language switcher in game
-  document.getElementById('lang-switcher').addEventListener('change', async (e) => {
-    const newLang = e.target.value;
-    if (newLang && newLang !== Game.currentLanguage) {
-      await Game.switchLanguage(newLang);
-    }
-  });
-
-  // Global key shortcuts
+  
   document.addEventListener('keydown', (e) => {
     if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
       e.preventDefault();
@@ -58,43 +92,30 @@ document.addEventListener('DOMContentLoaded', async () => {
   });
 });
 
-async function selectLanguage(langId) {
-  // Request full screen like a test environment
+async function enterContest(teamId, startTime, duration) {
+  const success = await Game.start(teamId, startTime, duration);
+  if (!success) {
+    localStorage.removeItem('team_id');
+    document.getElementById('show-register-btn').style.display = 'block';
+    document.getElementById('registration-form').style.display = 'none';
+    return false;
+  }
+
   if (document.documentElement.requestFullscreen) {
     document.documentElement.requestFullscreen().catch(e => console.log('Fullscreen error:', e));
   }
 
-  // Transition screens
-  const selectScreen = document.getElementById('language-select-screen');
-  const gameScreen = document.getElementById('game-screen');
+  const landing = document.getElementById('landing-screen');
+  const game = document.getElementById('game-screen');
 
-  selectScreen.style.opacity = '0';
-  setTimeout(async () => {
-    selectScreen.style.display = 'none';
-    gameScreen.style.display = 'grid';
+  landing.style.opacity = '0';
+  setTimeout(() => {
+    landing.style.display = 'none';
+    game.style.display = 'grid';
     requestAnimationFrame(() => {
-      gameScreen.style.opacity = '1';
+      game.style.opacity = '1';
       EditorManager.layout();
     });
-
-    // Update language switcher
-    document.getElementById('lang-switcher').value = langId;
-
-    // Start game
-    const success = await Game.start(langId);
-    if (!success) {
-      gameScreen.style.display = 'none';
-      selectScreen.style.display = 'flex';
-      selectScreen.style.opacity = '1';
-    }
   }, 300);
+  return true;
 }
-
-// Global functions for win celebration buttons
-window.resetGame = () => Game.reset();
-window.exitGame = () => {
-  if (document.fullscreenElement && document.exitFullscreen) {
-    document.exitFullscreen().catch(e => console.log('Exit fullscreen error:', e));
-  }
-  Game.exit();
-};
