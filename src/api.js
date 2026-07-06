@@ -1,0 +1,261 @@
+const path = require("path");
+const crypto = require("crypto");
+const { pool } = require("./db");
+const { getTeamState, calculateBingoLines } = require("./game");
+const { runTestCase, buildProgram, JUDGE0_HOST } = require("./judge");
+
+const CONTEST_START_TIME = Date.now() + 5 * 1000; // Contest starts in 1 min
+const CONTEST_DURATION = 60 * 60 * 1000; // 60 mins
+const rateLimits = new Map();
+
+async function handleApiRequest(req, server) {
+  const url = new URL(req.url);
+
+  if (url.pathname === "/api/judge/health") {
+    try {
+      const resp = await fetch(`${JUDGE0_HOST}/about`, {
+        signal: AbortSignal.timeout(3000),
+      });
+      return Response.json({ available: resp.ok, host: JUDGE0_HOST });
+    } catch (err) {
+      return Response.json({ available: false, error: err.message });
+    }
+  }
+
+  if (url.pathname === "/api/contest_status") {
+    return Response.json({
+      startTime: CONTEST_START_TIME,
+      duration: CONTEST_DURATION,
+    });
+  }
+
+  if (url.pathname === "/api/register" && req.method === "POST") {
+    const { team_name, language } = await req.json();
+    if (!team_name || !language)
+      return Response.json({ error: "Missing fields" }, { status: 400 });
+
+    const team_id = crypto.randomUUID();
+
+    try {
+      await pool.query(
+        "INSERT INTO teams (team_id, team_name, language) VALUES ($1, $2, $3)",
+        [team_id, team_name, language]
+      );
+      const state = getTeamState(team_id);
+      return Response.json({ status: "success", team_id, grid: state.grid });
+    } catch (err) {
+      return Response.json(
+        { status: "error", error: err.message },
+        { status: 500 }
+      );
+    }
+  }
+
+  if (url.pathname === "/api/team_status" && req.method === "GET") {
+    const team_id = url.searchParams.get("team_id");
+    if (!team_id)
+      return Response.json({ error: "Missing team_id" }, { status: 400 });
+
+    try {
+      const result = await pool.query(
+        "SELECT score, bingo_lines, language, team_name FROM teams WHERE team_id = $1",
+        [team_id]
+      );
+      if (result.rows.length === 0)
+        return Response.json({ error: "Team not found" }, { status: 404 });
+
+      const state = getTeamState(team_id);
+      return Response.json({
+        ...result.rows[0],
+        grid: state.grid,
+        solved_bugs: Array.from(state.solvedSet),
+      });
+    } catch (err) {
+      return Response.json({ error: err.message }, { status: 500 });
+    }
+  }
+
+  if (url.pathname === "/api/leaderboard" && req.method === "GET") {
+    try {
+      const result = await pool.query(`
+        SELECT team_name, language, score, solved, bingo_lines
+        FROM teams
+        ORDER BY score DESC, solved DESC, last_submission ASC
+      `);
+      const formatted = result.rows.map((row, idx) => ({
+        rank: idx + 1,
+        ...row,
+      }));
+      return Response.json(formatted);
+    } catch (err) {
+      return Response.json({ error: err.message }, { status: 500 });
+    }
+  }
+
+  if (url.pathname === "/api/judge/submit" && req.method === "POST") {
+    const now = Date.now();
+    if (
+      now < CONTEST_START_TIME ||
+      now > CONTEST_START_TIME + CONTEST_DURATION
+    ) {
+      return Response.json(
+        { passed: false, status: "error", stderr: "Contest is not active." },
+        { status: 403 }
+      );
+    }
+
+    const ip = server.requestIP(req)?.address || "127.0.0.1";
+    const lastSubmitTime = rateLimits.get(ip) || 0;
+    if (now - lastSubmitTime < 30000) {
+      const waitTime = Math.ceil((30000 - (now - lastSubmitTime)) / 1000);
+      return Response.json(
+        {
+          passed: false,
+          status: "error",
+          stderr: `Rate limit exceeded. Please wait ${waitTime}s before submitting again.`,
+        },
+        { status: 429 }
+      );
+    }
+    rateLimits.set(ip, now);
+
+    const { code, language, language_id, pid, team_id } = await req.json();
+    if (!code || !language || !language_id || pid === undefined || !team_id) {
+      return Response.json(
+        { passed: false, status: "error", stderr: "Missing required fields" },
+        { status: 400 }
+      );
+    }
+
+    try {
+      const teamResult = await pool.query(
+        "SELECT score, bingo_lines FROM teams WHERE team_id = $1",
+        [team_id]
+      );
+      if (teamResult.rows.length === 0)
+        return Response.json(
+          { status: "error", stderr: "Team not found" },
+          { status: 404 }
+        );
+
+      const team = teamResult.rows[0];
+      const state = getTeamState(team_id);
+      const solvedSet = state.solvedSet;
+
+      if (solvedSet.has(pid)) {
+        return Response.json(
+          { passed: false, status: "error", stderr: "Bug already solved." },
+          { status: 400 }
+        );
+      }
+
+      const bugFilePath = path.join(
+        process.cwd(),
+        `public/data/${language}-bugs.json`
+      );
+      const bugFile = Bun.file(bugFilePath);
+      if (!(await bugFile.exists())) {
+        return Response.json(
+          { status: "error", stderr: "Language not supported" },
+          { status: 400 }
+        );
+      }
+      const bugs = await bugFile.json();
+      const bugData = bugs.find((b) => b.id === pid);
+      if (!bugData) {
+        return Response.json(
+          { status: "error", stderr: "Bug not found" },
+          { status: 404 }
+        );
+      }
+
+      // Execute code
+      const fullCode = buildProgram(code, bugData, language);
+      const result = await runTestCase(
+        fullCode,
+        language_id,
+        bugData.full_stdin,
+        bugData.full_expected_output
+      );
+
+      const statusId = result.status?.id || 0;
+      const stdout = result.stdout || "";
+      const stderr = result.stderr || "";
+      const compileOutput = result.compile_output || "";
+      const time = result.time ? `${result.time}s` : "0.00s";
+
+      if (statusId === 6) {
+        return Response.json({
+          status: "compilation_error",
+          output: stderr || compileOutput,
+          message: stderr || compileOutput || "Compilation failed",
+          time,
+        });
+      }
+      if (statusId >= 7 && statusId <= 12) {
+        return Response.json({
+          status: "wrong_answer",
+          output: stderr,
+          message: `Runtime Error:\n${stderr || "Unknown error"}`,
+          time,
+        });
+      }
+      if (statusId === 5) {
+        return Response.json({
+          status: "wrong_answer",
+          output: "",
+          message: "Time Limit Exceeded",
+          time,
+        });
+      }
+
+      const passed = statusId === 3;
+      if (!passed) {
+        return Response.json({
+          status: "wrong_answer",
+          output: stdout.length > 200 ? stdout.slice(0, 200) + '...' : stdout,
+          message: `Wrong Answer\nCheck your logic again. Your output did not match the expected output.`,
+          time,
+        });
+      }
+
+      // update db on accepted
+      solvedSet.add(pid);
+      const newBingoLines = calculateBingoLines(state.grid, solvedSet);
+      const addedLines = newBingoLines - (team.bingo_lines || 0);
+      const scoreIncrease = 100 + addedLines * 50;
+
+      await pool.query(
+        `UPDATE teams
+         SET score = score + $1,
+             solved = solved + 1,
+             bingo_lines = $2,
+             last_submission = NOW()
+         WHERE team_id = $3`,
+        [scoreIncrease, newBingoLines, team_id]
+      );
+
+      return Response.json({
+        status: "success",
+        output: bugData.expected_output,
+        message: `✅ All test cases passed!\n\nVisible: ${bugData.test_case} → ${bugData.expected_output}\nHidden: ${bugData.hidden_cases.length} test case(s) passed`,
+        time,
+        new_score: team.score + scoreIncrease,
+        new_bingo_lines: newBingoLines,
+      });
+    } catch (err) {
+      return Response.json(
+        {
+          passed: false,
+          status: "error",
+          stderr: `Failed to connect to Judge0: ${err.message}`,
+        },
+        { status: 502 }
+      );
+    }
+  }
+
+  return null; // Not handled by API
+}
+
+module.exports = { handleApiRequest };

@@ -14,7 +14,7 @@ const LANGUAGES = {
     color: "#3776ab",
     gradient: "linear-gradient(135deg, #3776ab, #ffde57)",
     dataFile: "data/python-bugs.json",
-    judge0Id: 71,
+    judge0Id: 92,
     version: "3.11",
     fileTemplate: (name) =>
       `# ${name}\n\ndef main():\n    pass\n\nif __name__ == "__main__":\n    main()\n`,
@@ -34,8 +34,8 @@ const LANGUAGES = {
     color: "#00599c",
     gradient: "linear-gradient(135deg, #00599c, #659ad2)",
     dataFile: "data/c-bugs.json",
-    judge0Id: 50,
-    version: "GCC 9.2.0",
+    judge0Id: 103,
+    version: "GCC 14.1.0",
     fileTemplate: (name) =>
       `// ${name}\n#include <stdio.h>\n\nint main(void) {\n    return 0;\n}\n`,
     commentToken: "//",
@@ -55,8 +55,8 @@ const LANGUAGES = {
     color: "#00599c",
     gradient: "linear-gradient(135deg, #004482, #00599c)",
     dataFile: "data/cpp-bugs.json",
-    judge0Id: 54,
-    version: "GCC 9.2.0",
+    judge0Id: 105,
+    version: "GCC 14.1.0",
     fileTemplate: (name) =>
       `// ${name}\n#include <iostream>\n\nint main() {\n    return 0;\n}\n`,
     commentToken: "//",
@@ -78,8 +78,8 @@ const LANGUAGES = {
     color: "#ed8b00",
     gradient: "linear-gradient(135deg, #ed8b00, #5382a1)",
     dataFile: "data/java-bugs.json",
-    judge0Id: 62,
-    version: "OpenJDK 13",
+    judge0Id: 91,
+    version: "JDK 17.0.6",
     fileTemplate: (name) =>
       `// ${name}\npublic class Main {\n    public static void main(String[] args) {\n    }\n}\n`,
     commentToken: "//",
