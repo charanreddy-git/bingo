@@ -66,11 +66,10 @@ const Game = {
 
     // Reset UI
     document.getElementById('problem-title').textContent = 'Select a Bug';
-    document.getElementById('problem-description').textContent = 'Choose a bug card to view its details.';
+    document.getElementById('problem-description').innerHTML = 'Choose a bug card to view its details.';
     document.getElementById('problem-meta').innerHTML = `<span>Language: ${this.languageConfig.name}</span><span>Bug: —</span>`;
-    document.getElementById('problem-snippet').querySelector('code').textContent = '// Click a bug cell from the grid to see the buggy code here.\n// Your job: find and fix the bug in the editor →';
-    document.getElementById('problem-test').innerHTML = '';
-    document.getElementById('problem-expected').innerHTML = '';
+
+
     this.closeDetail();
 
     return true;
@@ -114,14 +113,13 @@ const Game = {
     const bug = this.bugDataArray[index];
 
     document.getElementById('problem-title').textContent = bug.title;
-    document.getElementById('problem-description').textContent = bug.description || 'No description provided.';
+    document.getElementById('problem-description').innerHTML = marked.parse(bug.description || 'No description provided.');
     document.getElementById('problem-meta').innerHTML = `
       <span>Language: ${this.languageConfig.name}</span>
       <span>Bug #${index + 1}</span>
     `;
-    document.getElementById('problem-snippet').querySelector('code').textContent = bug.code;
-    document.getElementById('problem-test').innerHTML = `<strong>Test:</strong> <code>${this._escapeHtml(bug.test_case)}</code>`;
-    document.getElementById('problem-expected').innerHTML = `<strong>Expected:</strong> <code>${this._escapeHtml(bug.expected_output)}</code>`;
+
+
     document.getElementById('active-bug').textContent = `Active: #${index + 1} ${bug.title}`;
 
     EditorManager.setValue(bug.code);

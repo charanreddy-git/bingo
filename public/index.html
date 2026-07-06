@@ -9,141 +9,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css">
-  <style>
-    /* Additional Styles for Landing Page */
-    .landing-screen {
-      position: fixed;
-      inset: 0;
-      background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.9)), url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%234A5568" fill-opacity="0.1"%3E%3Cpath d="M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 1000;
-      transition: opacity 0.5s;
-    }
-    .landing-content {
-      background: rgba(30, 41, 59, 0.6);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      padding: 3rem;
-      border-radius: 1.5rem;
-      text-align: center;
-      max-width: 600px;
-      width: 100%;
-      box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
-      animation: fadeIn 0.8s ease-out;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(20px); }
-      to { opacity: 1; transform: translateY(0); }
-    }
-    .landing-title {
-      font-size: 3.5rem;
-      font-family: 'Space Grotesk', sans-serif;
-      margin-bottom: 0.5rem;
-      background: linear-gradient(135deg, #4ECDC4, #FF6B6B);
-      -webkit-background-clip: text;
-      color: transparent;
-      font-weight: 700;
-      letter-spacing: -1px;
-    }
-    .landing-desc {
-      color: #94A3B8;
-      font-size: 1.1rem;
-      margin-bottom: 2rem;
-      line-height: 1.6;
-    }
-    .countdown-timer {
-      font-size: 4.5rem;
-      font-family: 'JetBrains Mono', monospace;
-      font-weight: 700;
-      color: #F8FAFC;
-      margin: 1.5rem 0;
-      letter-spacing: -2px;
-      text-shadow: 0 4px 24px rgba(78, 205, 196, 0.4);
-    }
-    .contest-meta {
-      display: flex;
-      justify-content: center;
-      gap: 1.5rem;
-      margin-bottom: 2rem;
-    }
-    .meta-box {
-      background: rgba(15, 23, 42, 0.4);
-      padding: 1rem 1.5rem;
-      border-radius: 0.75rem;
-      border: 1px solid rgba(255, 255, 255, 0.05);
-      flex: 1;
-    }
-    .meta-box span {
-      display: block;
-      font-size: 0.8rem;
-      text-transform: uppercase;
-      letter-spacing: 1px;
-      color: #64748B;
-      margin-bottom: 0.25rem;
-    }
-    .meta-box strong {
-      font-size: 1.1rem;
-      color: #E2E8F0;
-    }
-    .registration-form {
-      display: flex;
-      flex-direction: column;
-      gap: 1.25rem;
-      text-align: left;
-      margin-top: 2rem;
-      display: none;
-      animation: fadeIn 0.5s ease-out;
-    }
-    .form-group {
-      display: flex;
-      flex-direction: column;
-      gap: 0.5rem;
-    }
-    .form-group label {
-      font-size: 0.9rem;
-      color: #94A3B8;
-      font-weight: 500;
-    }
-    .form-group input, .form-group select {
-      background: rgba(15, 23, 42, 0.6);
-      border: 1px solid rgba(255, 255, 255, 0.1);
-      color: #F8FAFC;
-      padding: 0.875rem 1rem;
-      border-radius: 0.5rem;
-      font-family: 'Inter', sans-serif;
-      font-size: 1rem;
-      transition: all 0.2s;
-    }
-    .form-group input:focus, .form-group select:focus {
-      outline: none;
-      border-color: #4ECDC4;
-      box-shadow: 0 0 0 2px rgba(78, 205, 196, 0.2);
-    }
-    .enter-btn {
-      background: linear-gradient(135deg, #4ECDC4, #45B7D1);
-      color: #fff;
-      border: none;
-      padding: 1rem;
-      border-radius: 0.5rem;
-      font-weight: 600;
-      font-size: 1.1rem;
-      cursor: pointer;
-      transition: all 0.2s;
-      margin-top: 0.5rem;
-    }
-    .enter-btn:disabled {
-      background: rgba(255, 255, 255, 0.1);
-      cursor: not-allowed;
-      color: #64748B;
-    }
-    .enter-btn:not(:disabled):hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(78, 205, 196, 0.4);
-    }
-  </style>
+
 </head>
 <body>
   
@@ -276,17 +142,13 @@
         </div>
       </div>
       <div class="panel-body">
-        <p id="problem-description" class="problem-description">Choose a bug card to view its details.</p>
+        <div id="problem-description" class="problem-description">Choose a bug card to view its details.</div>
         <div id="problem-meta" class="problem-meta">
           <span>Language: —</span>
           <span>Bug: —</span>
         </div>
-        <pre id="problem-snippet" class="code-snippet"><code>// Click a bug cell from the grid to see the buggy code here.
-// Your job: find and fix the bug in the editor →</code></pre>
-        <div class="test-info">
-          <div id="problem-test" class="test-line"></div>
-          <div id="problem-expected" class="test-line"></div>
-        </div>
+
+
       </div>
     </section>
 
@@ -313,6 +175,7 @@
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
   <script src="data/languages.js"></script>
   <script src="utils/toast.js"></script>
   <script src="components/editor.js"></script>
