@@ -37,17 +37,14 @@ function calculateBingoLines(grid, solvedSet) {
 
 function getTeamState(team_id) {
   if (!teamsState.has(team_id)) {
-    // Deterministic random using team_id string as seed
-    let seed = 0;
-    for (let i = 0; i < team_id.length; i++) seed += team_id.charCodeAt(i);
-    const grid = [...Array(25).keys()];
-    // seeded shuffle
-    for (let i = grid.length - 1; i > 0; i--) {
-      seed = (seed * 9301 + 49297) % 233280;
-      const rnd = seed / 233280;
-      const j = Math.floor(rnd * (i + 1));
-      [grid[i], grid[j]] = [grid[j], grid[i]];
-    }
+    // Hardcoded layout requested by user (0-based indices corresponding to 1-based question numbers)
+    const grid = [
+      8, 0, 7, 1, 9,
+      10, 12, 11, 27, 3,
+      13, 14, 4, 16, 17,
+      5, 18, 19, 21, 22,
+      20, 6, 23, 24, 15
+    ];
     teamsState.set(team_id, { grid, solvedSet: new Set() });
   }
   return teamsState.get(team_id);
