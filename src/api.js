@@ -127,7 +127,6 @@ async function handleApiRequest(req, server) {
     }
     teamRateLimits.set(team_id, now);
 
-    const crypto = require("crypto");
     const idempotencyKey = crypto.createHash("sha256").update(`${team_id}_${pid}`).digest("hex");
     if (activeSubmissions.has(idempotencyKey)) {
       return Response.json({ passed: false, status: "error", stderr: "Submission already in progress for this cell." }, { status: 429 });

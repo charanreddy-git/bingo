@@ -14,8 +14,9 @@ if (dbUrl.includes("sslmode=require")) {
 
 const pool = new Pool({
   connectionString: dbUrl,
-  max: 20, // Tuned for Judge0 concurrency limit
-  idleTimeoutMillis: 30000,
+  max: 5,                       // Neon free tier supports ~10 pooled connections; keep well under limit
+  idleTimeoutMillis: 10000,     // Release idle connections after 10s (was 30s)
+  connectionTimeoutMillis: 3000, // Fail fast if all connections are busy — prevents request pileups
 });
 
 const initDB = async () => {
@@ -55,6 +56,16 @@ CREATE TABLE IF NOT EXISTS submission_queue (
     status VARCHAR(20) DEFAULT 'queued',
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
+
+-- Enforce case-insensitive uniqueness on team names at the DB level.
+-- This prevents race conditions where two concurrent registrations with the
+-- same name both pass the application-level SELECT check before INSERT.
+CREATE UNIQUE INDEX IF NOT EXISTS teams_lower_name_unique_idx
+    ON teams (LOWER(team_name));
+
+-- Index on FK column for efficient lookups in team_solved_problems
+CREATE INDEX IF NOT EXISTS team_solved_problems_team_id_idx
+    ON team_solved_problems (team_id);
 `
     );
   } catch (err) {

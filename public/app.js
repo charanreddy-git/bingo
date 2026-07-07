@@ -1,5 +1,13 @@
 // Bug Bingo — Contest Application Entry Point
 
+document.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('keydown', e => {
+  if (e.key === 'F12' || e.keyCode === 123) e.preventDefault();
+  if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I','i','C','c','J','j'].includes(e.key)) e.preventDefault();
+  if (e.metaKey && e.altKey && ['I','i','C','c','J','j'].includes(e.key)) e.preventDefault();
+  if ((e.ctrlKey || e.metaKey) && ['U','u'].includes(e.key)) e.preventDefault();
+});
+
 document.addEventListener('DOMContentLoaded', async () => {
   let contestStartTime = 0;
   let contestDuration = 0;
@@ -32,9 +40,9 @@ document.addEventListener('DOMContentLoaded', async () => {
     const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
     const s = Math.floor((diff % (1000 * 60)) / 1000).toString().padStart(2, '0');
     countdownEl.textContent = `${h}:${m}:${s}`;
-    requestAnimationFrame(updateCountdown);
+    setTimeout(updateCountdown, 1000); // 1s tick is sufficient for a seconds-resolution display
   };
-  requestAnimationFrame(updateCountdown);
+  updateCountdown();
 
   btn.addEventListener('click', async () => {
     if (teamId) {

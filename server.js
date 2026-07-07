@@ -3,9 +3,28 @@ const { initDB } = require("./src/db");
 const { handleApiRequest } = require("./src/api");
 const { loadTestCases } = require("./src/testCache");
 
+// Cache the public directory path — avoids repeated process.cwd() calls per request
+const PUBLIC_DIR = path.join(process.cwd(), "public");
+
 // Initialize database and load test cache
 initDB();
 loadTestCases();
+
+// Cache-Control values
+// - HTML: no-cache so browsers always revalidate (gets fresh HTML on deploy)
+// - JSON data files: 5 min short TTL (they update only when build_questions.js runs)
+// - JS/CSS/other: 1 hour, stale-while-revalidate for smooth deploys
+const CACHE_HEADERS = {
+  html:    { "Cache-Control": "no-cache, must-revalidate" },
+  json:    { "Cache-Control": "public, max-age=300, stale-while-revalidate=60" },
+  default: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
+};
+
+function getCacheHeaders(filePath) {
+  if (filePath.endsWith(".html")) return CACHE_HEADERS.html;
+  if (filePath.endsWith(".json")) return CACHE_HEADERS.json;
+  return CACHE_HEADERS.default;
+}
 
 Bun.serve({
   port: process.env.PORT || 3001,
@@ -27,12 +46,13 @@ Bun.serve({
 
     // Static files
     const filePath = path.join(
-      process.cwd(),
-      "public",
+      PUBLIC_DIR,
       url.pathname === "/" ? "index.html" : url.pathname,
     );
     const file = Bun.file(filePath);
-    if (await file.exists()) return new Response(file);
+    if (await file.exists()) {
+      return new Response(file, { headers: getCacheHeaders(filePath) });
+    }
 
     return new Response("Not found", { status: 404 });
   },
