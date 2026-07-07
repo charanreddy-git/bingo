@@ -94,9 +94,9 @@ const Game = {
       
       if(this.correctAnswers.has(pid)) {
         cell.classList.add('correct');
-        cell.innerHTML = `<span class="cell-icon"></span><span class="cell-label">Q${String(pid + 1).padStart(2, '0')}</span>`;
+        cell.innerHTML = `<span class="cell-icon"></span><span class="cell-label">${i + 1}</span>`;
       } else {
-        cell.innerHTML = `<span class="cell-icon"></span><span class="cell-label">Q${String(pid + 1).padStart(2, '0')}</span>`;
+        cell.innerHTML = `<span class="cell-icon"></span><span class="cell-label">${i + 1}</span>`;
       }
       
       cell.addEventListener('click', () => this.selectCell(i));
@@ -245,7 +245,7 @@ const Game = {
     if (cell) {
       cell.classList.add('correct');
       cell.classList.remove('active');
-      cell.innerHTML = `<span class="cell-icon"></span><span class="cell-label">Q${String(pid + 1).padStart(2, '0')}</span>`;
+      cell.innerHTML = `<span class="cell-icon"></span><span class="cell-label">${index + 1}</span>`;
     }
     this.activeCellIndex = -1;
     const resetBtn = document.getElementById('reset-btn');
