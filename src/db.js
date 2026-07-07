@@ -66,6 +66,10 @@ CREATE UNIQUE INDEX IF NOT EXISTS teams_lower_name_unique_idx
 -- Index on FK column for efficient lookups in team_solved_problems
 CREATE INDEX IF NOT EXISTS team_solved_problems_team_id_idx
     ON team_solved_problems (team_id);
+
+-- Index for efficient leaderboard queries
+CREATE INDEX IF NOT EXISTS teams_leaderboard_idx 
+    ON teams (score DESC, solved DESC, last_submission ASC);
 `
     );
   } catch (err) {
