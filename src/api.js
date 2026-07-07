@@ -1,18 +1,22 @@
 const path = require("path");
 const crypto = require("crypto");
 const { pool } = require("./db");
-const { getTeamState, calculateBingoLines } = require("./game");
+const { getTeamState, calculateBingoStats } = require("./game");
 const { runTestCase, buildProgram, JUDGE0_HOST } = require("./judge");
+const { getTestCase } = require("./testCache");
 
 const CONTEST_START_TIME = Date.now() + 5 * 1000; // Contest starts in 1 min
 const CONTEST_DURATION = 60 * 60 * 1000; // 60 mins
-const rateLimits = new Map();
+const teamRateLimits = new Map();
+const activeSubmissions = new Set();
+let leaderboardCache = null;
 
 async function handleApiRequest(req, server) {
   const url = new URL(req.url);
 
   if (url.pathname === "/api/judge/health") {
     try {
+      await pool.query('SELECT 1');
       const resp = await fetch(`${JUDGE0_HOST}/about`, {
         signal: AbortSignal.timeout(3000),
       });
@@ -37,6 +41,11 @@ async function handleApiRequest(req, server) {
     const team_id = crypto.randomUUID();
 
     try {
+      const existing = await pool.query("SELECT 1 FROM teams WHERE LOWER(team_name) = LOWER($1)", [team_name]);
+      if (existing.rows.length > 0) {
+        return Response.json({ status: "error", error: "Team name already taken. Please choose another." }, { status: 400 });
+      }
+
       await pool.query(
         "INSERT INTO teams (team_id, team_name, language) VALUES ($1, $2, $3)",
         [team_id, team_name, language]
@@ -58,13 +67,16 @@ async function handleApiRequest(req, server) {
 
     try {
       const result = await pool.query(
-        "SELECT score, bingo_lines, language, team_name FROM teams WHERE team_id = $1",
+        "SELECT score, bingo_lines, diagonals, language, team_name, solved_bugs FROM teams WHERE team_id = $1",
         [team_id]
       );
       if (result.rows.length === 0)
         return Response.json({ error: "Team not found" }, { status: 404 });
 
       const state = getTeamState(team_id);
+      const dbSolvedBugs = result.rows[0].solved_bugs || [];
+      dbSolvedBugs.forEach(bug => state.solvedSet.add(bug));
+
       return Response.json({
         ...result.rows[0],
         grid: state.grid,
@@ -77,8 +89,9 @@ async function handleApiRequest(req, server) {
 
   if (url.pathname === "/api/leaderboard" && req.method === "GET") {
     try {
+      if (leaderboardCache) return Response.json(leaderboardCache);
       const result = await pool.query(`
-        SELECT team_name, language, score, solved, bingo_lines
+        SELECT team_name, language, score, solved, bingo_lines, diagonals
         FROM teams
         ORDER BY score DESC, solved DESC, last_submission ASC
       `);
@@ -86,6 +99,7 @@ async function handleApiRequest(req, server) {
         rank: idx + 1,
         ...row,
       }));
+      leaderboardCache = formatted;
       return Response.json(formatted);
     } catch (err) {
       return Response.json({ error: err.message }, { status: 500 });
@@ -94,89 +108,54 @@ async function handleApiRequest(req, server) {
 
   if (url.pathname === "/api/judge/submit" && req.method === "POST") {
     const now = Date.now();
-    if (
-      now < CONTEST_START_TIME ||
-      now > CONTEST_START_TIME + CONTEST_DURATION
-    ) {
-      return Response.json(
-        { passed: false, status: "error", stderr: "Contest is not active." },
-        { status: 403 }
-      );
+    if (now < CONTEST_START_TIME || now > CONTEST_START_TIME + CONTEST_DURATION) {
+      return Response.json({ passed: false, status: "error", stderr: "Contest is not active." }, { status: 403 });
     }
-
-    const ip = server.requestIP(req)?.address || "127.0.0.1";
-    const lastSubmitTime = rateLimits.get(ip) || 0;
-    if (now - lastSubmitTime < 30000) {
-      const waitTime = Math.ceil((30000 - (now - lastSubmitTime)) / 1000);
-      return Response.json(
-        {
-          passed: false,
-          status: "error",
-          stderr: `Rate limit exceeded. Please wait ${waitTime}s before submitting again.`,
-        },
-        { status: 429 }
-      );
-    }
-    rateLimits.set(ip, now);
 
     const { code, language, language_id, pid, team_id } = await req.json();
     if (!code || !language || !language_id || pid === undefined || !team_id) {
-      return Response.json(
-        { passed: false, status: "error", stderr: "Missing required fields" },
-        { status: 400 }
-      );
+      return Response.json({ passed: false, status: "error", stderr: "Missing required fields" }, { status: 400 });
     }
 
-    try {
-      const teamResult = await pool.query(
-        "SELECT score, bingo_lines FROM teams WHERE team_id = $1",
-        [team_id]
+    const lastSubmitTime = teamRateLimits.get(team_id) || 0;
+    if (now - lastSubmitTime < 15000) {
+      const waitTime = Math.ceil((15000 - (now - lastSubmitTime)) / 1000);
+      return Response.json(
+        { passed: false, status: "error", stderr: `Rate limit exceeded. Please wait ${waitTime}s before submitting again.` },
+        { status: 429 }
       );
-      if (teamResult.rows.length === 0)
-        return Response.json(
-          { status: "error", stderr: "Team not found" },
-          { status: 404 }
-        );
+    }
+    teamRateLimits.set(team_id, now);
 
+    const crypto = require("crypto");
+    const idempotencyKey = crypto.createHash("sha256").update(`${team_id}_${pid}`).digest("hex");
+    if (activeSubmissions.has(idempotencyKey)) {
+      return Response.json({ passed: false, status: "error", stderr: "Submission already in progress for this cell." }, { status: 429 });
+    }
+    activeSubmissions.add(idempotencyKey);
+
+    try {
+      const testData = getTestCase(pid);
+      if (!testData) {
+        return Response.json({ status: "error", stderr: "Test cases not found on server for this problem." }, { status: 404 });
+      }
+      
+      const serverInput = testData.input;
+      const serverExpectedOutput = testData.expectedOutput;
+
+      const teamResult = await pool.query("SELECT score, bingo_lines, diagonals FROM teams WHERE team_id = $1", [team_id]);
+      if (teamResult.rows.length === 0) return Response.json({ status: "error", stderr: "Team not found" }, { status: 404 });
+      
       const team = teamResult.rows[0];
       const state = getTeamState(team_id);
-      const solvedSet = state.solvedSet;
-
-      if (solvedSet.has(pid)) {
-        return Response.json(
-          { passed: false, status: "error", stderr: "Bug already solved." },
-          { status: 400 }
-        );
-      }
-
-      const bugFilePath = path.join(
-        process.cwd(),
-        `public/data/${language}-bugs.json`
-      );
-      const bugFile = Bun.file(bugFilePath);
-      if (!(await bugFile.exists())) {
-        return Response.json(
-          { status: "error", stderr: "Language not supported" },
-          { status: 400 }
-        );
-      }
-      const bugs = await bugFile.json();
-      const bugData = bugs.find((b) => b.id === pid);
-      if (!bugData) {
-        return Response.json(
-          { status: "error", stderr: "Bug not found" },
-          { status: 404 }
-        );
+      
+      if (state.solvedSet.has(pid)) {
+        return Response.json({ passed: false, status: "error", stderr: "Bug already solved." }, { status: 400 });
       }
 
       // Execute code
-      const fullCode = buildProgram(code, bugData, language);
-      const result = await runTestCase(
-        fullCode,
-        language_id,
-        bugData.full_stdin,
-        bugData.full_expected_output
-      );
+      const fullCode = buildProgram(code, null, language);
+      const result = await runTestCase(fullCode, language_id, serverInput, serverExpectedOutput);
 
       const statusId = result.status?.id || 0;
       const stdout = result.stdout || "";
@@ -188,7 +167,7 @@ async function handleApiRequest(req, server) {
         return Response.json({
           status: "compilation_error",
           output: stderr || compileOutput,
-          message: stderr || compileOutput || "Compilation failed",
+          message: "Wrong Answer",
           time,
         });
       }
@@ -196,7 +175,7 @@ async function handleApiRequest(req, server) {
         return Response.json({
           status: "wrong_answer",
           output: stderr,
-          message: `Runtime Error:\n${stderr || "Unknown error"}`,
+          message: "Wrong Answer",
           time,
         });
       }
@@ -204,7 +183,7 @@ async function handleApiRequest(req, server) {
         return Response.json({
           status: "wrong_answer",
           output: "",
-          message: "Time Limit Exceeded",
+          message: "Wrong Answer",
           time,
         });
       }
@@ -214,44 +193,89 @@ async function handleApiRequest(req, server) {
         return Response.json({
           status: "wrong_answer",
           output: stdout.length > 200 ? stdout.slice(0, 200) + '...' : stdout,
-          message: `Wrong Answer\nCheck your logic again. Your output did not match the expected output.`,
+          message: "Wrong Answer",
           time,
         });
       }
 
-      // update db on accepted
-      solvedSet.add(pid);
-      const newBingoLines = calculateBingoLines(state.grid, solvedSet);
-      const addedLines = newBingoLines - (team.bingo_lines || 0);
-      const scoreIncrease = 100 + addedLines * 50;
+      // Transaction for atomic update
+      const dbClient = await pool.connect();
+      let scoreIncrease = 50;
+      let newStats = { lines: team.bingo_lines || 0, diagonals: team.diagonals || 0, total: (team.bingo_lines || 0) + (team.diagonals || 0) };
 
-      await pool.query(
-        `UPDATE teams
-         SET score = score + $1,
-             solved = solved + 1,
-             bingo_lines = $2,
-             last_submission = NOW()
-         WHERE team_id = $3`,
-        [scoreIncrease, newBingoLines, team_id]
-      );
+      try {
+        await dbClient.query('BEGIN');
+        const lockRes = await dbClient.query('SELECT solved_bugs FROM teams WHERE team_id = $1 FOR UPDATE', [team_id]);
+        const dbSolved = lockRes.rows[0].solved_bugs || [];
+        
+        if (dbSolved.includes(pid)) {
+          await dbClient.query('ROLLBACK');
+          return Response.json({ passed: false, status: "error", stderr: "Cell already solved." }, { status: 400 });
+        }
+        
+        state.solvedSet.add(pid);
+        newStats = calculateBingoStats(state.grid, state.solvedSet);
+        const addedLines = newStats.total - ((team.bingo_lines || 0) + (team.diagonals || 0));
+        if (addedLines > 0) {
+          scoreIncrease += addedLines * 100; // Bonus 100 points per line completed
+        }
+
+        await dbClient.query(
+          `INSERT INTO team_solved_problems (team_id, problem_id) VALUES ($1, $2)`,
+          [team_id, pid]
+        );
+
+        await dbClient.query(
+          `UPDATE teams
+           SET score = score + $1,
+               solved = solved + 1,
+               bingo_lines = $2,
+               diagonals = $3,
+               solved_bugs = $4,
+               last_submission = NOW()
+           WHERE team_id = $5`,
+          [scoreIncrease, newStats.lines, newStats.diagonals, JSON.stringify(Array.from(state.solvedSet)), team_id]
+        );
+        await dbClient.query('COMMIT');
+        
+        leaderboardCache = null; // Clear cache on score change
+        
+      } catch (txnErr) {
+        await dbClient.query('ROLLBACK');
+        if (txnErr.code === '23505') { // Unique violation
+           return Response.json({ passed: false, status: "error", stderr: "Cell already solved (duplicate constraint)." }, { status: 400 });
+        }
+        throw txnErr;
+      } finally {
+        dbClient.release();
+      }
 
       return Response.json({
         status: "success",
-        output: bugData.expected_output,
-        message: `✅ All test cases passed!\n\nVisible: ${bugData.test_case} → ${bugData.expected_output}\nHidden: ${bugData.hidden_cases.length} test case(s) passed`,
+        output: serverExpectedOutput,
+        message: "Accepted",
         time,
         new_score: team.score + scoreIncrease,
-        new_bingo_lines: newBingoLines,
+        new_bingo_lines: newStats.total,
       });
+
     } catch (err) {
+      if (err.message === "judge unavailable") {
+         await pool.query(
+           "INSERT INTO submission_queue (team_id, problem_id, language_id, source_code) VALUES ($1, $2, $3, $4)",
+           [team_id, pid, language_id, code]
+         );
+         return Response.json({
+           status: "queued",
+           message: "Judge unavailable. Your submission has been queued and will be judged shortly."
+         });
+      }
       return Response.json(
-        {
-          passed: false,
-          status: "error",
-          stderr: `Failed to connect to Judge0: ${err.message}`,
-        },
+        { passed: false, status: "error", stderr: `Execution failed: ${err.message}` },
         { status: 502 }
       );
+    } finally {
+      activeSubmissions.delete(idempotencyKey);
     }
   }
 

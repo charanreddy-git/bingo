@@ -1,7 +1,8 @@
 const teamsState = new Map(); // team_id -> { grid: [], solvedSet: Set() }
 
-function calculateBingoLines(grid, solvedSet) {
+function calculateBingoStats(grid, solvedSet) {
   let lines = 0;
+  let diagonals = 0;
   // rows
   for (let r = 0; r < 5; r++) {
     let rowSolved = true;
@@ -23,16 +24,16 @@ function calculateBingoLines(grid, solvedSet) {
   for (let i = 0; i < 5; i++) {
     if (!solvedSet.has(grid[i * 5 + i])) d1Solved = false;
   }
-  if (d1Solved) lines++;
+  if (d1Solved) diagonals++;
 
   // diag 2
   let d2Solved = true;
   for (let i = 0; i < 5; i++) {
     if (!solvedSet.has(grid[i * 5 + (4 - i)])) d2Solved = false;
   }
-  if (d2Solved) lines++;
+  if (d2Solved) diagonals++;
 
-  return lines;
+  return { lines, diagonals, total: lines + diagonals };
 }
 
 function getTeamState(team_id) {
@@ -40,7 +41,7 @@ function getTeamState(team_id) {
     // Hardcoded layout requested by user (0-based indices corresponding to 1-based question numbers)
     const grid = [
       8, 0, 7, 1, 9,
-      10, 12, 11, 27, 3,
+      10, 12, 11, 2, 3,
       13, 14, 4, 16, 17,
       5, 18, 19, 21, 22,
       20, 6, 23, 24, 15
@@ -50,4 +51,4 @@ function getTeamState(team_id) {
   return teamsState.get(team_id);
 }
 
-module.exports = { calculateBingoLines, getTeamState, teamsState };
+module.exports = { calculateBingoStats, getTeamState, teamsState };

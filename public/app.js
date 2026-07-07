@@ -82,6 +82,8 @@ document.addEventListener('DOMContentLoaded', async () => {
 
   await EditorManager.init('monaco-container');
   document.getElementById('run-btn').addEventListener('click', () => Game.runCode());
+  const resetBtn = document.getElementById('reset-btn');
+  if (resetBtn) resetBtn.addEventListener('click', () => Game.resetCode());
   document.getElementById('detail-close').addEventListener('click', () => Game.closeDetail());
   
   document.addEventListener('keydown', (e) => {

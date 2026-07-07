@@ -1,9 +1,11 @@
 const path = require("path");
 const { initDB } = require("./src/db");
 const { handleApiRequest } = require("./src/api");
+const { loadTestCases } = require("./src/testCache");
 
-// Initialize database
+// Initialize database and load test cache
 initDB();
+loadTestCases();
 
 Bun.serve({
   port: process.env.PORT || 3001,
@@ -37,5 +39,5 @@ Bun.serve({
 });
 
 console.log(
-  `🐞 Bug Bingo running at http://localhost:${process.env.PORT || 3001}`,
+  `Bug Bingo running at http://localhost:${process.env.PORT || 3001}`,
 );

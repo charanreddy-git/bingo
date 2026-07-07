@@ -12,13 +12,15 @@ const Toast = {
   show(message, type = 'info', duration = 3000) {
     this._init();
 
-    const icons = { success: '✅', error: '❌', warning: '⚠️', info: '💡' };
+    const icons = { success: '[SUCCESS]', error: '[ERROR]', warning: '[WARNING]', info: '[INFO]' };
     const toast = document.createElement('div');
     toast.className = `toast-notification toast-${type}`;
 
     toast.innerHTML = `
-      <span class="toast-icon">${icons[type] || '💡'}</span>
-      <span class="toast-msg">${message}</span>
+      <div class="toast-content">
+        <span class="toast-icon">${icons[type] || '[INFO]'}</span>
+        <span class="toast-message">${message.replace(/\n/g, '<br>')}</span>
+      </div>
     `;
 
     this._container.appendChild(toast);
@@ -29,7 +31,7 @@ const Toast = {
     });
 
     setTimeout(() => {
-      toast.style.transform = 'translateX(120%)';
+      toast.style.transform = 'translateX(-120%)';
       setTimeout(() => toast.remove(), 300);
     }, duration);
   },

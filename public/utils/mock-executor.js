@@ -95,7 +95,7 @@ const MockExecutor = {
       return {
         status: 'success',
         output: bugData.expected_output,
-        message: `✅ All test cases passed!\n\nVisible: ${bugData.test_case} → ${bugData.expected_output}\nHidden: ${bugData.hidden_cases.length} test case(s) passed`,
+        message: `All test cases passed!\n\nVisible: ${bugData.test_case} → ${bugData.expected_output}\nHidden: ${bugData.hidden_cases.length} test case(s) passed`,
         time: this._randomTime()
       };
     }
@@ -105,7 +105,7 @@ const MockExecutor = {
       return {
         status: 'success',
         output: bugData.expected_output,
-        message: `✅ All test cases passed! (Note: significant rewrite detected)\n\nVisible: ${bugData.test_case} → ${bugData.expected_output}`,
+        message: `All test cases passed! (Note: significant rewrite detected)\n\nVisible: ${bugData.test_case} → ${bugData.expected_output}`,
         time: this._randomTime()
       };
     }
