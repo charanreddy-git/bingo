@@ -34,13 +34,22 @@
       </div>
       
       <div style="background: rgba(15, 23, 42, 0.4); padding: 1rem; border-radius: 0.75rem; border: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 2rem; text-align: left; color: #E2E8F0; font-size: 0.95rem;">
-        <strong style="color: #4ECDC4;">Rules:</strong>
-        <ul style="margin-top: 0.5rem; padding-left: 1.5rem; color: #94A3B8;">
-          <li>Solve bug snippets to claim cells on the BINGO board.</li>
-          <li>Each solved bug awards +50 pts.</li>
-          <li>Completing a BINGO line awards +100 pts.</li>
-          <li>The contest is exactly 60 minutes long.</li>
-        </ul>
+        <strong style="color: #4ECDC4;">Instructions:</strong>
+        <ol style="margin-top: 0.5rem; padding-left: 1.5rem; color: #94A3B8;">
+          <li>If we attempt and change to another question, the modifications done on the previous questions will be cleared.</li>
+          <li>Java users no need to touch the FastScanner class.</li>
+          <li>Submissions rate limit is 30s.</li>
+          <li>Points: 
+            <ul style="padding-left: 1rem;">
+              <li>50 per question submission</li>
+              <li>100 per row or col or diagonal</li>
+              <li>1000 per total bingo</li>
+            </ul>
+          </li>
+          <li>Everyone should only register with their team name.</li>
+          <li>Entered language cannot be changed in the middle.</li>
+          <li>Once you submit, the result will be displayed at the bottom left corner.</li>
+        </ol>
       </div>
 
       <div id="countdown-label" style="color: var(--text-muted);">Contest Begins In</div>
@@ -125,12 +134,16 @@
             <span>Run tests instantly</span>
           </div>
           <div class="shortcut-item">
-            <span class="points-badge">+100 pts</span>
+            <span class="points-badge">+50 pts</span>
             <span>Per solved bug snippet</span>
           </div>
           <div class="shortcut-item">
-            <span class="points-badge">+50 pts</span>
+            <span class="points-badge">+100 pts</span>
             <span>Per completed BINGO pattern</span>
+          </div>
+          <div class="shortcut-item">
+            <span class="points-badge">+1000 pts</span>
+            <span>Per total bingo</span>
           </div>
         </div>
       </div>

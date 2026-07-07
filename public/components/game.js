@@ -316,6 +316,31 @@ const Game = {
         }
       }
     }
+    
+    if (completedCount >= 5 && !this.contestFinished) {
+      this._finishContest();
+      // Zoom into the grid and hide other panels
+      const gameScreen = document.getElementById('game-screen');
+      if (gameScreen) {
+        gameScreen.style.display = 'flex';
+        gameScreen.style.justifyContent = 'center';
+      }
+      const sidePanel = document.querySelector('.side-panel');
+      if (sidePanel) {
+        sidePanel.style.width = '100%';
+        sidePanel.style.maxWidth = '600px';
+        sidePanel.style.margin = '0 auto';
+      }
+      document.querySelector('.problem-panel')?.remove();
+      document.querySelector('.editor-panel')?.remove();
+      document.querySelectorAll('.resizer').forEach(r => r.remove());
+      const grid = document.getElementById('bingo-grid');
+      if (grid) {
+        grid.style.transform = 'scale(1.2)';
+        grid.style.transformOrigin = 'center';
+        grid.style.marginTop = '2rem';
+      }
+    }
   },
 
   _finishContest() {
