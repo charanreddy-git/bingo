@@ -23,9 +23,20 @@ qDirs.forEach((qDir, index) => {
   const mdPath = path.join(qPath, 'question.md');
   if (fs.existsSync(mdPath)) {
     const lines = fs.readFileSync(mdPath, 'utf8').split('\n');
-    title = lines[0].replace(/#/g, '').trim() || title;
+    let firstPara = "";
+    for (let i = 1; i < lines.length; i++) {
+      if (lines[i].trim() !== "") {
+        firstPara = lines[i].trim();
+        break;
+      }
+    }
+    // Remove markdown bolding for the title and truncate if too long
+    let cleanTitle = firstPara.replace(/\*\*/g, '').replace(/`/g, '');
+    if (cleanTitle.length > 80) cleanTitle = cleanTitle.substring(0, 80) + '...';
+    title = `Q${qNum.toString().padStart(2, '0')}: ${cleanTitle}`;
+    
     // We'll keep the full description for the frontend
-    description = lines.slice(1).join('\n').trim();
+    description = lines.join('\n').trim();
   }
 
   // 2. Read test.txt (stdin)
