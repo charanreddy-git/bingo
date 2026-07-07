@@ -69,6 +69,9 @@ const Game = {
     this._updateMissionProgress();
     this._checkBingoUI();
     this._startTimer();
+    
+    const teamNameDisplay = document.getElementById('team-name-display');
+    if (teamNameDisplay) teamNameDisplay.textContent = this.teamName;
 
     EditorManager.setLanguage(this.languageConfig.monacoId);
     EditorManager.setValue(`// Select a bug from the grid to start debugging...\n// Language: ${this.languageConfig.name}`);
