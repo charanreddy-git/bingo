@@ -16,7 +16,7 @@ const pool = new Pool({
   connectionString: dbUrl,
   max: 5,                       // Neon free tier supports ~10 pooled connections; keep well under limit
   idleTimeoutMillis: 10000,     // Release idle connections after 10s (was 30s)
-  connectionTimeoutMillis: 3000, // Fail fast if all connections are busy — prevents request pileups
+  connectionTimeoutMillis: 10000, // Increased to 10s to allow for Neon cold starts
 });
 
 const initDB = async () => {

@@ -191,8 +191,8 @@
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <!-- marked is only needed on cell click; defer keeps it off the critical render path -->
-  <script src="https://cdn.jsdelivr.net/npm/marked@14.0.0/marked.min.js" defer></script>
+  <!-- marked is needed to render the markdown description of bugs -->
+  <script src="https://cdn.jsdelivr.net/npm/marked@14.0.0/lib/marked.umd.js"></script>
   <!-- Monaco loader must come before editor.js so the AMD require() is defined -->
   <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
   <script src="data/languages.js"></script>
