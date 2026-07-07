@@ -58,7 +58,12 @@ async function runTestCase(fullCode, languageId, stdin, expectedOutput, retries 
 
       let result;
       let delay = 200; // Exponential backoff starting at 200ms
+      let polls = 0;
+      const MAX_POLLS = 20; // ~35s max wait (200+400+800+1600+2000×16)
       while (true) {
+        if (polls++ >= MAX_POLLS) {
+          throw new Error("Judge timeout: submission took too long");
+        }
         const getResp = await fetchWithTimeout(
           `${JUDGE0_HOST}/submissions/batch?tokens=${token}&base64_encoded=false`,
           { headers },

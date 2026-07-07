@@ -5,7 +5,8 @@ const Game = {
   teamName: null,
   currentLanguage: null,
   languageConfig: null,
-  bugDataArray: [],
+  bugManifest: [],        // lightweight [{title, difficulty}] — loaded once at game start
+  questionCache: {},      // pid -> full question object — populated lazily on cell click
   gridIndices: [],
   completedCells: [],
   correctAnswers: new Set(),
@@ -37,9 +38,14 @@ const Game = {
       this.currentLanguage = langId;
       this.languageConfig = LANGUAGES[langId];
 
-      const bugRes = await fetch(this.languageConfig.dataFile);
-      const allBugs = await bugRes.json();
-      this.bugDataArray = this.gridIndices.map(idx => allBugs[idx]);
+      // === OPTIMIZATION: fetch lightweight manifest (~4KB) instead of full bug DB (~37MB) ===
+      // Derive the manifest path from the language data file path
+      // e.g. "data/python-bugs.json" -> "data/python/manifest.json"
+      const dataDir = this.languageConfig.dataFile.replace(/-bugs\.json$/, '');
+      const manifestRes = await fetch(`${dataDir}/manifest.json`);
+      if (!manifestRes.ok) throw new Error('Failed to load question manifest');
+      this.bugManifest = await manifestRes.json();
+      this.questionCache = {}; // reset per session
     } catch (e) {
       Toast.error('Failed to load contest data');
       return false;
@@ -104,7 +110,7 @@ const Game = {
     }
   },
 
-  selectCell(index) {
+  async selectCell(index) {
     if (this.contestFinished) {
       Toast.warning('Contest is finished!');
       return;
@@ -117,7 +123,24 @@ const Game = {
     if (this.correctAnswers.has(pid)) return;
 
     this.activeCellIndex = index;
-    const bug = this.bugDataArray[index];
+
+    // === OPTIMIZATION: lazy-load question data on first click, then serve from cache ===
+    let bug = this.questionCache[pid];
+    if (!bug) {
+      // Show loading state while fetching the individual question file (~5KB)
+      document.getElementById('problem-title').textContent = 'Loading...';
+      document.getElementById('problem-description').innerHTML = '';
+      try {
+        const dataDir = this.languageConfig.dataFile.replace(/-bugs\.json$/, '');
+        const res = await fetch(`${dataDir}/q${pid}.json`);
+        if (!res.ok) throw new Error(`Failed to load question ${pid}`);
+        bug = await res.json();
+        this.questionCache[pid] = bug; // cache for subsequent clicks
+      } catch (e) {
+        Toast.error('Failed to load question data.');
+        return;
+      }
+    }
 
     document.getElementById('problem-title').textContent = bug.title;
     document.getElementById('problem-description').innerHTML = marked.parse(bug.description || 'No description provided.');
@@ -125,7 +148,6 @@ const Game = {
       <span>Language: ${this.languageConfig.name}</span>
       <span>Bug #${index + 1}</span>
     `;
-
 
     document.getElementById('active-bug').textContent = `Active: Bug #${index + 1}`;
 
@@ -156,7 +178,8 @@ const Game = {
     const pid = this.gridIndices[this.activeCellIndex];
     if (this.correctAnswers.has(pid)) return;
     
-    const bug = this.bugDataArray[this.activeCellIndex];
+    const bug = this.questionCache[pid];
+    if (!bug) return;
     EditorManager.setValue(bug.code);
     Toast.info('Code reset to original version.');
   },
@@ -171,7 +194,6 @@ const Game = {
       return;
     }
     const pid = this.gridIndices[this.activeCellIndex];
-    const bug = this.bugDataArray[this.activeCellIndex];
     if (this.correctAnswers.has(pid)) {
       Toast.info('That bug is already solved. Pick a new one!');
       return;
@@ -202,8 +224,6 @@ const Game = {
           language_id: this.languageConfig.judge0Id,
           pid: pid,
           team_id: this.teamId,
-          input: bug.full_stdin || bug.test_case || '',
-          expectedOutput: bug.full_expected_output || bug.expected_output || ''
         })
       });
       const result = await res.json();
@@ -264,6 +284,13 @@ const Game = {
     }
 
     this._checkBingoUI();
+    
+    // Auto-close after a short delay so the user sees the confirmation
+    setTimeout(() => {
+      if (this.activeCellIndex === -1) {
+        this.closeDetail();
+      }
+    }, 1500);
   },
 
   _checkBingoUI() {
@@ -373,6 +400,7 @@ const Game = {
   },
 
   _escapeHtml(str) {
+    // Note: use this for any future raw HTML injection; currently unused.
     const div = document.createElement('div');
     div.textContent = str;
     return div.innerHTML;

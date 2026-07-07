@@ -16,15 +16,28 @@ const Toast = {
     const toast = document.createElement('div');
     toast.className = `toast-notification toast-${type}`;
 
-    toast.innerHTML = `
-      <div class="toast-content">
-        <span class="toast-icon">${icons[type] || '[INFO]'}</span>
-        <span class="toast-message">${message.replace(/\n/g, '<br>')}</span>
-      </div>
-    `;
+    // Build DOM safely — never use innerHTML with user-supplied content (XSS risk)
+    const content = document.createElement('div');
+    content.className = 'toast-content';
+
+    const iconSpan = document.createElement('span');
+    iconSpan.className = 'toast-icon';
+    iconSpan.textContent = icons[type] || '[INFO]';
+
+    const msgSpan = document.createElement('span');
+    msgSpan.className = 'toast-message';
+    // Convert newlines to <br> safely via DOM (avoids innerHTML)
+    message.split('\n').forEach((line, i, arr) => {
+      msgSpan.appendChild(document.createTextNode(line));
+      if (i < arr.length - 1) msgSpan.appendChild(document.createElement('br'));
+    });
+
+    content.appendChild(iconSpan);
+    content.appendChild(msgSpan);
+    toast.appendChild(content);
 
     this._container.appendChild(toast);
-    
+
     // Trigger transition
     requestAnimationFrame(() => {
       toast.style.transform = 'translateX(0)';

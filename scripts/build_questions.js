@@ -96,9 +96,33 @@ qDirs.forEach((qDir, index) => {
 });
 
 languages.forEach(lang => {
+  // Write monolithic JSON (kept for backward compatibility)
   fs.writeFileSync(
     path.join(outputDir, `${lang}-bugs.json`),
     JSON.stringify(bugs[lang], null, 2)
   );
   console.log(`Generated ${lang}-bugs.json`);
+
+  // Write split format: manifest + per-question files
+  const langDir = path.join(outputDir, lang);
+  if (!fs.existsSync(langDir)) fs.mkdirSync(langDir, { recursive: true });
+
+  const manifest = bugs[lang].map(b => ({ title: b.title, difficulty: b.difficulty }));
+  fs.writeFileSync(path.join(langDir, 'manifest.json'), JSON.stringify(manifest));
+
+  bugs[lang].forEach((bug, idx) => {
+    fs.writeFileSync(
+      path.join(langDir, `q${idx}.json`),
+      JSON.stringify({
+        id: bug.id,
+        title: bug.title,
+        difficulty: bug.difficulty,
+        description: bug.description,
+        code: bug.code,
+        test_case: bug.test_case,
+        expected_output: bug.expected_output,
+      })
+    );
+  });
+  console.log(`Generated split files for ${lang} (manifest + ${bugs[lang].length} question files)`);
 });
