@@ -8,6 +8,26 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && ['U','u'].includes(e.key)) e.preventDefault();
 });
 
+// Restrict pasting
+document.addEventListener('paste', e => {
+  e.preventDefault();
+  alert("Pasting code is not allowed during the contest!");
+});
+
+// Prevent switching tabs/applications
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden && document.getElementById('game-screen').style.display === 'grid') {
+    alert("Warning: Switching tabs or minimizing the window is not allowed during the contest!");
+  }
+});
+
+window.addEventListener('blur', () => {
+  if (document.getElementById('game-screen').style.display === 'grid') {
+    console.warn("Window lost focus. Please stay on the contest page.");
+    // alert("Please stay on the contest page."); // Alert on blur can cause a loop, logging warning instead.
+  }
+});
+
 document.addEventListener('DOMContentLoaded', async () => {
   let contestStartTime = 0;
   let contestDuration = 0;

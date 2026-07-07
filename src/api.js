@@ -118,8 +118,8 @@ async function handleApiRequest(req, server) {
     }
 
     const lastSubmitTime = teamRateLimits.get(team_id) || 0;
-    if (now - lastSubmitTime < 15000) {
-      const waitTime = Math.ceil((15000 - (now - lastSubmitTime)) / 1000);
+    if (now - lastSubmitTime < 30000) {
+      const waitTime = Math.ceil((30000 - (now - lastSubmitTime)) / 1000);
       return Response.json(
         { passed: false, status: "error", stderr: `Rate limit exceeded. Please wait ${waitTime}s before submitting again.` },
         { status: 429 }
@@ -217,6 +217,9 @@ async function handleApiRequest(req, server) {
         const addedLines = newStats.total - ((team.bingo_lines || 0) + (team.diagonals || 0));
         if (addedLines > 0) {
           scoreIncrease += addedLines * 100; // Bonus 100 points per line completed
+        }
+        if (newStats.total >= 5 && ((team.bingo_lines || 0) + (team.diagonals || 0)) < 5) {
+          scoreIncrease += 1000; // Bonus 1000 points for completing 5 BINGO lines
         }
 
         await dbClient.query(
