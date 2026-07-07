@@ -127,7 +127,7 @@ const Game = {
     `;
 
 
-    document.getElementById('active-bug').textContent = `Active: #${index + 1} ${bug.title}`;
+    document.getElementById('active-bug').textContent = `Active: Bug #${index + 1}`;
 
     EditorManager.setValue(bug.code);
     EditorManager.focus();
@@ -140,7 +140,7 @@ const Game = {
     document.getElementById('game-screen').classList.add('detail-open');
     requestAnimationFrame(() => EditorManager.layout());
 
-    Toast.info(`Bug #${index + 1}: ${bug.title}`);
+    Toast.info(`Bug #${index + 1} Selected`);
   },
 
   closeDetail() {

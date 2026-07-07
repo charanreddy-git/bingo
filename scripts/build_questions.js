@@ -33,7 +33,7 @@ qDirs.forEach((qDir, index) => {
     // Remove markdown bolding for the title and truncate if too long
     let cleanTitle = firstPara.replace(/\*\*/g, '').replace(/`/g, '');
     if (cleanTitle.length > 80) cleanTitle = cleanTitle.substring(0, 80) + '...';
-    title = `Q${qNum.toString().padStart(2, '0')}: ${cleanTitle}`;
+    title = cleanTitle;
     
     // We'll keep the full description for the frontend
     description = lines.join('\n').trim();

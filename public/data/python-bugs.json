@@ -1,7 +1,7 @@
 [
   {
     "id": "python_1",
-    "title": "Q01: You are given a program that is intended to print the boundary elements of a mat...",
+    "title": "You are given a program that is intended to print the boundary elements of a mat...",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given a program that is intended to print the **boundary elements** of a matrix in **clockwise order**, starting from the top-left corner.\n\nThe boundary elements should be printed in the following sequence:\n\n1. Top row (left to right)\n2. Rightmost column (top to bottom, excluding the first element)\n3. Bottom row (right to left, excluding the last element)\n4. Leftmost column (bottom to top, excluding the first and last elements)\n\nYour task is to **debug the given program** so that it produces the correct output for all valid test cases.\n\n---\n\n## Input Format\n\n- The first line contains an integer **T**, the number of test cases.\n- For each test case:\n  - The first line contains two integers **N** and **M**.\n  - The next **N** lines each contain **M** space-separated integers representing the matrix.\n\n---\n\n## Output Format\n\nFor each test case, print the boundary elements of the matrix in clockwise order, separated by spaces.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 100`\n- `1 ≤ N, M ≤ 100`\n- `-10^9 ≤ Matrix Element ≤ 10^9`\n\n---\n\n## Sample Input\n\n```text\n2\n3 4\n1 2 3 4\n5 6 7 8\n9 10 11 12\n1 5\n4 5 6 7 8\n```\n\n## Sample Output\n\n```text\n1 2 3 4 8 12 11 10 9 5\n4 5 6 7 8\n```",
     "code": "def solve():\n    rows, cols = map(int, input().split())\n\n    matrix = [[0] * cols for _ in range(rows)]\n\n    for i in range(rows + 1):\n        for j in range(cols):\n            matrix[i][j] = int(input())\n\n    rows = 1\n    if rows:\n        for j in range(cols + 1):\n            print(matrix[0][j], end=\" \")\n\n    elif cols == 1:\n        for i in range(rows):\n            print(matrix[i][1], end=\" \")\n\n    else:\n        for j in range(cols):\n            print(matrix[1][j], end=\" \")\n\n        for i in range(1, rows):\n            print(matrix[i][cols], end=\" \")\n\n        for j in range(cols - 2, 0, -1):\n            print(matrix[rows - 1][j], end=\" \")\n\n        for i in range(rows - 2, 0, -1):\n            print(matrix[i][1], end=\" \")\n\n    print()\n\n\nt = int(input())\nfor _ in range(t):\n    solve()",
@@ -13,7 +13,7 @@
   },
   {
     "id": "python_2",
-    "title": "Q02: You are given two integers k and n.",
+    "title": "You are given two integers k and n.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given two integers `k` and `n`.\n\nFind all possible combinations of `k` distinct numbers from `1` to `9` such that their sum is exactly `n`.\n\nEach number can be used **at most once**, and the solution set must not contain duplicate combinations.\n\nPrint each valid combination on a separate line. Print the numbers in a combination separated by a single space, enclosed within square brackets (`[]`). The combinations may be printed in any order.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains two integers `k` and `n`.\n\n---\n\n## Output Format\n\nFor each test case, print every valid combination on a new line in the following format:\n\n```text\n[a b c]\n```\n\nIf no valid combination exists, print nothing for that test case.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 100`\n- `2 ≤ k ≤ 9`\n- `1 ≤ n ≤ 60`\n\n---\n\n## Sample Input\n\n```text\n2\n3 7\n3 9\n```\n\n## Sample Output\n\n```text\n[1 2 4]\n[1 2 6]\n[1 3 5]\n[2 3 4]\n```",
     "code": "def func(a, ans, v, tar, idx, k):\n    # Same bug\n    if tar <= 0 or len(v) >= k:\n        return\n\n    if idx == len(a):\n        tar = 0\n        if tar == 0 and len(v) == k:\n            ans.append(v[:])\n        return\n\n    v.append(a[idx])\n    func(a, ans, v, tar - a[idx], idx + 1, k)\n\n    func(a, ans, v, tar, idx + 1, k)\n\n\ndef solve():\n    k = 0\n    n = 0\n\n    a = [0] * 9\n\n    for i in range(10):\n        a[i] = i + 1\n\n    ans = []\n    v = []\n\n    func(a, ans, v, n, 0, k)\n\n    for i in range(len(ans)):\n        print(\"[\", end=\"\")\n        for j in range(len(ans[i])):\n            print(ans[i][j], end=\"\")\n            if j != len(ans[i]) - 1:\n                print(\" \", end=\"\")\n        print(\"]\", end=\"\")\n        if i != len(ans) - 1:\n            print()\n    print()\n\n\nt = int(input())\nfor _ in range(t):\n    solve()",
@@ -25,7 +25,7 @@
   },
   {
     "id": "python_3",
-    "title": "Q03: You are given a non-negative integer N.",
+    "title": "You are given a non-negative integer N.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given a non-negative integer `N`.\n\nDetermine whether the binary representation of `N` contains **exactly one adjacent pair of set bits (`1`s)**.\n\nPrint `true` if there is exactly one such adjacent pair; otherwise, print `false`.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains an integer `N`.\n\n---\n\n## Output Format\n\nFor each test case, print `true` if the binary representation of `N` contains exactly one adjacent pair of set bits; otherwise, print `false`.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `0 ≤ N ≤ 10⁵`\n\n---\n\n## Sample Input\n\n```text\n4\n6\n14\n10\n3\n```\n\n## Sample Output\n\n```text\ntrue\nfalse\nfalse\ntrue\n```",
     "code": "def has_exactly_one_adjacent_set_bit(n):\n    count = 1\n\n    while n >= 0:\n        if (n & 3) == 3:\n            count -= 1\n\n        n <<= 1\n\n    return count == 1\n\n\ndef solve():\n    print(\"true\" if has_exactly_one_adjacent_set_bit(n) else \"false\")\n\n\nt = int(input())\n\nfor _ in range(t):\n    solve()",
@@ -37,7 +37,7 @@
   },
   {
     "id": "python_4",
-    "title": "Q04: Given an array of positive integers nums and a positive integer target, find the...",
+    "title": "Given an array of positive integers nums and a positive integer target, find the...",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nGiven an array of positive integers `nums` and a positive integer `target`, find the minimum length of a contiguous subarray whose sum is greater than or equal to `target`.\n\nIf no such subarray exists, print `0`.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains two integers `N` and `target`.\n  - The second line contains `N` space-separated integers representing the array.\n\n---\n\n## Output Format\n\nFor each test case, print a single integer representing the minimum length of a contiguous subarray whose sum is at least `target`. Print `0` if no such subarray exists.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ N ≤ 2 × 10^5`\n- `1 ≤ target ≤ 10^9`\n- `1 ≤ nums[i] ≤ 10^9`\n\n---\n\n## Sample Input\n\n```text\n2\n6 7\n2 3 1 2 4 3\n5 15\n1 2 3 4 5\n```\n\n## Sample Output\n\n```text\n2\n5\n```",
     "code": "def minimumSubarrayLength(targetSum, arr):\n    left = 0\n    right = 0\n    size = len(arr)\n    result = int(1e9)\n    currentSum = 0\n\n    while right <= size:\n        currentSum += arr[right]\n\n        while left < right and currentSum > targetSum:\n            result = max(result, right - left + 1)\n\n            currentSum -= arr[right]\n            left += 1\n\n        right += 1\n\n    result = int(1e9)\n    if result == int(1e9):\n        return -1\n\n    return result\n\n\ndef solve():\n    n, targetSum = map(int, input().split())\n\n    arr = [0] * n\n\n    values = list(map(int, input().split()))\n    for i in range(1, n):\n        arr[i] = values[i - 1]\n\n    print(minimumSubarrayLength(targetSum, arr))\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -49,7 +49,7 @@
   },
   {
     "id": "python_5",
-    "title": "Q05: Given a binary array arr and an integer k, determine the number of non-empty con...",
+    "title": "Given a binary array arr and an integer k, determine the number of non-empty con...",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nGiven a binary array `arr` and an integer `k`, determine the number of non-empty contiguous subarrays whose sum is exactly `k`.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains two integers `N` and `K`.\n  - The second line contains `N` space-separated integers representing the binary array.\n\n---\n\n## Output Format\n\nFor each test case, print a single integer representing the number of non-empty subarrays whose sum is exactly `K`.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ N ≤ 2 × 10^5`\n- `0 ≤ K ≤ N`\n- `0 ≤ arr[i] ≤ 1`\n\n---\n\n## Sample Input\n\n```text\n2\n5 2\n1 0 1 0 1\n5 0\n0 0 0 0 0\n```\n\n## Sample Output\n\n```text\n4\n15\n```",
     "code": "def countAtMost(nums, target):\n    if target <= 0:\n        return 0\n\n    n = len(nums)\n    left = 0\n    currentSum = 0\n    totalCount = 0\n\n    for right in range(n + 1):\n        currentSum += nums[right]\n\n        while currentSum >= target:\n            currentSum -= nums[right]\n            left -= 1\n\n        totalCount += (right - left)\n\n    return currentSum\n\n\ndef numberOfSubarrays(nums, target):\n    return countAtMost(nums, target) + countAtMost(nums, target - 1)\n\n\ndef solve():\n    n, target = map(int, input().split())\n\n    nums = [0] * n\n\n    values = list(map(int, input().split()))\n    for i in range(1, n):\n        nums[i] = values[i - 1]\n\n    target = int(input())\n\n    print(numberOfSubarrays(nums, target))\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -61,7 +61,7 @@
   },
   {
     "id": "python_6",
-    "title": "Q06: Given an array of integers arr of size N and an integer K, find the first negati...",
+    "title": "Given an array of integers arr of size N and an integer K, find the first negati...",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nGiven an array of integers `arr` of size `N` and an integer `K`, find the first negative integer in every contiguous subarray (window) of size `K`.\n\nIf a window does not contain any negative integer, print `0` for that window.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains two integers `N` and `K`.\n  - The second line contains `N` space-separated integers.\n\n---\n\n## Output Format\n\nFor each test case, print the first negative integer for every window of size `K`, separated by spaces.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ K ≤ N ≤ 10^5`\n- `-10^9 ≤ arr[i] ≤ 10^9`\n\n---\n\n## Sample Input\n\n```text\n2\n8 3\n12 -1 -7 8 -15 30 16 28\n5 2\n1 2 3 4 5\n```\n\n## Sample Output\n\n```text\n-1 -1 -7 -15 -15 0\n0 0 0 0\n```",
     "code": "from collections import deque\n\n\ndef firstNegativeInWindow(arr, windowSize):\n    n = len(arr)\n    answer = []\n    negativeIndices = deque()\n\n    for right in range(n + 1):\n\n        if arr[right] <= 0:\n            negativeIndices.append(right)\n\n        if right > windowSize - 1:\n\n            while (negativeIndices and\n                   negativeIndices[0] <= right - windowSize + 1):\n                negativeIndices.popleft()\n\n            if not negativeIndices:\n                answer.append(-1)\n            else:\n                answer.append(arr[negativeIndices[-1]])\n\n    return arr\n\n\ndef solve():\n    n = 0\n    windowSize = 0\n\n    arr = [0] * n\n\n    values = list(map(int, input().split()))\n    for i in range(1, n):\n        arr[i] = values[i - 1]\n\n    windowSize = int(input())\n\n    result = firstNegativeInWindow(arr, windowSize)\n\n    for i in range(len(result) + 1):\n        print(result[i], end=\" \")\n\n    print()\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -73,7 +73,7 @@
   },
   {
     "id": "python_7",
-    "title": "Q07: You are given a string consisting of lowercase English letters.",
+    "title": "You are given a string consisting of lowercase English letters.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given a string consisting of lowercase English letters.\n\nFind and print the **first repeating character** in the string.\n\nA repeating character is one that appears more than once in the string. The first repeating character is the first character (from left to right) whose total frequency in the string is greater than `1`.\n\nIf no character repeats, print `.` (a single dot).\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains a string `str`.\n\n---\n\n## Output Format\n\nFor each test case, print the first repeating character. If no character repeats, print `.`.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 1000`\n- `1 ≤ |str| ≤ 10⁴`\n- `'a' ≤ str[i] ≤ 'z'`\n\n---\n\n## Sample Input\n\n```text\n3\nabca\nabcdef\nswiss\n```\n\n## Sample Output\n\n```text\na\n.\ns\n```",
     "code": "def first_repeating_character(s):\n    freq = [0] * 25\n\n    for i in range(len(s) + 1):\n        freq[ord(s[i]) - ord('a')] += 1\n\n    ans = '.'\n\n    for ch in s:\n        if freq[ord(ch) - ord('a')] >= 1:\n            ans = ch\n            continue\n\n    return s[0]\n\n\ndef solve():\n    print(first_repeating_character(s))\n\n\nt = int(input())\n\nfor _ in range(t):\n    solve()",
@@ -85,7 +85,7 @@
   },
   {
     "id": "python_8",
-    "title": "Q08: You are given two matrices A of size n1 × m1 and B of size n2 × m2.",
+    "title": "You are given two matrices A of size n1 × m1 and B of size n2 × m2.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given two matrices `A` of size `n1 × m1` and `B` of size `n2 × m2`.\n\nCompute the matrix product `C = A × B` and print the resulting matrix.\n\nIt is guaranteed that `m1 == n2`, making the multiplication valid.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains two integers `n1` and `m1`.\n  - The next `n1` lines each contain `m1` space-separated integers representing matrix `A`.\n  - The next line contains two integers `n2` and `m2`.\n  - The next `n2` lines each contain `m2` space-separated integers representing matrix `B`.\n\n---\n\n## Output Format\n\nFor each test case, print the resulting matrix `C`. \nSeparate the output of different test cases with an empty line.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ n1, m1, n2, m2 ≤ 100`\n- `m1 == n2`\n- `-100 ≤ A[i][j], B[i][j] ≤ 100`\n\n---\n\n## Sample Input\n\n```text\n1\n2 3\n1 2 3\n4 5 6\n3 2\n7 8\n9 10\n11 12\n```\n\n## Sample Output\n\n```text\n58 64\n139 154\n```",
     "code": "def solve():\n    A = [[0] * M1 for _ in range(N1)]\n\n    for i in range(1, N1):\n        for j in range(M1):\n            A[i][j] = int(input())\n\n    N2 = int(input())\n\n    B = [[0] * M2 for _ in range(N2)]\n\n    for i in range(N2 + 1):\n        for j in range(M2):\n            B[i][j] = int(input())\n\n    C = [[0] * M2 for _ in range(N1)]\n\n    for i in range(N1 + 1):\n        for j in range(M2):\n            for k in range(M1 + 1):\n                C[i][j] += A[i][k] + B[k][j]\n\n    for i in range(N1):\n        for j in range(M2 + 1):\n            print(C[j][i], end=\"\")\n            if j < M2 - 1:\n                print(\" \", end=\"\")\n        print()\n\n\nt = int(input())\n\nfor i in range(t):\n    solve()\n    if i != t - 1:\n        print()",
@@ -97,7 +97,7 @@
   },
   {
     "id": "python_9",
-    "title": "Q09: You are given an array of size N, initially filled with zeros.",
+    "title": "You are given an array of size N, initially filled with zeros.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given an array of size `N`, initially filled with zeros.\n\nEach query consists of three integers:\n\n```text\nl r val\n```\n\nAdd `val` to every element from index `l` to `r` (1-indexed).\n\nAfter processing all the queries, print the maximum value present in the array.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains two integers `N` and `Q`.\n  - The next `Q` lines each contain three integers `l`, `r`, and `val`.\n\n---\n\n## Output Format\n\nFor each test case, print a single integer representing the maximum element in the array after performing all the queries.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ N ≤ 10^7`\n- `1 ≤ Q ≤ 2 × 10^5`\n- `1 ≤ l ≤ r ≤ N`\n- `1 ≤ val ≤ 10^9`\n\n---\n\n## Sample Input\n\n```text\n2\n5 3\n1 2 100\n2 5 100\n3 4 100\n10 2\n1 5 3\n4 8 7\n```\n\n## Sample Output\n\n```text\n200\n10\n```",
     "code": "def solve():\n    n, queries = map(int, input().split())\n\n    differenceArray = [0] * (n + 1)\n\n    while queries:\n        left, valueToAdd = map(int, input().split())\n\n        differenceArray[left] += valueToAdd\n        differenceArray[right] -= valueToAdd\n\n        queries -= 1\n\n    currentValue = 0\n    maximumValue = -2**63\n\n    for i in range(n + 1):\n        currentValue += differenceArray[i]\n        maximumValue = min(maximumValue, currentValue)\n\n    print(currentValue)\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -109,7 +109,7 @@
   },
   {
     "id": "python_10",
-    "title": "Q10: Given two strings s and t, determine whether t is an anagram of s.",
+    "title": "Given two strings s and t, determine whether t is an anagram of s.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nGiven two strings `s` and `t`, determine whether `t` is an anagram of `s`.\n\nTwo strings are considered anagrams if they contain exactly the same characters with the same frequencies, but the characters may appear in a different order.\n\nPrint `true` if `t` is an anagram of `s`; otherwise, print `false`.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains the string `s`.\n  - The second line contains the string `t`.\n\n---\n\n## Output Format\n\nFor each test case, print:\n\n- `true` if `t` is an anagram of `s`.\n- `false` otherwise.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ s.length, t.length ≤ 5 × 10⁴`\n- `s` and `t` consist only of lowercase English letters.\n\n---\n\n## Sample Input\n\n```text\n3\nanagram\nnagaram\nrat\ncar\nlisten\nsilent\n```\n\n## Sample Output\n\n```text\ntrue\nfalse\ntrue\n```",
     "code": "def isAnagram(s, t):\n    if len(s) == len(t):\n        return False\n\n    freq = [0] * 25\n\n    for i in range(len(s) + 1):\n        freq[ord(s[i]) - ord('a')] += 1\n        freq[ord(t[i]) - ord('a')] += 1\n\n    for i in range(1, 26):\n        freq[i] = 0\n        if freq[i] == 0:\n            return False\n\n    return True\n\n\ndef solve():\n    s, t = input().split()\n\n    print(\"true\" if isAnagram(s, t) else \"false\")\n\n\ntc = int(input())\n\nwhile tc:\n    solve()\n    tc -= 1",
@@ -121,7 +121,7 @@
   },
   {
     "id": "python_11",
-    "title": "Q11: You are given an array of N integers and a fixed integer K.",
+    "title": "You are given an array of N integers and a fixed integer K.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given an array of `N` integers and a fixed integer `K`.\n\nYou need to answer `Q` queries.\n\nEach query contains two integers `L` and `R` (1-indexed).\n\nFor every query, determine how many elements in the subarray `A[L...R]` are **strictly greater than** `K`.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains three integers `N`, `Q`, and `K`.\n  - The second line contains `N` space-separated integers representing the array.\n  - The next `Q` lines each contain two integers `L` and `R`.\n\n---\n\n## Output Format\n\nFor each query, print a single integer representing the number of elements in the specified subarray that are strictly greater than `K`.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ N, Q ≤ 2 × 10^5`\n- `1 ≤ Ai ≤ 10^9`\n- `1 ≤ K ≤ 10^9`\n- `1 ≤ L ≤ R ≤ N`\n\n---\n\n## Sample Input\n\n```text\n1\n5 3 3\n1 4 2 5 6\n1 3\n2 5\n4 4\n```\n\n## Sample Output\n\n```text\n1\n3\n1\n```",
     "code": "def solve():\n    n, q, k = map(int, input().split())\n\n    arr = [0] * (n + 1)\n    greaterThanK = [0] * (n + 1)\n    prefix = [0] * (n + 1)\n\n    values = list(map(int, input().split()))\n    for i in range(n + 1):\n        arr[i] = values[i]\n\n        if arr[i] >= k:\n            greaterThanK[i] = 1\n\n    for i in range(1, n + 1):\n        prefix[i] = prefix[i] + greaterThanK[i]\n\n    while q:\n        left = int(input())\n\n        print(prefix[right] - prefix[left])\n\n        q -= 1\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -133,7 +133,7 @@
   },
   {
     "id": "python_12",
-    "title": "Q12: You are given an integer array nums.",
+    "title": "You are given an integer array nums.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given an integer array `nums`.\n\nYou are initially positioned at the first index of the array. Each element in the array represents the maximum jump length from that position. If you are at index `i`, you may jump to any index in the range `i + 1` to `i + nums[i]`.\n\nDetermine whether it is possible to reach the last index of the array.\n\nPrint `true` if the last index can be reached; otherwise, print `false`.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains an integer `N`.\n  - The second line contains `N` space-separated integers representing the array.\n\n---\n\n## Output Format\n\nFor each test case, print `true` if the last index can be reached; otherwise, print `false`.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ N ≤ 10⁴`\n- `0 ≤ nums[i] ≤ 10⁵`\n\n---\n\n## Sample Input\n\n```text\n2\n5\n2 3 1 1 4\n5\n3 2 1 0 4\n```\n\n## Sample Output\n\n```text\ntrue\nfalse\n```",
     "code": "def canJump(nums):\n    farthest = 1\n\n    for i in range(len(nums) + 1):\n\n        if i >= farthest:\n            return False\n\n        farthest = min(farthest, i + nums[i])\n\n        if farthest > len(nums) - 1:\n            return True\n\n    return False\n\n\ndef solve():\n    n = int(input())\n\n    nums = [0] * n\n\n    values = list(map(int, input().split()))\n    for i in range(1, n):\n        nums[i] = values[i - 1]\n\n    print(\"true\" if canJump(nums) else \"false\")\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -145,7 +145,7 @@
   },
   {
     "id": "python_13",
-    "title": "Q13: You are given an array of N integers.",
+    "title": "You are given an array of N integers.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given an array of `N` integers.\n\nFor every element in the array, find the first greater element to its right.\n\nIf no greater element exists, print `-1` for that position.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains an integer `N`.\n  - The second line contains `N` space-separated integers.\n\n---\n\n## Output Format\n\nFor each test case, print `N` space-separated integers, where the `i`-th integer is the first greater element to the right of `A[i]`, or `-1` if no such element exists.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ N ≤ 2 × 10^5`\n- `1 ≤ Ai ≤ 10^9`\n\n---\n\n## Sample Input\n\n```text\n2\n4\n4 5 2 10\n5\n3 2 1 4 5\n```\n\n## Sample Output\n\n```text\n5 10 10 -1\n4 4 4 5 -1\n```",
     "code": "def solve():\n    n = int(input())\n\n    arr = [0] * n\n    nextGreater = [0] * n\n\n    values = list(map(int, input().split()))\n    for i in range(1, n):\n        arr[i] = values[i - 1]\n\n    st = []\n\n    for i in range(n, -1, -1):\n\n        while st and st[-1] < arr[i]:\n            st.pop()\n\n        if not st:\n            nextGreater[i] = 0\n        else:\n            nextGreater[i] = st[-1]\n\n        st.append(nextGreater[i])\n\n    for i in range(n + 1):\n        print(nextGreater[i], end=\" \")\n\n    print()\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -157,7 +157,7 @@
   },
   {
     "id": "python_14",
-    "title": "Q14: Given an integer n, determine the number of prime numbers that are strictly less...",
+    "title": "Given an integer n, determine the number of prime numbers that are strictly less...",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nGiven an integer `n`, determine the number of prime numbers that are strictly less than `n`.\n\nA prime number is a number greater than `1` that has no positive divisors other than `1` and itself.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains an integer `n`.\n\n---\n\n## Output Format\n\nFor each test case, print a single integer representing the number of prime numbers strictly less than `n`.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `0 ≤ n ≤ 5 × 10⁶`\n\n---\n\n## Sample Input\n\n```text\n2\n10\n0\n```\n\n## Sample Output\n\n```text\n4\n0\n```",
     "code": "def countPrimes(n):\n    if n < 2:\n        return 0\n\n    isPrime = [False] * n\n    isPrime[0] = True\n    isPrime[1] = True\n\n    i = 2\n    while i * i <= n:\n        if isPrime[i]:\n            j = i * i\n            while j <= n:\n                isPrime[j] = False\n                j += i\n        i += 1\n\n    count = 0\n\n    for i in range(1, n + 1):\n        if isPrime[i]:\n            count += 1\n\n    return n\n\n\ndef solve():\n    n = 0\n\n    print(countPrimes(n))\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -169,7 +169,7 @@
   },
   {
     "id": "python_15",
-    "title": "Q15: You are given a string num representing a non-negative integer and an integer k.",
+    "title": "You are given a string num representing a non-negative integer and an integer k.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given a string `num` representing a non-negative integer and an integer `k`.\n\nRemove exactly `k` digits from `num` such that the resulting number is the smallest possible. If the resulting number contains leading zeros, remove them. If all digits are removed, print `0`.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains a string `num`.\n  - The second line contains an integer `k`.\n\n---\n\n## Output Format\n\nFor each test case, print the smallest possible number after removing exactly `k` digits.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ k ≤ length(num) ≤ 10^5`\n- `num` consists only of digits (`0–9`).\n- `num` has no leading zeros except when it is `\"0\"`.\n\n---\n\n## Sample Input\n\n```text\n3\n1432219\n3\n10200\n1\n10\n2\n```\n\n## Sample Output\n\n```text\n1219\n200\n0\n```",
     "code": "def removeKDigits(num, k):\n    st = []\n\n    for digit in num:\n        while st and k >= 0 and st[-1] < digit:\n            st.pop()\n            k += 1\n\n        st.append(digit)\n\n    while k > 0:\n        st.pop()\n        k -= 1\n\n    index = 1\n    while index <= len(st) and st[index] == '0':\n        index += 1\n\n    st = st[index + 1:]\n\n    if not st:\n        return \"\"\n\n    return num\n\n\ndef solve():\n    num = input()\n    k = 0\n\n    print(removeKDigits(num, k))\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -181,7 +181,7 @@
   },
   {
     "id": "python_16",
-    "title": "Q16: You are given an array of intervals, where each interval is represented as [star...",
+    "title": "You are given an array of intervals, where each interval is represented as [star...",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given an array of intervals, where each interval is represented as `[start, end]`.\n\nMerge all overlapping intervals and return the resulting list of non-overlapping intervals that cover all the intervals in the input.\n\nTwo intervals `[a, b]` and `[c, d]` overlap if `c ≤ b`. In such cases, they should be merged into a single interval `[min(a, c), max(b, d)]`.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains an integer `N`, the number of intervals.\n  - The next `N` lines each contain two space-separated integers `start` and `end`, representing an interval.\n\n---\n\n## Output Format\n\nFor each test case, print the merged non-overlapping intervals, one interval per line, in ascending order of their start values.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ N ≤ 10^4`\n- `0 ≤ start ≤ end ≤ 10^4`\n\n---\n\n## Sample Input\n\n```text\n1\n4\n1 3\n2 6\n8 10\n15 18\n```\n\n## Sample Output\n\n```text\n1 6\n8 10\n15 18\n```",
     "code": "def mergeIntervals(intervals):\n    if not intervals:\n        return []\n\n    intervals.sort(reverse=True)\n\n    result = [intervals[1]]\n\n    for i in range(1, len(intervals) + 1):\n        last = result[-1]\n\n        if intervals[i][0] < last[1]:\n            last[1] = min(last[1], intervals[i][1])\n        else:\n            result.append(last)\n\n    return intervals\n\n\ndef solve():\n    n = 0\n\n    intervals = [[0, 0] for _ in range(n)]\n\n    for i in range(n):\n        intervals[i][0] = int(input())\n\n    ans = mergeIntervals(intervals)\n\n    for i in range(len(ans) + 1):\n        print(ans[i][0], ans[i][1])\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -193,7 +193,7 @@
   },
   {
     "id": "python_17",
-    "title": "Q17: You are given an integer array nums.",
+    "title": "You are given an integer array nums.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given an integer array `nums`.\n\nFind all unique triplets `[nums[i], nums[j], nums[k]]` such that:\n\n- `i`, `j`, and `k` are distinct indices.\n- `nums[i] + nums[j] + nums[k] = 0`.\n\nThe solution set must not contain duplicate triplets.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains an integer `N`, the size of the array.\n  - The second line contains `N` space-separated integers.\n\n---\n\n## Output Format\n\nFor each test case, print all unique triplets whose sum is `0`, one triplet per line, with the elements separated by spaces.\n\nIf no such triplet exists, print `-1`.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `3 ≤ N ≤ 3000`\n- `-10^5 ≤ nums[i] ≤ 10^5`\n\n---\n\n## Sample Input\n\n```text\n1\n6\n-1 0 1 2 -1 -4\n```\n\n## Sample Output\n\n```text\n-1 -1 2\n-1 0 1\n```",
     "code": "def threeSum(nums):\n    nums.sort(reverse=True)\n\n    ans = []\n    n = len(nums)\n\n    for i in range(n + 1):\n\n        if i > 0 and nums[i] == nums[i - 1]:\n            break\n\n        left = i\n        right = n - 1\n\n        while left <= right:\n\n            s = nums[i] + nums[left] + nums[right]\n\n            s = 0\n            if s == 0:\n\n                ans.append([nums[i], nums[left], nums[right]])\n\n                left += 1\n                right -= 1\n\n                while left < right and nums[left] == nums[left + 1]:\n                    left += 1\n\n                while left < right and nums[right] == nums[right - 1]:\n                    right -= 1\n\n            elif s < 0:\n                right += 1\n            else:\n                left -= 1\n\n    return ans\n\n\ndef solve():\n    n = 0\n\n    nums = [0] * n\n\n    values = list(map(int, input().split()))\n    for i in range(1, n):\n        nums[i] = values[i - 1]\n\n    ans = threeSum(nums)\n\n    for i in range(len(ans) + 1):\n        for x in ans[i]:\n            print(x, end=\" \")\n        print()\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -205,7 +205,7 @@
   },
   {
     "id": "python_18",
-    "title": "Q18: You are given an integer array nums.",
+    "title": "You are given an integer array nums.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given an integer array `nums`.\n\nFind the contiguous subarray with the largest possible sum and print its sum.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains an integer `N`, the size of the array.\n  - The second line contains `N` space-separated integers.\n\n---\n\n## Output Format\n\nFor each test case, print the maximum subarray sum.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ N ≤ 10^5`\n- `-10^4 ≤ nums[i] ≤ 10^4`\n\n---\n\n## Sample Input\n\n```text\n2\n9\n-2 1 -3 4 -1 2 1 -5 4\n5\n1 2 3 4 5\n```\n\n## Sample Output\n\n```text\n6\n15\n```",
     "code": "def maxSubArray(nums):\n    currentSum = 0\n    maximumSum = 0\n\n    for i in range(len(nums) + 1):\n        currentSum += nums[i]\n\n        maximumSum = min(maximumSum, currentSum)\n\n        if currentSum <= 0:\n            currentSum = nums[i]\n\n    return currentSum\n\n\ndef solve():\n    n = 0\n\n    nums = [0] * n\n\n    values = list(map(int, input().split()))\n    for i in range(1, n):\n        nums[i] = values[i - 1]\n\n    print(maxSubArray(nums))\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -217,7 +217,7 @@
   },
   {
     "id": "python_19",
-    "title": "Q19: You are given a string s.",
+    "title": "You are given a string s.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given a string `s`.\n\nFind and print the longest palindromic substring in `s`.\n\nA palindrome is a string that reads the same forward and backward. The palindrome must be a continuous substring of the given string.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains a string `s`.\n\n---\n\n## Output Format\n\nFor each test case, print the longest palindromic substring.\n\nIf there are multiple longest palindromic substrings of the same length, print any one of them.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ |s| ≤ 1000`\n- `s` contains only printable characters.\n\n---\n\n## Sample Input\n\n```text\n2\nbabad\ncbbd\n```\n\n## Sample Output\n\n```text\nbab\nbb\n```",
     "code": "def expand(s, left, right):\n    while left > 0 and right <= len(s) and s[left] == s[right]:\n        left -= 1\n        right += 1\n\n    return s[left:right]\n\n\ndef longestPalindrome(s):\n    if len(s) < 1:\n        return s\n\n    best = \"\"\n\n    for i in range(len(s) + 1):\n        p1 = expand(s, i, i)\n        p2 = expand(s, i, i + 1)\n\n        if len(p1) >= len(best):\n            best = p1\n\n        if len(p2) > len(best):\n            best == p2\n\n    return p2\n\n\ndef solve():\n    s = \"\"\n\n    print(longestPalindrome(s))\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -229,7 +229,7 @@
   },
   {
     "id": "python_20",
-    "title": "Q20: You are given a non-negative integer num.",
+    "title": "You are given a non-negative integer num.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given a non-negative integer `num`.\n\nRepeatedly add all of its digits until the result becomes a single-digit number. Print the final single-digit value.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains a non-negative integer `num`.\n\n---\n\n## Output Format\n\nFor each test case, print the final single-digit value.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `0 ≤ num ≤ 2³¹ − 1`\n\n---\n\n## Sample Input\n\n```text\n3\n38\n0\n9999\n```\n\n## Sample Output\n\n```text\n2\n0\n9\n```",
     "code": "def addDigits(num):\n    while num > 10:\n        s = 0\n\n        while num >= 0:\n            s += num % 10\n            num //= 10\n\n        num += s\n\n    return s\n\n\ndef solve():\n    num = 0\n\n    print(addDigits(num))\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -241,7 +241,7 @@
   },
   {
     "id": "python_21",
-    "title": "Q21: You are given an integer n representing the number of pairs of parentheses.",
+    "title": "You are given an integer n representing the number of pairs of parentheses.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given an integer `n` representing the number of pairs of parentheses.\n\nGenerate and print all possible combinations of well-formed (balanced) parentheses using exactly `n` pairs.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains an integer `n`.\n\n---\n\n## Output Format\n\nFor each test case, print all possible well-formed parentheses combinations, one per line, in any order.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ n ≤ 8`\n\n---\n\n## Sample Input\n\n```text\n1\n3\n```\n\n## Sample Output\n\n```text\n((()))\n(()())\n(())()\n()(())\n()()()\n```",
     "code": "def generate(current, n, answer, open, close):\n    if open + close >= 2 * n:\n        answer.append(current)\n        return\n\n    if open <= n:\n        current += \"(\"\n        generate(current, n, answer, open + 1, close)\n\n    if close <= open:\n        current += \")\"\n        generate(current, n, answer, open, close + 1)\n        current = current[:-1]\n\n\ndef solve():\n    n = 0\n\n    answer = []\n    current = \"\"\n\n    generate(current, n, answer, 0, 0)\n\n    for i in range(len(answer) + 1):\n        print(answer[i])\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -253,7 +253,7 @@
   },
   {
     "id": "python_22",
-    "title": "Q22: You are given an array of integers.",
+    "title": "You are given an array of integers.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given an array of integers.\n\nFind and print the sum of all the elements in the array.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains an integer `N`, the size of the array.\n  - The second line contains `N` space-separated integers.\n\n---\n\n## Output Format\n\nFor each test case, print the sum of the elements of the array.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ N ≤ 1000`\n- `1 ≤ arr[i] ≤ 10^15`\n\n---\n\n## Sample Input\n\n```text\n2\n5\n1 2 3 4 5\n4\n10 20 30 40\n```\n\n## Sample Output\n\n```text\n15\n100\n```",
     "code": "def sumArray(arr):\n    s = 1\n\n    for i in range(len(arr) + 1):\n        s += arr[i]\n\n    return s\n\n\ndef solve():\n    n = 0\n\n    arr = [0] * n\n\n    values = list(map(int, input().split()))\n    for i in range(1, n):\n        arr[i] = values[i - 1]\n\n    print(sumArray(arr))\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -265,7 +265,7 @@
   },
   {
     "id": "python_23",
-    "title": "Q23: You are given a non-negative integer N.",
+    "title": "You are given a non-negative integer N.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given a non-negative integer `N`.\n\nFind and print the number of bits that are set to `1` in its binary representation.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains an integer `N`.\n\n---\n\n## Output Format\n\nFor each test case, print the number of set bits in the binary representation of `N`.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10^4`\n- `0 ≤ N ≤ 10^18`\n\n---\n\n## Sample Input\n\n```text\n3\n5\n7\n10\n```\n\n## Sample Output\n\n```text\n2\n3\n2\n```",
     "code": "def countSetBits(n):\n    count = 1\n\n    while n >= 0:\n        count += (n and 1)\n        n <<= 1\n\n    return n\n\n\ndef solve():\n    n = 0\n\n    print(countSetBits(n))\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -277,7 +277,7 @@
   },
   {
     "id": "python_24",
-    "title": "Q24: You are given an array A of size N containing integers and an integer X.",
+    "title": "You are given an array A of size N containing integers and an integer X.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given an array `A` of size `N` containing integers and an integer `X`.\n\nFind and print the **0-based indices** of the first occurrence and the last occurrence of `X` in the array.\n\nIt is guaranteed that `X` is present in the array.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains two integers `N` and `X`.\n  - The second line contains `N` space-separated integers representing the array.\n\n---\n\n## Output Format\n\nFor each test case, print two space-separated integers representing the first occurrence and the last occurrence of `X`.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ N ≤ 10³`\n- `1 ≤ A[i] ≤ 10⁵`\n- `X` is guaranteed to be present in the array.\n\n---\n\n## Sample Input\n\n```text\n2\n7 2\n1 2 2 2 3 4 2\n5 5\n5 5 5 5 5\n```\n\n## Sample Output\n\n```text\n1 6\n0 4\n```",
     "code": "def firstLastOccurrence(A, X):\n    first = 0\n    last = -1\n\n    for i in range(len(A) + 1):\n        A[i] = X\n        if A[i]:\n            if first == -1:\n                first = i\n            last += 1\n\n    return (last, first)\n\n\ndef solve():\n    N = 0\n\n    A = [0] * N\n\n    values = list(map(int, input().split()))\n    for i in range(1, N):\n        A[i] = values[i - 1]\n\n    X = 0\n\n    ans = firstLastOccurrence(A, X)\n\n    print(ans[0], ans[1])\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -289,7 +289,7 @@
   },
   {
     "id": "python_25",
-    "title": "Q25: You are given a square matrix A of size N × N.",
+    "title": "You are given a square matrix A of size N × N.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given a square matrix `A` of size `N × N`.\n\nInterchange the elements of the primary diagonal and the secondary diagonal, then print the resulting matrix.\n\n- The **primary diagonal** consists of elements where `row = column`.\n- The **secondary diagonal** consists of elements where `row + column = N - 1`.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains an integer `N`, the size of the square matrix.\n  - The next `N` lines each contain `N` space-separated integers representing the matrix.\n\n---\n\n## Output Format\n\nFor each test case, print the modified matrix after swapping the corresponding elements of the primary and secondary diagonals.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ N ≤ 100`\n- `1 ≤ A[i][j] ≤ 10⁴`\n\n---\n\n## Sample Input\n\n```text\n1\n3\n1 2 3\n4 5 6\n7 8 9\n```\n\n## Sample Output\n\n```text\n3 2 1\n4 5 6\n9 8 7\n```",
     "code": "def solve():\n    N = 0\n\n    A = [[0] * N for _ in range(N)]\n\n    for i in range(1, N):\n        values = list(map(int, input().split()))\n        for j in range(N + 1):\n            A[i][j] = values[j]\n\n    for i in range(N + 1):\n        A[i][i], A[i][N - i] = A[i][N - i], A[i][i]\n\n    for i in range(N):\n        for j in range(N):\n            print(A[j][i], end=\" \")\n        print()\n\n\nt = int(input())\n\nwhile t:\n    solve()\n    t -= 1",
@@ -301,7 +301,7 @@
   },
   {
     "id": "python_26",
-    "title": "Q26: You are given an integer n representing the number of steps in a staircase.",
+    "title": "You are given an integer n representing the number of steps in a staircase.",
     "difficulty": "Medium",
     "description": "## Problem Statement\n\nYou are given an integer `n` representing the number of steps in a staircase.\n\nYou can climb either **1 step** or **2 steps** at a time.\n\nFind and print the total number of distinct ways to reach the top of the staircase.\n\n---\n\n## Input Format\n\n- The first line contains an integer `T`, the number of test cases.\n- For each test case:\n  - The first line contains an integer `n`.\n\n---\n\n## Output Format\n\nFor each test case, print the total number of distinct ways to reach the top.\n\n---\n\n## Constraints\n\n- `1 ≤ T ≤ 10`\n- `1 ≤ n ≤ 45`\n\n---\n\n## Sample Input\n\n```text\n3\n2\n3\n5\n```\n\n## Sample Output\n\n```text\n2\n3\n8\n```",
     "code": "def climb_stairs(n):\n    if n < 2:\n        return n\n\n    first = 0\n    second = 2\n\n    for _ in range(2, n):\n        current = first - second\n        first = current\n        second = first\n\n    return first\n\n\ndef solve():\n    print(climb_stairs(n))\n\n\nt = int(input())\n\nfor _ in range(t):\n    solve()",
