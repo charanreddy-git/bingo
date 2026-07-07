@@ -110,10 +110,12 @@
       </div>
     </aside>
 
+    <div id="resizer-1" class="resizer"></div>
+
     <div id="workspace-empty-state" class="workspace-empty-state">
       <div class="empty-state-content">
         <div class="empty-icon-wrapper">
-          <span class="empty-icon">🐞</span>
+          <span class="empty-icon"></span>
         </div>
         <h2>Pick a Bug to Start</h2>
         <p>Select any cell on the BINGO board to load the buggy code snippet. Fix it in the Monaco editor and pass all tests to claim the cell and work toward completing BINGO patterns!</p>
@@ -137,7 +139,7 @@
     <section class="problem-panel">
       <div class="panel-header">
         <div class="panel-header-left">
-          <span class="panel-label">🐞 Buggy Code</span>
+          <span class="panel-label">Code</span>
           <span id="problem-title" class="problem-title-inline">Select a Bug</span>
         </div>
       </div>
@@ -152,10 +154,21 @@
       </div>
     </section>
 
+    <div id="resizer-2" class="resizer"></div>
+
     <section class="editor-panel">
       <div class="panel-header editor-header">
         <span class="panel-label">Editor</span>
-        <button id="run-btn" class="run-btn">Submit</button>
+        <div style="display: flex; gap: 8px;">
+          <button id="reset-btn" class="run-btn" style="background: #334155; color: #e2e8f0; display: none;" title="Reset Code">
+            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;">
+              <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
+              <path d="M3 3v5h5"></path>
+            </svg>
+            <span style="vertical-align: middle;">Reset</span>
+          </button>
+          <button id="run-btn" class="run-btn">Submit</button>
+        </div>
       </div>
       <div id="monaco-container" class="monaco-container"></div>
     </section>
@@ -167,8 +180,11 @@
       <div class="trophy">🏁</div>
       <h2 class="win-heading">Contest Finished</h2>
       <p class="win-sub">The contest has ended. Thank you for participating.</p>
-      <div class="win-stats">
+      <div class="win-stats" style="display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: center; margin-top: 1rem;">
+        <div class="win-stat"><span class="ws-label">Team</span><div><span id="final-team" class="ws-val">—</span></div></div>
         <div class="win-stat"><span class="ws-label">Score</span><div><span id="final-score" class="ws-val">0</span></div></div>
+        <div class="win-stat"><span class="ws-label">Lines</span><div><span id="final-lines" class="ws-val">0</span></div></div>
+        <div class="win-stat"><span class="ws-label">Diagonals</span><div><span id="final-diagonals" class="ws-val">0</span></div></div>
       </div>
     </div>
   </div>
@@ -180,6 +196,7 @@
   <script src="utils/toast.js"></script>
   <script src="components/editor.js"></script>
   <script src="components/game.js"></script>
+  <script src="components/resizer.js"></script>
   <script src="app.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
 </body>

@@ -2,6 +2,7 @@
 const Game = {
   // State
   teamId: null,
+  teamName: null,
   currentLanguage: null,
   languageConfig: null,
   bugDataArray: [],
@@ -15,6 +16,7 @@ const Game = {
   activeCellIndex: -1,
   lastSubmitTime: 0,
   contestFinished: false,
+  isSubmitting: false,
 
   async start(teamId, startTime, duration) {
     this.teamId = teamId;
@@ -29,6 +31,7 @@ const Game = {
       this.gridIndices = data.grid || [];
       this.correctAnswers = new Set(data.solved_bugs || []);
       this.score = data.score || 0;
+      this.teamName = data.team_name || '—';
       
       const langId = data.language;
       this.currentLanguage = langId;
@@ -91,9 +94,9 @@ const Game = {
       
       if(this.correctAnswers.has(pid)) {
         cell.classList.add('correct');
-        cell.innerHTML = `<span class="cell-icon">✅</span><span class="cell-label">${i + 1}</span>`;
+        cell.innerHTML = `<span class="cell-icon"></span><span class="cell-label">${i + 1}</span>`;
       } else {
-        cell.innerHTML = `<span class="cell-icon">🐞</span><span class="cell-label">${i + 1}</span>`;
+        cell.innerHTML = `<span class="cell-icon"></span><span class="cell-label">${i + 1}</span>`;
       }
       
       cell.addEventListener('click', () => this.selectCell(i));
@@ -104,6 +107,10 @@ const Game = {
   selectCell(index) {
     if (this.contestFinished) {
       Toast.warning('Contest is finished!');
+      return;
+    }
+    if (this.isSubmitting) {
+      Toast.warning('Please wait for the current submission to finish.');
       return;
     }
     const pid = this.gridIndices[index];
@@ -128,6 +135,8 @@ const Game = {
     document.querySelectorAll('.grid-cell').forEach(c => c.classList.remove('active'));
     document.querySelector(`[data-index="${index}"]`)?.classList.add('active');
 
+    document.getElementById('reset-btn').style.display = 'inline-flex';
+
     document.getElementById('game-screen').classList.add('detail-open');
     requestAnimationFrame(() => EditorManager.layout());
 
@@ -136,7 +145,20 @@ const Game = {
 
   closeDetail() {
     document.getElementById('game-screen')?.classList.remove('detail-open');
+    const resetBtn = document.getElementById('reset-btn');
+    if (resetBtn) resetBtn.style.display = 'none';
     requestAnimationFrame(() => EditorManager.layout());
+  },
+
+  resetCode() {
+    if (this.contestFinished) return;
+    if (this.activeCellIndex === -1) return;
+    const pid = this.gridIndices[this.activeCellIndex];
+    if (this.correctAnswers.has(pid)) return;
+    
+    const bug = this.bugDataArray[this.activeCellIndex];
+    EditorManager.setValue(bug.code);
+    Toast.info('Code reset to original version.');
   },
 
   async runCode() {
@@ -149,15 +171,16 @@ const Game = {
       return;
     }
     const pid = this.gridIndices[this.activeCellIndex];
+    const bug = this.bugDataArray[this.activeCellIndex];
     if (this.correctAnswers.has(pid)) {
       Toast.info('That bug is already solved. Pick a new one!');
       return;
     }
 
     const now = Date.now();
-    if (this.lastSubmitTime && (now - this.lastSubmitTime < 30000)) {
-      const waitTime = Math.ceil((30000 - (now - this.lastSubmitTime)) / 1000);
-      Toast.warning(`You can submit only once every 30 seconds. Please wait ${waitTime}s.`);
+    if (this.lastSubmitTime && (now - this.lastSubmitTime < 15000)) {
+      const waitTime = Math.ceil((15000 - (now - this.lastSubmitTime)) / 1000);
+      Toast.warning(`You can submit only once every 15 seconds. Please wait ${waitTime}s.`);
       return;
     }
     this.lastSubmitTime = now;
@@ -167,6 +190,7 @@ const Game = {
 
     runBtn.disabled = true;
     runBtn.innerHTML = '<span class="spinner"></span> Submitting...';
+    this.isSubmitting = true;
 
     try {
       const res = await fetch('/api/judge/submit', {
@@ -177,7 +201,9 @@ const Game = {
           language: this.currentLanguage,
           language_id: this.languageConfig.judge0Id,
           pid: pid,
-          team_id: this.teamId
+          team_id: this.teamId,
+          input: bug.full_stdin || bug.test_case || '',
+          expectedOutput: bug.full_expected_output || bug.expected_output || ''
         })
       });
       const result = await res.json();
@@ -186,21 +212,21 @@ const Game = {
         Toast.error(result.stderr || 'Rate limit exceeded.', 4000);
       } else if (res.status === 403) {
         Toast.error(result.stderr || 'Contest is not active.', 4000);
-      } else if (result.status === 'compilation_error') {
-        Toast.error('Compilation Error:\n' + result.message, 6000);
-      } else if (result.status === 'wrong_answer') {
-        Toast.error(result.message, 6000);
+      } else if (result.status === 'compilation_error' || result.status === 'wrong_answer') {
+        Toast.error('Wrong Answer', 4000);
       } else if (result.status === 'success') {
-        Toast.success(result.message || 'All test cases passed! 🎉', 4000);
-
+        Toast.success('Accepted', 4000);
         this.score = result.new_score;
         this._markCorrect(this.activeCellIndex, pid);
+      } else if (result.status === 'queued') {
+        Toast.info(result.message || 'Submission queued for judging.', 6000);
       } else {
         Toast.error(result.stderr || result.message || 'Submission failed.', 6000);
       }
     } catch (err) {
       Toast.error('Execution failed: ' + err.message, 6000);
     } finally {
+      this.isSubmitting = false;
       runBtn.disabled = false;
       runBtn.innerHTML = 'Submit';
     }
@@ -219,9 +245,11 @@ const Game = {
     if (cell) {
       cell.classList.add('correct');
       cell.classList.remove('active');
-      cell.innerHTML = `<span class="cell-icon">✅</span><span class="cell-label">${index + 1}</span>`;
+      cell.innerHTML = `<span class="cell-icon"></span><span class="cell-label">${index + 1}</span>`;
     }
     this.activeCellIndex = -1;
+    const resetBtn = document.getElementById('reset-btn');
+    if (resetBtn) resetBtn.style.display = 'none';
     document.getElementById('active-bug').textContent = `Solved bug #${index + 1}. Pick the next challenge.`;
     
     if (typeof confetti === 'function') {
@@ -269,8 +297,39 @@ const Game = {
       clearInterval(this.timerInterval);
       this.timerInterval = null;
     }
+    
+    let lines = 0;
+    let diagonals = 0;
+    // rows
+    for (let r = 0; r < 5; r++) {
+      if (this.completedCells[r].every(x => x)) lines++;
+    }
+    // cols
+    for (let c = 0; c < 5; c++) {
+      let colSolved = true;
+      for (let r = 0; r < 5; r++) {
+        if (!this.completedCells[r][c]) colSolved = false;
+      }
+      if (colSolved) lines++;
+    }
+    // diag 1
+    let d1 = true;
+    for (let i = 0; i < 5; i++) {
+      if (!this.completedCells[i][i]) d1 = false;
+    }
+    if (d1) diagonals++;
+    // diag 2
+    let d2 = true;
+    for (let i = 0; i < 5; i++) {
+      if (!this.completedCells[i][4 - i]) d2 = false;
+    }
+    if (d2) diagonals++;
+
     document.getElementById('timer-value').textContent = "00:00";
+    document.getElementById('final-team').textContent = this.teamName || '—';
     document.getElementById('final-score').textContent = this.score;
+    document.getElementById('final-lines').textContent = lines;
+    document.getElementById('final-diagonals').textContent = diagonals;
     document.getElementById('win-celebration').classList.add('active');
   },
 
