@@ -1,0 +1,9 @@
+# Bug Bingo
+
+| Col 1 | Col 2 | Col 3 | Col 4 | Col 5 |
+|---|---|---|---|---|
+| **Q09**: You are given an array of size N, initially filled with zeros. | **Q01**: You are given a program that is intended to print the boundary elements of a mat... | **Q08**: You are given two matrices A of size n1 × m1 and B of size n2 × m2. | **Q02**: You are given two integers k and n. | **Q10**: Given two strings s and t, determine whether t is an anagram of s. |
+| **Q11**: You are given an array of N integers and a fixed integer K. | **Q13**: You are given an array of N integers. | **Q12**: You are given an integer array nums. | **Q03**: You are given a non-negative integer N. | **Q04**: Given an array of positive integers nums and a positive integer target, find the... |
+| **Q14**: Given an integer n, determine the number of prime numbers that are strictly less... | **Q15**: You are given a string num representing a non-negative integer and an integer k. | **Q05**: Given a binary array arr and an integer k, determine the number of non-empty con... | **Q17**: You are given an integer array nums. | **Q18**: You are given an integer array nums. |
+| **Q06**: Given an array of integers arr of size N and an integer K, find the first negati... | **Q19**: You are given a string s. | **Q20**: You are given a non-negative integer num. | **Q22**: You are given an array of integers. | **Q23**: You are given a non-negative integer N. |
+| **Q21**: You are given an integer n representing the number of pairs of parentheses. | **Q07**: You are given a string consisting of lowercase English letters. | **Q24**: You are given an array A of size N containing integers and an integer X. | **Q25**: You are given a square matrix A of size N × N. | **Q16**: You are given an array of intervals, where each interval is represented as [star... |

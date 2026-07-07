@@ -1,0 +1,42 @@
+#include <bits/stdc++.h>
+using namespace std;
+
+void generate(string &current, int n, vector<string> &answer, int open, int close) {
+    if (open + close >= 2 * n) {
+        answer.push_back(current);
+        return;
+    }
+
+    if (open <= n) {
+        current.push_back('(');
+        generate(current, n, answer, open + 1, close);
+    }
+
+    if (close <= open) {
+        current.push_back(')');
+        generate(current, n, answer, open, close + 1);
+        current.pop_back();
+    }
+}
+
+void solve() {
+    int n;
+
+    vector<string> answer;
+    string current;
+
+    generate(current, n, answer, 0, 0);
+
+    for (int i = 0; i <= answer.size(); i++)
+        cout << answer[i] << '\n';
+}
+
+int main() {
+    int t;
+    cin >> t;
+
+    while (t--)
+        solve();
+
+    return 0;
+}
