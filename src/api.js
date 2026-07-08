@@ -5,8 +5,24 @@ const { getTeamState, calculateBingoStats } = require("./game");
 const { runTestCase, buildProgram, JUDGE0_HOST } = require("./judge");
 const { getTestCase } = require("./testCache");
 
-const CONTEST_START_TIME = Date.now() + 5 * 1000; // Contest starts in 1 min
-const CONTEST_DURATION = 60 * 60 * 1000; // 60 mins
+const parseStartTime = (timeStr) => {
+  if (!timeStr) return Date.now() + 5 * 1000;
+  // Convert DD-MM-YYYYTHH:MM:SS to YYYY-MM-DDTHH:MM:SS
+  const match = timeStr.match(/^(\d{2})-(\d{2})-(\d{4})T(\d{2}:\d{2}:\d{2})$/);
+  if (match) {
+    const [, dd, mm, yyyy, time] = match;
+    return new Date(`${yyyy}-${mm}-${dd}T${time}`).getTime();
+  }
+  return new Date(timeStr).getTime();
+};
+
+const CONTEST_START_TIME = parseStartTime(process.env.CONTEST_START_TIME);
+const CONTEST_DURATION = process.env.CONTEST_DURATION 
+  ? parseFloat(process.env.CONTEST_DURATION) * 60 * 60 * 1000 
+  : 60 * 60 * 1000; // Fallback: 1 hour (60 mins)
+const SUBMISSION_RATE_LIMIT = process.env.SUBMISSION_RATE_LIMIT
+  ? parseInt(process.env.SUBMISSION_RATE_LIMIT, 10) * 1000
+  : 30000; // Fallback: 30s
 const teamRateLimits = new Map();
 const activeSubmissions = new Set();
 let leaderboardCache = null;
@@ -30,6 +46,7 @@ async function handleApiRequest(req, server) {
     return Response.json({
       startTime: CONTEST_START_TIME,
       duration: CONTEST_DURATION,
+      rateLimit: SUBMISSION_RATE_LIMIT
     });
   }
 
@@ -118,8 +135,8 @@ async function handleApiRequest(req, server) {
     }
 
     const lastSubmitTime = teamRateLimits.get(team_id) || 0;
-    if (now - lastSubmitTime < 30000) {
-      const waitTime = Math.ceil((30000 - (now - lastSubmitTime)) / 1000);
+    if (now - lastSubmitTime < SUBMISSION_RATE_LIMIT) {
+      const waitTime = Math.ceil((SUBMISSION_RATE_LIMIT - (now - lastSubmitTime)) / 1000);
       return Response.json(
         { passed: false, status: "error", stderr: `Rate limit exceeded. Please wait ${waitTime}s before submitting again.` },
         { status: 429 }
@@ -284,4 +301,4 @@ async function handleApiRequest(req, server) {
   return null; // Not handled by API
 }
 
-module.exports = { handleApiRequest };
+module.exports = { handleApiRequest, CONTEST_START_TIME, CONTEST_DURATION };

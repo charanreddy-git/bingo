@@ -1,6 +1,6 @@
 const path = require("path");
 const { initDB } = require("./src/db");
-const { handleApiRequest } = require("./src/api");
+const { handleApiRequest, CONTEST_START_TIME } = require("./src/api");
 const { loadTestCases } = require("./src/testCache");
 
 // Cache the public directory path — avoids repeated process.cwd() calls per request
@@ -40,8 +40,20 @@ Bun.serve({
 
     // Handle API requests
     if (url.pathname.startsWith("/api/")) {
-      const apiResponse = await handleApiRequest(req, server);
-      if (apiResponse) return apiResponse;
+      try {
+        const apiResponse = await handleApiRequest(req, server);
+        if (apiResponse) return apiResponse;
+      } catch(err) {
+        console.error("API Error:", err.message);
+        return Response.json({ error: "Invalid payload or internal error" }, { status: 400 });
+      }
+    }
+
+    // Secure problem data before contest starts
+    if (url.pathname.startsWith("/data/") && url.pathname.endsWith(".json")) {
+      if (Date.now() < CONTEST_START_TIME) {
+        return new Response("Contest has not started yet.", { status: 403 });
+      }
     }
 
     // Static files

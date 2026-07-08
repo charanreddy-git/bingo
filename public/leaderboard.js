@@ -6,7 +6,8 @@ document.addEventListener("DOMContentLoaded", () => {
     let currentData = [];
     
     // Timer logic
-    let timeLeft = 300; // Default 5 minutes
+    let timeLeft = 0;
+    let isLive = false;
     
     async function fetchContestStatus() {
         try {
@@ -14,9 +15,15 @@ document.addEventListener("DOMContentLoaded", () => {
             if (res.ok) {
                 const data = await res.json();
                 const now = Date.now();
-                const end = data.startTime + data.duration;
-                const diff = Math.floor((end - now) / 1000);
-                timeLeft = diff > 0 ? diff : 0;
+                if (now < data.startTime) {
+                    timeLeft = Math.floor((data.startTime - now) / 1000);
+                    isLive = false;
+                } else {
+                    const end = data.startTime + data.duration;
+                    const diff = Math.floor((end - now) / 1000);
+                    timeLeft = diff > 0 ? diff : 0;
+                    isLive = true;
+                }
             }
         } catch (e) {
             console.error("Failed to fetch contest status", e);
@@ -24,9 +31,19 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function updateTimerDisplay() {
-        const minutes = Math.floor(timeLeft / 60);
-        const seconds = timeLeft % 60;
-        timerText.textContent = `${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
+        const h = Math.floor(timeLeft / 3600);
+        const m = Math.floor((timeLeft % 3600) / 60);
+        const s = timeLeft % 60;
+        
+        let formatted = "";
+        if (h > 0) formatted += h.toString().padStart(2, "0") + ":";
+        formatted += `${m.toString().padStart(2, "0")}:${s.toString().padStart(2, "0")}`;
+        
+        if (!isLive && timeLeft > 0) {
+            timerText.textContent = `Starts in ${formatted}`;
+        } else {
+            timerText.textContent = formatted;
+        }
     }
 
     setInterval(() => {

@@ -203,9 +203,10 @@ const Game = {
     }
 
     const now = Date.now();
-    if (this.lastSubmitTime && (now - this.lastSubmitTime < 15000)) {
-      const waitTime = Math.ceil((15000 - (now - this.lastSubmitTime)) / 1000);
-      Toast.warning(`You can submit only once every 15 seconds. Please wait ${waitTime}s.`);
+    const rateLimit = window.CONTEST_RATE_LIMIT || 30000;
+    if (this.lastSubmitTime && (now - this.lastSubmitTime < rateLimit)) {
+      const waitTime = Math.ceil((rateLimit - (now - this.lastSubmitTime)) / 1000);
+      Toast.warning(`You can submit only once every ${rateLimit/1000} seconds. Please wait ${waitTime}s.`);
       return;
     }
     this.lastSubmitTime = now;
