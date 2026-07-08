@@ -105,6 +105,11 @@ document.addEventListener("DOMContentLoaded", () => {
                 rowDiv.classList.add(`rank-${rank}`);
             }
             
+            const myTeamId = localStorage.getItem('team_id');
+            if (myTeamId && team.team_id === myTeamId) {
+                rowDiv.classList.add('current-user');
+            }
+            
             // Populate data
             clone.querySelector('.rank-badge').textContent = rank;
             clone.querySelector('.team-name').textContent = team.team_name || team.team;
