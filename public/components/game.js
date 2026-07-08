@@ -422,9 +422,10 @@ const Game = {
         this._finishContest();
         return;
       }
-      const m = Math.floor(diff / (1000 * 60)).toString().padStart(2, '0');
+      const h = Math.floor(diff / (1000 * 60 * 60));
+      const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
       const s = Math.floor((diff % (1000 * 60)) / 1000).toString().padStart(2, '0');
-      document.getElementById('timer-value').textContent = `${m}:${s}`;
+      document.getElementById('timer-value').textContent = h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
     }, 1000);
   },
 
