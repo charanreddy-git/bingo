@@ -54,6 +54,8 @@ async function handleApiRequest(req, server) {
     const { team_name, language } = await req.json();
     if (!team_name || !language)
       return Response.json({ error: "Missing fields" }, { status: 400 });
+    if (team_name.length > 50)
+      return Response.json({ error: "Team name must be 50 characters or less" }, { status: 400 });
 
     const team_id = crypto.randomUUID();
 
@@ -129,8 +131,10 @@ async function handleApiRequest(req, server) {
       return Response.json({ passed: false, status: "error", stderr: "Contest is not active." }, { status: 403 });
     }
 
-    const { code, language, language_id, pid, team_id } = await req.json();
-    if (!code || !language || !language_id || pid === undefined || !team_id) {
+    const body = await req.json();
+    const { code, language, language_id, team_id } = body;
+    const pid = parseInt(body.pid, 10);
+    if (!code || !language || !language_id || isNaN(pid) || !team_id) {
       return Response.json({ passed: false, status: "error", stderr: "Missing required fields" }, { status: 400 });
     }
 
