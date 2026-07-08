@@ -5,14 +5,22 @@ const { getTeamState, calculateBingoStats } = require("./game");
 const { runTestCase, buildProgram, JUDGE0_HOST } = require("./judge");
 const { getTestCase } = require("./testCache");
 
+// Timezone for contest start time. Defaults to IST (+05:30).
+// Set CONTEST_TIMEZONE in .env if your admin times are in a different zone.
+const CONTEST_TIMEZONE = process.env.CONTEST_TIMEZONE || "+05:30";
+
 const parseStartTime = (timeStr) => {
   if (!timeStr) return Date.now() + 5 * 1000;
-  // Convert DD-MM-YYYYTHH:MM:SS to YYYY-MM-DDTHH:MM:SS
+  // Convert DD-MM-YYYYTHH:MM:SS to a timezone-aware ISO string.
+  // Without explicit timezone, Node.js on a UTC cloud server treats the time
+  // as UTC — causing start times entered in IST to be off by 5h30m.
   const match = timeStr.match(/^(\d{2})-(\d{2})-(\d{4})T(\d{2}:\d{2}:\d{2})$/);
   if (match) {
     const [, dd, mm, yyyy, time] = match;
-    return new Date(`${yyyy}-${mm}-${dd}T${time}`).getTime();
+    // Always append the configured timezone so the time is correctly interpreted
+    return new Date(`${yyyy}-${mm}-${dd}T${time}${CONTEST_TIMEZONE}`).getTime();
   }
+  // If caller already included a timezone offset, parse as-is
   return new Date(timeStr).getTime();
 };
 
@@ -46,7 +54,8 @@ async function handleApiRequest(req, server) {
     return Response.json({
       startTime: CONTEST_START_TIME,
       duration: CONTEST_DURATION,
-      rateLimit: SUBMISSION_RATE_LIMIT
+      rateLimit: SUBMISSION_RATE_LIMIT,
+      timezone: CONTEST_TIMEZONE
     });
   }
 
