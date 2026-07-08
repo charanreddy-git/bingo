@@ -18,7 +18,7 @@ const parseStartTime = (timeStr) => {
 
 const CONTEST_START_TIME = parseStartTime(process.env.CONTEST_START_TIME);
 const CONTEST_DURATION = process.env.CONTEST_DURATION 
-  ? parseFloat(process.env.CONTEST_DURATION) * 60 * 60 * 1000 
+  ? parseFloat(process.env.CONTEST_DURATION) * 60 * 1000 
   : 60 * 60 * 1000; // Fallback: 1 hour (60 mins)
 const SUBMISSION_RATE_LIMIT = process.env.SUBMISSION_RATE_LIMIT
   ? parseInt(process.env.SUBMISSION_RATE_LIMIT, 10) * 1000
