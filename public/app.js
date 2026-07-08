@@ -50,15 +50,21 @@ document.addEventListener('DOMContentLoaded', async () => {
     // Update UI with dynamic duration
     const durationDisplay = document.getElementById('duration-display');
     if (durationDisplay) {
-      const hours = contestDuration / (1000 * 60 * 60);
-      const minutes = contestDuration / (1000 * 60);
-      if (hours >= 1 && hours % 1 !== 0) {
-        durationDisplay.textContent = `${hours} Hours`;
-      } else if (hours >= 1) {
-        durationDisplay.textContent = hours === 1 ? '1 Hour' : `${hours} Hours`;
-      } else {
-        durationDisplay.textContent = `${minutes} Minutes`;
+      const totalMinutes = Math.floor(contestDuration / (1000 * 60));
+      const hours = Math.floor(totalMinutes / 60);
+      const minutes = totalMinutes % 60;
+      let displayStr = '';
+      if (hours > 0) {
+        displayStr += `${hours} Hour${hours > 1 ? 's' : ''}`;
       }
+      if (minutes > 0) {
+        if (hours > 0) displayStr += ' ';
+        displayStr += `${minutes} Minute${minutes > 1 ? 's' : ''}`;
+      }
+      if (!displayStr) {
+        displayStr = '0 Minutes';
+      }
+      durationDisplay.textContent = displayStr;
     }
   } catch(e) {
     console.error("Failed to fetch contest status");

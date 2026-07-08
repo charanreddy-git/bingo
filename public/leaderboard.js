@@ -5,25 +5,16 @@ document.addEventListener("DOMContentLoaded", () => {
 
     let currentData = [];
     
-    // Timer logic
-    let timeLeft = 0;
-    let isLive = false;
+    let contestStartTime = 0;
+    let contestDuration = 0;
     
     async function fetchContestStatus() {
         try {
             const res = await fetch("/api/contest_status");
             if (res.ok) {
                 const data = await res.json();
-                const now = Date.now();
-                if (now < data.startTime) {
-                    timeLeft = Math.floor((data.startTime - now) / 1000);
-                    isLive = false;
-                } else {
-                    const end = data.startTime + data.duration;
-                    const diff = Math.floor((end - now) / 1000);
-                    timeLeft = diff > 0 ? diff : 0;
-                    isLive = true;
-                }
+                contestStartTime = data.startTime;
+                contestDuration = data.duration;
             }
         } catch (e) {
             console.error("Failed to fetch contest status", e);
@@ -31,6 +22,21 @@ document.addEventListener("DOMContentLoaded", () => {
     }
 
     function updateTimerDisplay() {
+        if (!contestStartTime) return;
+        const now = Date.now();
+        let timeLeft = 0;
+        let isLive = false;
+        
+        if (now < contestStartTime) {
+            timeLeft = Math.floor((contestStartTime - now) / 1000);
+            isLive = false;
+        } else {
+            const end = contestStartTime + contestDuration;
+            const diff = Math.floor((end - now) / 1000);
+            timeLeft = diff > 0 ? diff : 0;
+            isLive = true;
+        }
+
         const h = Math.floor(timeLeft / 3600);
         const m = Math.floor((timeLeft % 3600) / 60);
         const s = timeLeft % 60;
@@ -46,10 +52,7 @@ document.addEventListener("DOMContentLoaded", () => {
         }
     }
 
-    setInterval(() => {
-        if (timeLeft > 0) timeLeft--;
-        updateTimerDisplay();
-    }, 1000);
+    setInterval(updateTimerDisplay, 1000);
 
     // Initial timer fetch
     fetchContestStatus();
