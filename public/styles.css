@@ -34,7 +34,9 @@
   
   --radius: 12px;
   --radius-sm: 8px;
-  --transition: 200ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-hover: 120ms ease;
+  --transition-btn: 140ms ease;
+  --transition-dialog: 180ms ease;
   --shadow: 0 10px 30px -10px rgba(0, 0, 0, 0.5);
   --shadow-sm: 0 4px 12px -2px rgba(0, 0, 0, 0.3);
 }
@@ -57,98 +59,134 @@ body {
   color: var(--text-primary);
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
-  transition: background-color var(--transition), color var(--transition);
+  transition: background-color var(--transition-hover), color var(--transition-hover);
 }
 
 /* ===== Landing Page Screen ===== */
 .landing-screen {
   position: fixed;
   inset: 0;
-  background: linear-gradient(135deg, rgba(15, 23, 42, 0.9), rgba(30, 41, 59, 0.9)), url('data:image/svg+xml,%3Csvg width="60" height="60" viewBox="0 0 60 60" xmlns="http://www.w3.org/2000/svg"%3E%3Cg fill="none" fill-rule="evenodd"%3E%3Cg fill="%234A5568" fill-opacity="0.1"%3E%3Cpath d="M36 34v-4h-2v4h-4v2h4v4h2v-4h4v-2h-4zm0-30V0h-2v4h-4v2h4v4h2V6h4V4h-4zM6 34v-4H4v4H0v2h4v4h2v-4h4v-2H6zM6 4V0H4v4H0v2h4v4h2V6h4V4H6z"/%3E%3C/g%3E%3C/g%3E%3C/svg%3E');
+  background: var(--bg-primary);
   display: flex;
   align-items: flex-start;
   justify-content: center;
   z-index: 1000;
-  transition: opacity 0.5s;
+  transition: opacity var(--transition-dialog);
   overflow-y: auto;
-  padding: 2rem 1rem;
+  padding: 4rem 1rem;
 }
 .landing-content {
-  background: rgba(30, 41, 59, 0.6);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: var(--bg-secondary);
+  border: 1px solid var(--border);
   padding: 3rem;
-  border-radius: 1.5rem;
-  text-align: center;
+  border-radius: var(--radius);
   max-width: 600px;
   width: 100%;
-  box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
-  animation: fadeIn 0.8s ease-out;
   margin: auto;
 }
-@keyframes fadeIn {
-  from { opacity: 0; transform: translateY(20px); }
-  to { opacity: 1; transform: translateY(0); }
-}
 .landing-title {
-  font-size: 3.5rem;
-  font-family: 'Space Grotesk', sans-serif;
+  font-size: 2rem;
+  font-family: var(--font-display);
   margin-bottom: 0.5rem;
-  background: linear-gradient(135deg, #4ECDC4, #FF6B6B);
-  -webkit-background-clip: text;
-  color: transparent;
-  font-weight: 700;
-  letter-spacing: -1px;
+  color: var(--text-primary);
+  font-weight: 600;
 }
 .landing-desc {
-  color: #94A3B8;
-  font-size: 1.1rem;
+  color: var(--text-secondary);
+  font-size: 1rem;
   margin-bottom: 2rem;
-  line-height: 1.6;
+  line-height: 1.5;
 }
-.countdown-timer {
-  font-size: 4.5rem;
-  font-family: 'JetBrains Mono', monospace;
-  font-weight: 700;
-  color: #F8FAFC;
-  margin: 1.5rem 0;
-  letter-spacing: -2px;
-  text-shadow: 0 4px 24px rgba(78, 205, 196, 0.4);
-}
+
+/* Contest Meta */
 .contest-meta {
-  display: flex;
-  justify-content: center;
-  gap: 1.5rem;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 1rem;
   margin-bottom: 2rem;
 }
 .meta-box {
-  background: rgba(15, 23, 42, 0.4);
-  padding: 1rem 1.5rem;
-  border-radius: 0.75rem;
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  padding: 1rem;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
 }
-.meta-box span {
-  display: block;
-  font-size: 0.8rem;
+.meta-label {
+  font-size: 0.75rem;
   text-transform: uppercase;
-  letter-spacing: 1px;
-  color: #64748B;
-  margin-bottom: 0.25rem;
+  color: var(--text-muted);
+  font-weight: 500;
+  letter-spacing: 0.05em;
 }
-.meta-box strong {
-  font-size: 1.1rem;
-  color: #E2E8F0;
+.meta-value {
+  font-size: 1rem;
+  color: var(--text-primary);
+  font-weight: 500;
+  font-family: var(--font-mono);
 }
+
+/* Instructions */
+.instructions-box {
+  background: var(--bg-tertiary);
+  padding: 1.5rem;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
+  margin-bottom: 2.5rem;
+}
+.instructions-title {
+  display: block;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  margin-bottom: 1rem;
+  font-weight: 600;
+}
+.instructions-list {
+  color: var(--text-secondary);
+  padding-left: 1.25rem;
+  font-size: 0.85rem;
+  line-height: 1.6;
+}
+.instructions-list li {
+  margin-bottom: 0.5rem;
+}
+.instructions-list ul {
+  margin-top: 0.25rem;
+  margin-bottom: 0.5rem;
+  padding-left: 1.25rem;
+}
+.instructions-list li::marker {
+  color: var(--text-muted);
+}
+
+/* Countdown */
+.countdown-section {
+  text-align: center;
+  margin-bottom: 2rem;
+}
+.countdown-label {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  margin-bottom: 0.5rem;
+}
+.countdown-timer {
+  font-size: 3.5rem;
+  font-family: var(--font-mono);
+  font-weight: 500;
+  color: var(--text-primary);
+  line-height: 1;
+}
+
+/* Registration Form */
 .registration-form {
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  text-align: left;
-  margin-top: 2rem;
   display: none;
-  animation: fadeIn 0.5s ease-out;
 }
 .form-group {
   display: flex;
@@ -156,45 +194,55 @@ body {
   gap: 0.5rem;
 }
 .form-group label {
-  font-size: 0.9rem;
-  color: #94A3B8;
+  font-size: 0.8rem;
+  color: var(--text-secondary);
   font-weight: 500;
 }
 .form-group input, .form-group select {
-  background: rgba(15, 23, 42, 0.6);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  color: #F8FAFC;
-  padding: 0.875rem 1rem;
-  border-radius: 0.5rem;
-  font-family: 'Inter', sans-serif;
-  font-size: 1rem;
-  transition: all 0.2s;
+  background: var(--bg-tertiary);
+  border: 1px solid var(--border);
+  color: var(--text-primary);
+  padding: 0.75rem 1rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-size: 0.9rem;
+  transition: border-color var(--transition-hover);
 }
 .form-group input:focus, .form-group select:focus {
   outline: none;
-  border-color: #4ECDC4;
-  box-shadow: 0 0 0 2px rgba(78, 205, 196, 0.2);
+  border-color: var(--text-secondary);
 }
+
+/* Primary CTA Button */
 .enter-btn {
-  background: linear-gradient(135deg, #4ECDC4, #45B7D1);
-  color: #fff;
-  border: none;
-  padding: 1rem;
-  border-radius: 0.5rem;
-  font-weight: 600;
-  font-size: 1.1rem;
+  width: 100%;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
+  padding: 0.875rem;
+  border-radius: var(--radius-sm);
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: 0.95rem;
   cursor: pointer;
-  transition: all 0.2s;
-  margin-top: 0.5rem;
+  transition: background-color var(--transition-btn), border-color var(--transition-btn);
 }
 .enter-btn:disabled {
-  background: rgba(255, 255, 255, 0.1);
+  opacity: 0.5;
   cursor: not-allowed;
-  color: #64748B;
 }
 .enter-btn:not(:disabled):hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 20px rgba(78, 205, 196, 0.4);
+  background: var(--bg-tertiary);
+  border-color: var(--text-secondary);
+}
+.primary-btn {
+  background: var(--text-primary);
+  color: var(--bg-primary);
+  border: none;
+  margin-top: 0.5rem;
+}
+.primary-btn:not(:disabled):hover {
+  background: var(--text-secondary);
 }
 
 /* ===== Game Layout ===== */
@@ -213,7 +261,7 @@ body {
   row-gap: 20px;
   padding: 0 20px 20px 20px;
   background: var(--bg-primary);
-  transition: opacity 0.3s ease;
+  transition: opacity var(--transition-dialog);
 }
 
 /* Sidebar structure */
@@ -268,7 +316,7 @@ body {
   touch-action: none;
   z-index: 10;
   margin: 0 2px;
-  transition: background 0.2s;
+  transition: background var(--transition-hover);
   border-radius: 4px;
 }
 .resizer:hover, .resizer.active {
@@ -280,7 +328,7 @@ body {
   height: 24px;
   background: var(--border-strong);
   border-radius: 2px;
-  transition: background 0.2s;
+  transition: background var(--transition-hover);
 }
 .resizer:hover::after, .resizer.active::after {
   background: var(--accent);
@@ -326,12 +374,9 @@ body {
 .top-title {
   font-family: var(--font-display);
   font-size: 1.25rem;
-  font-weight: 700;
+  font-weight: 600;
   letter-spacing: -0.01em;
-  background: var(--accent-gradient);
-  background-clip: text;
-  -webkit-background-clip: text;
-  color: transparent;
+  color: var(--text-primary);
 }
 
 .lang-switcher {
@@ -345,7 +390,7 @@ body {
   font-weight: 500;
   cursor: pointer;
   outline: none;
-  transition: border-color var(--transition);
+  transition: border-color var(--transition-hover);
 }
 
 .lang-switcher:focus {
@@ -382,9 +427,9 @@ body {
   display: block;
   height: 100%;
   width: 0%;
-  background: var(--accent-gradient);
+  background: var(--accent);
   border-radius: 999px;
-  transition: width 0.3s ease;
+  transition: width var(--transition-hover);
 }
 
 /* Stats Badges */
@@ -439,7 +484,7 @@ body {
   border-radius: var(--radius-sm);
   color: var(--text-primary);
   cursor: pointer;
-  transition: all var(--transition);
+  transition: all var(--transition-hover);
 }
 
 .icon-btn:hover {
@@ -470,7 +515,7 @@ body {
   font-size: 1.2rem;
   font-weight: 700;
   color: var(--text-muted);
-  transition: all 0.3s ease;
+  transition: all var(--transition-hover);
 }
 
 .bingo-letter.completed {
@@ -528,7 +573,7 @@ body {
   align-items: center;
   justify-content: center;
   cursor: pointer;
-  transition: border-color var(--transition), background-color var(--transition);
+  transition: border-color var(--transition-hover), background-color var(--transition-hover);
 }
 
 .grid-cell:hover {
@@ -538,8 +583,7 @@ body {
 
 .grid-cell.active {
   border-color: var(--accent);
-  background-color: var(--accent-glow);
-  box-shadow: 0 0 0 1px var(--accent);
+  background-color: var(--bg-elevated);
 }
 
 .grid-cell.correct {
@@ -589,19 +633,17 @@ body {
   width: 48px;
   height: 48px;
   border-radius: 50%;
-  background: var(--accent);
-  color: #ffffff;
-  border: none;
+  background: var(--bg-tertiary);
+  color: var(--text-primary);
+  border: 1px solid var(--border);
   align-items: center;
   justify-content: center;
   font-size: 1.5rem;
   cursor: pointer;
-  box-shadow: 0 4px 14px var(--accent-glow);
-  transition: all var(--transition);
+  transition: background-color var(--transition-hover);
 }
 .detail-close:hover {
-  transform: scale(1.05);
-  background: var(--border-focus);
+  background: var(--bg-elevated);
 }
 
 /* ===== Workspace Panels ===== */
@@ -842,7 +884,7 @@ body {
   display: flex;
   align-items: center;
   gap: 6px;
-  transition: all var(--transition);
+  transition: all var(--transition-hover);
   box-shadow: var(--shadow-sm);
 }
 
@@ -962,7 +1004,7 @@ body {
   backdrop-filter: blur(8px);
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.3s ease;
+  transition: opacity var(--transition-dialog);
 }
 
 .win-overlay.active {
@@ -979,7 +1021,7 @@ body {
   text-align: center;
   box-shadow: 0 25px 50px -12px rgba(0,0,0,0.5);
   transform: scale(0.95);
-  transition: transform 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+  transition: transform var(--transition-dialog);
 }
 
 .win-overlay.active .win-card {
@@ -1056,15 +1098,13 @@ body {
   font-size: 0.9rem;
   font-weight: 600;
   color: #ffffff;
-  background: var(--accent-gradient);
+  background: var(--accent);
   cursor: pointer;
-  transition: all var(--transition);
-  box-shadow: var(--shadow-sm);
+  transition: background-color var(--transition-hover);
 }
 
 .win-btn:hover {
-  filter: brightness(1.1);
-  transform: translateY(-1px);
+  background: var(--border-focus);
 }
 
 .win-btn-alt {
@@ -1093,17 +1133,15 @@ body {
   pointer-events: auto;
   min-width: 280px;
   max-width: 400px;
-  background: var(--bg-secondary);
+  background: var(--bg-elevated);
   border: 1px solid var(--border-strong);
   border-radius: var(--radius-sm);
   padding: 12px 16px;
   display: flex;
   align-items: center;
   gap: 12px;
-  box-shadow: var(--shadow);
   transform: translateX(-120%);
-  transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
-  backdrop-filter: blur(10px);
+  transition: transform var(--transition-dialog);
 }
 
 .toast-icon {
@@ -1283,20 +1321,18 @@ body {
     width: 48px;
     height: 48px;
     border-radius: 50%;
-    background: var(--accent);
-    color: #ffffff;
-    border: none;
+    background: var(--bg-tertiary);
+    color: var(--text-primary);
+    border: 1px solid var(--border);
     align-items: center;
     justify-content: center;
     font-size: 1.5rem;
     cursor: pointer;
-    box-shadow: 0 4px 14px var(--accent-glow);
-    transition: all var(--transition);
+    transition: background-color var(--transition-btn);
   }
   
   .detail-close:hover {
-    transform: scale(1.05);
-    background: var(--border-focus);
+    background: var(--bg-elevated);
   }
 
   .lang-grid {

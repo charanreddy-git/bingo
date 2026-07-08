@@ -20,50 +20,51 @@
       
       <div class="contest-meta">
         <div class="meta-box">
-          <span>Duration</span>
-          <strong>60 Minutes</strong>
+          <span class="meta-label">Duration</span>
+          <span class="meta-value" id="duration-display">60 Minutes</span>
         </div>
         <div class="meta-box">
-          <span>Problems</span>
-          <strong>25 Bugs</strong>
+          <span class="meta-label">Problems</span>
+          <span class="meta-value">25 Bugs</span>
         </div>
         <div class="meta-box">
-          <span>Languages</span>
-          <strong>C, C++, Java, Python</strong>
+          <span class="meta-label">Languages</span>
+          <span class="meta-value">C, C++, Java, Python</span>
         </div>
       </div>
       
-      <div style="background: rgba(15, 23, 42, 0.4); padding: 1rem; border-radius: 0.75rem; border: 1px solid rgba(255, 255, 255, 0.05); margin-bottom: 2rem; text-align: left; color: #E2E8F0; font-size: 0.95rem;">
-        <strong style="color: #4ECDC4;">Instructions:</strong>
-        <ol style="margin-top: 0.5rem; padding-left: 1.5rem; color: #94A3B8;">
-          <li>If we attempt and change to another question, the modifications done on the previous questions will be cleared.</li>
-          <li>Java users no need to touch the FastScanner class.</li>
-          <li>Submissions rate limit is 30s.</li>
-          <li>Points: 
-            <ul style="padding-left: 1rem;">
-              <li>50 per question submission</li>
-              <li>100 per row or col or diagonal</li>
-              <li>1000 per total bingo</li>
+      <div class="instructions-box">
+        <strong class="instructions-title">Instructions</strong>
+        <ol class="instructions-list">
+          <li>Changing questions clears unsubmitted modifications.</li>
+          <li>Java users: Do not modify the FastScanner class.</li>
+          <li>Submissions are rate-limited to <span id="rate-limit-display">30</span> seconds.</li>
+          <li>Points breakdown: 
+            <ul>
+              <li>50 per solved bug</li>
+              <li>100 per completed row, column, or diagonal</li>
+              <li>1000 for a total blackout bingo</li>
             </ul>
           </li>
-          <li>Everyone should only register with their team name.</li>
-          <li>Entered language cannot be changed in the middle.</li>
-          <li>Once you submit, the result will be displayed at the bottom left corner.</li>
+          <li>Register using your exact team name.</li>
+          <li>The selected language cannot be changed later.</li>
         </ol>
       </div>
 
-      <div id="countdown-label" style="color: var(--text-muted);">Contest Begins In</div>
-      <div id="landing-countdown" class="countdown-timer">00:00:00</div>
+      <div class="countdown-section">
+        <div id="countdown-label" class="countdown-label">Contest Begins In</div>
+        <div id="landing-countdown" class="countdown-timer">00:00:00</div>
+      </div>
       
-      <button id="show-register-btn" class="enter-btn" disabled style="width:100%; margin-top:1rem;">Waiting for Contest...</button>
+      <button id="show-register-btn" class="enter-btn" disabled>Waiting for Contest...</button>
 
       <div id="registration-form" class="registration-form">
         <div class="form-group">
-          <label>Team Name</label>
+          <label for="team-name">Team Name</label>
           <input type="text" id="team-name" placeholder="Enter your team name" required>
         </div>
         <div class="form-group">
-          <label>Language</label>
+          <label for="team-language">Language</label>
           <select id="team-language">
             <option value="python">Python</option>
             <option value="c">C</option>
@@ -71,7 +72,7 @@
             <option value="java">Java</option>
           </select>
         </div>
-        <button id="register-btn" class="enter-btn">Register & Enter Contest</button>
+        <button id="register-btn" class="enter-btn primary-btn">Register & Enter</button>
       </div>
     </div>
   </div>

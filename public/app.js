@@ -8,10 +8,12 @@ document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && ['U','u'].includes(e.key)) e.preventDefault();
 });
 
-// Restrict pasting
+// Restrict pasting inside the contest workspace
 document.addEventListener('paste', e => {
-  e.preventDefault();
-  alert("Pasting code is not allowed during the contest!");
+  if (document.getElementById('game-screen') && document.getElementById('game-screen').style.display === 'grid') {
+    e.preventDefault();
+    alert("Pasting code is not allowed during the contest!");
+  }
 });
 
 // Prevent switching tabs/applications
@@ -38,6 +40,26 @@ document.addEventListener('DOMContentLoaded', async () => {
     const data = await res.json();
     contestStartTime = data.startTime;
     contestDuration = data.duration;
+    window.CONTEST_RATE_LIMIT = data.rateLimit || 30000;
+    
+    const rateLimitDisplay = document.getElementById('rate-limit-display');
+    if (rateLimitDisplay) {
+      rateLimitDisplay.textContent = Math.round(window.CONTEST_RATE_LIMIT / 1000);
+    }
+    
+    // Update UI with dynamic duration
+    const durationDisplay = document.getElementById('duration-display');
+    if (durationDisplay) {
+      const hours = contestDuration / (1000 * 60 * 60);
+      const minutes = contestDuration / (1000 * 60);
+      if (hours >= 1 && hours % 1 !== 0) {
+        durationDisplay.textContent = `${hours} Hours`;
+      } else if (hours >= 1) {
+        durationDisplay.textContent = hours === 1 ? '1 Hour' : `${hours} Hours`;
+      } else {
+        durationDisplay.textContent = `${minutes} Minutes`;
+      }
+    }
   } catch(e) {
     console.error("Failed to fetch contest status");
   }
@@ -52,23 +74,44 @@ document.addEventListener('DOMContentLoaded', async () => {
     if (diff <= 0) {
       countdownEl.textContent = "00:00:00";
       document.getElementById('countdown-label').textContent = "Contest is Live!";
-      btn.textContent = "Register / Enter Contest";
+      if (teamId) {
+        btn.textContent = "Enter Contest";
+      } else {
+        btn.textContent = "Register & Enter";
+      }
       btn.disabled = false;
       return;
     }
-    const h = Math.floor(diff / (1000 * 60 * 60)).toString().padStart(2, '0');
+    
+    const d = Math.floor(diff / (1000 * 60 * 60 * 24));
+    const h = Math.floor((diff % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60)).toString().padStart(2, '0');
     const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
     const s = Math.floor((diff % (1000 * 60)) / 1000).toString().padStart(2, '0');
-    countdownEl.textContent = `${h}:${m}:${s}`;
-    setTimeout(updateCountdown, 1000); // 1s tick is sufficient for a seconds-resolution display
+    
+    if (d > 0) {
+      countdownEl.textContent = `${d}d ${h}:${m}:${s}`;
+    } else {
+      countdownEl.textContent = `${h}:${m}:${s}`;
+    }
+    
+    if (teamId) {
+      btn.textContent = "Registered. Waiting to start...";
+      btn.disabled = true;
+    } else {
+      btn.textContent = "Register Now";
+      btn.disabled = false;
+    }
+    setTimeout(updateCountdown, 1000);
   };
   updateCountdown();
 
   btn.addEventListener('click', async () => {
     if (teamId) {
-      // Check if team is valid and try to enter
-      const success = await enterContest(teamId, contestStartTime, contestDuration);
-      if (success) return;
+      const now = Date.now();
+      if (now >= contestStartTime) {
+        const success = await enterContest(teamId, contestStartTime, contestDuration);
+        if (success) return;
+      }
     }
     btn.style.display = 'none';
     form.style.display = 'flex';
@@ -95,7 +138,16 @@ document.addEventListener('DOMContentLoaded', async () => {
       if (data.status === 'success') {
         localStorage.setItem('team_id', data.team_id);
         teamId = data.team_id;
-        await enterContest(teamId, contestStartTime, contestDuration);
+        
+        const now = Date.now();
+        if (now >= contestStartTime) {
+          await enterContest(teamId, contestStartTime, contestDuration);
+        } else {
+          Toast.success("Successfully registered!");
+          form.style.display = 'none';
+          btn.style.display = 'block';
+          updateCountdown();
+        }
       } else {
         Toast.error(data.error || "Registration failed");
         btnEl.disabled = false;
