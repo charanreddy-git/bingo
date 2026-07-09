@@ -73,6 +73,22 @@ document.addEventListener('DOMContentLoaded', async () => {
   const countdownEl = document.getElementById('landing-countdown');
   const btn = document.getElementById('show-register-btn');
   const form = document.getElementById('registration-form');
+  const instructionsBox = document.getElementById('instructions-box');
+
+  // Initial UI state
+  if (teamId) {
+    instructionsBox.style.display = 'none';
+    form.style.display = 'none';
+    btn.style.display = 'block';
+    btn.textContent = "Registered. Waiting to start...";
+    btn.disabled = true;
+  } else {
+    instructionsBox.style.display = 'block';
+    form.style.display = 'none';
+    btn.style.display = 'block';
+    btn.textContent = "Proceed";
+    btn.disabled = false;
+  }
 
   const updateCountdown = () => {
     const now = Date.now();
@@ -81,11 +97,11 @@ document.addEventListener('DOMContentLoaded', async () => {
       countdownEl.textContent = "00:00:00";
       document.getElementById('countdown-label').textContent = "Contest is Live!";
       if (teamId) {
-        btn.textContent = "Enter Contest";
-      } else {
-        btn.textContent = "Register & Enter";
+        btn.style.display = 'block';
+        btn.textContent = "Entering Contest...";
+        btn.disabled = true;
+        enterContest(teamId, contestStartTime, contestDuration);
       }
-      btn.disabled = false;
       return;
     }
     
@@ -100,13 +116,6 @@ document.addEventListener('DOMContentLoaded', async () => {
       countdownEl.textContent = `${h}:${m}:${s}`;
     }
     
-    if (teamId) {
-      btn.textContent = "Registered. Waiting to start...";
-      btn.disabled = true;
-    } else {
-      btn.textContent = "Register Now";
-      btn.disabled = false;
-    }
     setTimeout(updateCountdown, 1000);
   };
   updateCountdown();
@@ -118,9 +127,12 @@ document.addEventListener('DOMContentLoaded', async () => {
         const success = await enterContest(teamId, contestStartTime, contestDuration);
         if (success) return;
       }
+    } else {
+      // User clicked Proceed
+      instructionsBox.style.display = 'none';
+      btn.style.display = 'none';
+      form.style.display = 'flex';
     }
-    btn.style.display = 'none';
-    form.style.display = 'flex';
   });
 
   document.getElementById('register-btn').addEventListener('click', async () => {
@@ -152,7 +164,8 @@ document.addEventListener('DOMContentLoaded', async () => {
           Toast.success("Successfully registered!");
           form.style.display = 'none';
           btn.style.display = 'block';
-          updateCountdown();
+          btn.textContent = "Registered. Waiting to start...";
+          btn.disabled = true;
         }
       } else {
         Toast.error(data.error || "Registration failed");

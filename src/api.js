@@ -70,9 +70,11 @@ async function handleApiRequest(req, server) {
     const team_id = crypto.randomUUID();
 
     try {
-      const existing = await pool.query("SELECT 1 FROM teams WHERE LOWER(team_name) = LOWER($1)", [team_name]);
+      const existing = await pool.query("SELECT team_id FROM teams WHERE LOWER(team_name) = LOWER($1)", [team_name]);
       if (existing.rows.length > 0) {
-        return Response.json({ status: "error", error: "Team name already taken. Please choose another." }, { status: 400 });
+        const existingTeamId = existing.rows[0].team_id;
+        const state = getTeamState(existingTeamId);
+        return Response.json({ status: "success", team_id: existingTeamId, grid: state.grid });
       }
 
       await pool.query(
