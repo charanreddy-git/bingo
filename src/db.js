@@ -4,7 +4,7 @@ let dbUrl = process.env.DATABASE_URL;
 
 if (!dbUrl) {
   console.warn("WARNING: DATABASE_URL is not set in environment variables!");
-  dbUrl = "postgres://postgres:postgres@localhost:5432/postgres"; // fallback to localhost for development
+  dbUrl = "postgres://postgres:postgres@localhost:5432/postgres"; // fallback for dev
 }
 
 // Fix for the pg-connection-string v3.0.0 warning about sslmode=require
@@ -14,64 +14,56 @@ if (dbUrl.includes("sslmode=require")) {
 
 const pool = new Pool({
   connectionString: dbUrl,
-  max: 5,                       // Neon free tier supports ~10 pooled connections; keep well under limit
-  idleTimeoutMillis: 10000,     // Release idle connections after 10s (was 30s)
-  connectionTimeoutMillis: 10000, // Increased to 10s to allow for Neon cold starts
+  max: 5,                         // Neon free tier: stay well under connection limit
+  idleTimeoutMillis: 10000,
+  connectionTimeoutMillis: 10000, // Allow for Neon cold starts
 });
 
 const initDB = async () => {
   try {
-    await pool.query(
-      `
-CREATE TABLE IF NOT EXISTS teams (
-    id SERIAL PRIMARY KEY,
-    team_id UUID UNIQUE NOT NULL,
-    team_name VARCHAR(100) NOT NULL,
-    language VARCHAR(20) NOT NULL,
-    score INTEGER DEFAULT 0,
-    solved INTEGER DEFAULT 0,
-    bingo_lines INTEGER DEFAULT 0,
-    diagonals INTEGER DEFAULT 0,
-    solved_bugs JSONB DEFAULT '[]'::jsonb,
-    last_submission TIMESTAMP,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
-ALTER TABLE teams ADD COLUMN IF NOT EXISTS solved_bugs JSONB DEFAULT '[]'::jsonb;
-ALTER TABLE teams ADD COLUMN IF NOT EXISTS diagonals INTEGER DEFAULT 0;
+    // 1. Ensure base table exists (new installs)
+    await pool.query(`
+      CREATE TABLE IF NOT EXISTS teams (
+          id SERIAL PRIMARY KEY,
+          team_id UUID UNIQUE NOT NULL,
+          team_name VARCHAR(100) NOT NULL,
+          language VARCHAR(20) NOT NULL,
+          score INTEGER DEFAULT 0,
+          solved INTEGER DEFAULT 0,
+          solved_ids TEXT DEFAULT '',
+          last_submission TIMESTAMP,
+          created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+      );
+    `);
 
-CREATE TABLE IF NOT EXISTS team_solved_problems (
-    id SERIAL PRIMARY KEY,
-    team_id UUID NOT NULL REFERENCES teams(team_id) ON DELETE CASCADE,
-    problem_id INTEGER NOT NULL,
-    solved_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE(team_id, problem_id)
-);
+    // 2. Migrate existing installs: add solved_ids if missing
+    await pool.query(`
+      ALTER TABLE teams ADD COLUMN IF NOT EXISTS solved_ids TEXT DEFAULT '';
+    `);
 
-CREATE TABLE IF NOT EXISTS submission_queue (
-    id SERIAL PRIMARY KEY,
-    team_id UUID NOT NULL REFERENCES teams(team_id) ON DELETE CASCADE,
-    problem_id INTEGER NOT NULL,
-    language_id INTEGER NOT NULL,
-    source_code TEXT NOT NULL,
-    status VARCHAR(20) DEFAULT 'queued',
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-);
+    // 3. Drop old heavy columns if they still exist (safe no-op if already gone)
+    await pool.query(`
+      ALTER TABLE teams DROP COLUMN IF EXISTS bingo_lines;
+      ALTER TABLE teams DROP COLUMN IF EXISTS diagonals;
+      ALTER TABLE teams DROP COLUMN IF EXISTS solved_bugs;
+    `);
 
--- Enforce case-insensitive uniqueness on team names at the DB level.
--- This prevents race conditions where two concurrent registrations with the
--- same name both pass the application-level SELECT check before INSERT.
-CREATE UNIQUE INDEX IF NOT EXISTS teams_lower_name_unique_idx
-    ON teams (LOWER(team_name));
+    // 4. Drop unused tables
+    await pool.query(`
+      DROP TABLE IF EXISTS team_solved_problems;
+      DROP TABLE IF EXISTS submission_queue;
+    `);
 
--- Index on FK column for efficient lookups in team_solved_problems
-CREATE INDEX IF NOT EXISTS team_solved_problems_team_id_idx
-    ON team_solved_problems (team_id);
+    // 5. Indexes
+    await pool.query(`
+      CREATE UNIQUE INDEX IF NOT EXISTS teams_lower_name_unique_idx
+          ON teams (LOWER(team_name));
 
--- Index for efficient leaderboard queries
-CREATE INDEX IF NOT EXISTS teams_leaderboard_idx 
-    ON teams (score DESC, solved DESC, last_submission ASC);
-`
-    );
+      CREATE INDEX IF NOT EXISTS teams_leaderboard_idx
+          ON teams (score DESC, solved DESC, last_submission ASC);
+    `);
+
+    console.log("[DB] Schema ready.");
   } catch (err) {
     console.error("Database initialization error:", err);
   }

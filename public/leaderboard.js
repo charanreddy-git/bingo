@@ -116,7 +116,7 @@ document.addEventListener("DOMContentLoaded", () => {
             clone.querySelector('.team-language').textContent = team.language;
             clone.querySelector('.score').textContent = team.score;
             clone.querySelector('.solved').textContent = team.solved || 0;
-            clone.querySelector('.bingos').textContent = team.bingo_lines || team.bingos || 0;
+            clone.querySelector('.bingos').textContent = team.bingos || 0;
             
             // Add slight animation delay based on rank
             rowDiv.style.animationDelay = `${index * 0.05}s`;

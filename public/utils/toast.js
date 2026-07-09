@@ -38,8 +38,8 @@ const Toast = {
     }, duration);
   },
 
-  success(msg, ms) { this.show(msg, 'success', ms); },
-  error(msg, ms)   { this.show(msg, 'error', ms); },
-  warning(msg, ms) { this.show(msg, 'warning', ms); },
-  info(msg, ms)    { this.show(msg, 'info', ms); }
+  success(msg, ms) { this.show(msg, 'success', ms || 3000); },
+  error(msg, ms)   { this.show(msg, 'error',   ms || 4000); },
+  warning(msg, ms) { this.show(msg, 'warning', ms || 3000); },
+  info(msg, ms)    { this.show(msg, 'info',    ms || 3000); }
 };
