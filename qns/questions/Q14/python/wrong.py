@@ -25,7 +25,7 @@ def countPrimes(n):
 
 
 def solve():
-    n = 0
+    n = int(input())
 
     print(countPrimes(n))
 

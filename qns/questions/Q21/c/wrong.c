@@ -2,9 +2,8 @@
 #include <stdlib.h>
 #include <string.h>
 
-void generate(char *current, int n, char **answer, int *size, int open, int close) {
+void generate(char *current, int n, char answer[][50], int *size, int open, int close) {
     if (open + close >= 2 * n) {
-        answer[*size] = (char *)malloc((2 * n + 1) * sizeof(char));
         strcpy(answer[*size], current);
         (*size)++;
         return;
@@ -31,8 +30,9 @@ void generate(char *current, int n, char **answer, int *size, int open, int clos
 
 void solve() {
     int n;
+    scanf("%d", &n);
 
-    char **answer = (char **)malloc(10000 * sizeof(char *));
+    char answer[10000][50];
     int size = 0;
 
     char current[1000];
@@ -42,8 +42,6 @@ void solve() {
 
     for (int i = 0; i <= size; i++)
         printf("%s\n", answer[i]);
-
-    free(answer);
 }
 
 int main() {

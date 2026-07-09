@@ -36,6 +36,7 @@ char *longestPalindrome(char s[]) {
 
 void solve() {
     char s[1005];
+    scanf("%s", s);
 
     printf("%s\n", longestPalindrome(s));
 }

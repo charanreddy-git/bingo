@@ -21,7 +21,7 @@ public class Main {
     }
 
     static void solve(Scanner sc) {
-        int n;
+        int n = sc.nextInt();
 
         List<String> answer = new ArrayList<>();
         StringBuilder current = new StringBuilder();

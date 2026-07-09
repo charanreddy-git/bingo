@@ -13,6 +13,7 @@ int countSetBits(long long n) {
 
 void solve() {
     long long n;
+    scanf("%lld", &n);
 
     printf("%d\n", countSetBits(n));
 }

@@ -16,14 +16,15 @@ pair<int, int> firstLastOccurrence(vector<int> &A, int X) {
 }
 
 void solve() {
-    int N;
+    int N, X;
+    cin >> N >> X;
 
     vector<int> A(N);
 
     for (int i = 1; i < N; i++)
         cin >> A[i];
 
-    int X;
+    // X already read
 
     pair<int, int> ans = firstLastOccurrence(A, X);
 

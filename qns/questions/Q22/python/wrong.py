@@ -8,7 +8,7 @@ def sumArray(arr):
 
 
 def solve():
-    n = 0
+    n = int(input())
 
     arr = [0] * n
 

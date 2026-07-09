@@ -19,6 +19,7 @@ int climbStairs(int n) {
 
 void solve() {
     int n;
+    cin >> n;
 
     cout << climbStairs(n) << '\n';
 }

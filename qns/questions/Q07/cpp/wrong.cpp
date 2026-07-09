@@ -21,6 +21,7 @@ char firstRepeatingCharacter(string str) {
 
 void solve() {
     string str;
+    cin >> str;
 
     cout << firstRepeatingCharacter(str) << '\n';
 }

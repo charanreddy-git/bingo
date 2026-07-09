@@ -323,7 +323,7 @@ const Game = {
     
     if (completedCount >= 5 && !this.contestFinished) {
       this._finishContest();
-      // Zoom into the grid and hide other panels
+      // Zoom into the grid and hide other panels — only once
       const gameScreen = document.getElementById('game-screen');
       if (gameScreen) {
         gameScreen.style.display = 'flex';
@@ -348,6 +348,7 @@ const Game = {
   },
 
   _finishContest() {
+    if (this.contestFinished) return; // guard — never run twice
     this.contestFinished = true;
     if (this.timerInterval) {
       clearInterval(this.timerInterval);
@@ -419,6 +420,8 @@ const Game = {
       const now = Date.now();
       const diff = endTime - now;
       if (diff <= 0) {
+        clearInterval(this.timerInterval); // stop the interval immediately
+        this.timerInterval = null;
         this._finishContest();
         return;
       }

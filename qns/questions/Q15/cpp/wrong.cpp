@@ -34,7 +34,7 @@ void solve() {
     string num;
     int k;
 
-    cin >> num;
+    cin >> num >> k;
 
     cout << removeKDigits(num, k) << '\n';
 }

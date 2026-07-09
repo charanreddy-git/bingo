@@ -15,8 +15,7 @@ def func(a, ans, v, tar, idx, k):
 
 
 def solve():
-    k = 0
-    n = 0
+    k, n = map(int, input().split())
 
     a = [0] * 9
 

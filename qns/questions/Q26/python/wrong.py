@@ -14,6 +14,7 @@ def climb_stairs(n):
 
 
 def solve():
+    n = int(input())
     print(climb_stairs(n))
 
 

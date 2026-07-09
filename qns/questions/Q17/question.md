@@ -24,8 +24,6 @@ The solution set must not contain duplicate triplets.
 
 For each test case, print all unique triplets whose sum is `0`, one triplet per line, with the elements separated by spaces.
 
-If no such triplet exists, print `-1`.
-
 ---
 
 ## Constraints

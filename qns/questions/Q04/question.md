@@ -25,8 +25,8 @@ For each test case, print a single integer representing the minimum length of a 
 
 - `1 ≤ T ≤ 10`
 - `1 ≤ N ≤ 2 × 10^5`
-- `1 ≤ target ≤ 10^9`
-- `1 ≤ nums[i] ≤ 10^9`
+- `1 ≤ target ≤ 10^15`
+- `1 ≤ nums[i] ≤ 10^15`
 
 ---
 

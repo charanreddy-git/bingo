@@ -20,6 +20,7 @@ void func(vector<int> &a, vector<vector<int>> &ans, vector<int> &v, int tar, int
 
 void solve() {
     int k, n;
+    cin >> k >> n;
 
     vector<int> a(9);
     for (int i = 0; i <= 9; i++)

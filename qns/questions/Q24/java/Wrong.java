@@ -17,14 +17,14 @@ public class Main {
     }
 
     static void solve(Scanner sc) {
-        int N;
+        int N = sc.nextInt();
 
         int[] A = new int[N];
 
         for (int i = 1; i < N; i++)
             A[i] = sc.nextInt();
 
-        int X;
+        int X = sc.nextInt();
 
         int[] ans = firstLastOccurrence(A, X);
 

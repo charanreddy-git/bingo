@@ -18,6 +18,7 @@ int addDigits(int num) {
 
 void solve() {
     int num;
+    cin >> num;
 
     cout << addDigits(num) << '\n';
 }

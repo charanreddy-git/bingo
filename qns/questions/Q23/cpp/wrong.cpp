@@ -14,6 +14,7 @@ int countSetBits(long long n) {
 
 void solve() {
     long long n;
+    cin >> n;
 
     cout << countSetBits(n) << '\n';
 }

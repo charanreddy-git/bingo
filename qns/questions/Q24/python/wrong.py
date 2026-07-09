@@ -13,7 +13,7 @@ def firstLastOccurrence(A, X):
 
 
 def solve():
-    N = 0
+    N, X = map(int, input().split())
 
     A = [0] * N
 
@@ -21,7 +21,7 @@ def solve():
     for i in range(1, N):
         A[i] = values[i - 1]
 
-    X = 0
+    
 
     ans = firstLastOccurrence(A, X)
 

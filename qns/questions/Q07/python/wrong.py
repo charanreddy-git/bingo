@@ -15,6 +15,7 @@ def first_repeating_character(s):
 
 
 def solve():
+    s = input()
     print(first_repeating_character(s))
 
 

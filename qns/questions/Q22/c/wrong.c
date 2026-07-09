@@ -12,15 +12,14 @@ long long sumArray(long long *arr, int n) {
 
 void solve() {
     int n;
+    scanf("%d", &n);
 
-    long long *arr = (long long *)malloc(n * sizeof(long long));
+    long long arr[n + 5];
 
     for (int i = 1; i < n; i++)
         scanf("%lld", &arr[i]);
 
     printf("%lld\n", sumArray(arr, n));
-
-    free(arr);
 }
 
 int main() {

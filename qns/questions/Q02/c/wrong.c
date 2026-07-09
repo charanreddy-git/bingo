@@ -27,6 +27,7 @@ void func(int tar, int idx, int k) {
 
 void solve() {
     int k, n;
+    scanf("%d %d", &k, &n);
 
     int i;
 

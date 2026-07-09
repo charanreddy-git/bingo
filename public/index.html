@@ -4,29 +4,39 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Bug Bingo — Contest</title>
-  <meta name="description" content="Bug Bingo: A VS Code-style debugging contest game.">
+  <meta name="description" content="Bug Bingo: A debugging contest game. Identify bugs, fix them, and complete BINGO patterns.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=2">
-
+  <link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
-  
+
+  <!-- ===================== LANDING SCREEN ===================== -->
   <div id="landing-screen" class="landing-screen">
-    <div class="landing-content">
-      <div class="countdown-section">
+
+    <!-- STEP 1: Title + Countdown -->
+    <div class="landing-content" id="landing-step-1">
+      <h1 class="landing-title-main">Bug Bingo</h1>
+      <p class="landing-desc-main">Identify bugs, fix them, and complete BINGO patterns.</p>
+
+      <div class="countdown-section-main">
         <div id="countdown-label" class="countdown-label">Contest Begins In</div>
-        <div id="landing-countdown" class="countdown-timer">00:00:00</div>
+        <div id="landing-countdown" class="countdown-timer">--:--:--</div>
       </div>
-      
-      <h1 class="landing-title">Bug Bingo Contest</h1>
-      <p class="landing-desc">Identify bugs, fix them, and complete BINGO patterns.</p>
-      
+
+      <button id="next-step-btn" class="enter-btn">View Instructions &amp; Register</button>
+    </div>
+
+    <!-- STEP 2: Instructions -->
+    <div class="landing-content" id="landing-step-2" style="display:none;">
+      <button id="back-btn" class="back-btn">← Back</button>
+      <h2 class="step-heading">Contest Details</h2>
+
       <div class="contest-meta">
         <div class="meta-box">
           <span class="meta-label">Duration</span>
-          <span class="meta-value" id="duration-display">60 Minutes</span>
+          <span class="meta-value" id="duration-display">—</span>
         </div>
         <div class="meta-box">
           <span class="meta-label">Problems</span>
@@ -37,35 +47,41 @@
           <span class="meta-value">C, C++, Java, Python</span>
         </div>
       </div>
-      
-      <div id="instructions-box" class="instructions-box">
-        <strong class="instructions-title">Instructions</strong>
+
+      <div class="instructions-box">
+        <strong class="instructions-title">Rules &amp; Instructions</strong>
         <ol class="instructions-list">
           <li>Changing questions clears unsubmitted modifications.</li>
           <li>Java users: Do not modify the FastScanner class.</li>
           <li>Submissions are rate-limited to <span id="rate-limit-display">30</span> seconds.</li>
-          <li>Points breakdown: 
+          <li>Points breakdown:
             <ul>
-              <li>50 per solved bug</li>
-              <li>100 per completed row, column, or diagonal</li>
-              <li>1000 for a total blackout bingo</li>
+              <li><strong>+50</strong> per solved bug</li>
+              <li><strong>+100</strong> per completed row, column, or diagonal</li>
+              <li><strong>+1000</strong> for a total blackout bingo</li>
             </ul>
           </li>
           <li>Register using your exact team name.</li>
-          <li>The selected language cannot be changed later.</li>
-          <li><strong>Any form of misconduct/malpractices/AI assistance may result in immediate disqualification.</strong></li>
+          <li>The selected language <strong>cannot</strong> be changed after registration.</li>
+          <li class="rule-warning">Any misconduct, malpractice, or AI assistance may result in immediate disqualification.</li>
         </ol>
       </div>
 
-      <button id="show-register-btn" class="enter-btn">Proceed</button>
+      <button id="show-register-btn" class="enter-btn">Proceed to Registration</button>
+    </div>
 
-      <div id="registration-form" class="registration-form">
+    <!-- STEP 3: Registration form -->
+    <div class="landing-content" id="landing-step-3" style="display:none;">
+      <button id="back-btn-2" class="back-btn">← Back to Instructions</button>
+      <h2 class="step-heading">Register Your Team</h2>
+
+      <div class="registration-form">
         <div class="form-group">
           <label for="team-name">Team Name</label>
-          <input type="text" id="team-name" placeholder="Enter your team name" required>
+          <input type="text" id="team-name" placeholder="Enter your team name" autocomplete="off" required>
         </div>
         <div class="form-group">
-          <label for="team-language">Language</label>
+          <label for="team-language">Programming Language</label>
           <select id="team-language">
             <option value="python">Python</option>
             <option value="c">C</option>
@@ -73,9 +89,26 @@
             <option value="java">Java</option>
           </select>
         </div>
-        <button id="register-btn" class="enter-btn primary-btn">Register & Enter</button>
+        <p class="form-note">⚠ Your language choice is permanent. Choose carefully.</p>
+        <button id="register-btn" class="enter-btn primary-btn">Register &amp; Enter Contest</button>
       </div>
     </div>
+
+    <!-- STEP 4: Registered — waiting for contest -->
+    <div class="landing-content" id="landing-step-4" style="display:none;">
+      <div class="registered-badge">✓ Registered</div>
+      <h2 class="step-heading" style="margin-bottom: 8px;">You're all set!</h2>
+      <p class="landing-desc-main">The contest will begin automatically when the timer hits zero.</p>
+
+      <div class="countdown-section-main" style="margin-top: 1.5rem;">
+        <div id="countdown-label-2" class="countdown-label">Contest Begins In</div>
+        <div id="landing-countdown-2" class="countdown-timer">--:--:--</div>
+      </div>
+
+      <button id="enter-now-btn" class="enter-btn primary-btn" style="display:none; margin-top: 1.5rem;">Enter Contest Now</button>
+      <button id="clear-registration-btn" class="back-btn" style="margin-top: 1rem;">✕ Clear Registration</button>
+    </div>
+
   </div>
 
   <!-- ===================== GAME SCREEN ===================== -->
@@ -85,7 +118,7 @@
         <span class="top-title">Bug Bingo</span>
       </div>
       <div class="top-bar-center">
-        <div class="stat timer-stat" style="font-size: 1.25rem;"><span class="timer-label">⏳ Time</span><span id="timer-value" class="stat-val">60:00</span></div>
+        <div class="stat timer-stat"><span class="timer-label">⏳ Time Left</span><span id="timer-value" class="stat-val">--:--</span></div>
       </div>
       <div class="top-bar-right">
         <div class="stat"><span class="stat-label">Team</span><span id="team-name-display" class="stat-val">—</span></div>
@@ -117,27 +150,24 @@
 
     <div id="workspace-empty-state" class="workspace-empty-state">
       <div class="empty-state-content">
-        <div class="empty-icon-wrapper">
-          <span class="empty-icon"></span>
-        </div>
         <h2>Pick a Bug to Start</h2>
-        <p>Select any cell on the BINGO board to load the buggy code snippet. Fix it in the Monaco editor and pass all tests to claim the cell and work toward completing BINGO patterns!</p>
+        <p>Select any cell on the BINGO board to load the buggy code snippet. Fix it and submit to claim the cell!</p>
         <div class="shortcut-list">
           <div class="shortcut-item">
             <kbd>Ctrl/Cmd</kbd> + <kbd>Enter</kbd>
-            <span>Run tests instantly</span>
+            <span>Submit instantly</span>
           </div>
           <div class="shortcut-item">
             <span class="points-badge">+50 pts</span>
-            <span>Per solved bug snippet</span>
+            <span>Per solved bug</span>
           </div>
           <div class="shortcut-item">
             <span class="points-badge">+100 pts</span>
-            <span>Per completed BINGO pattern</span>
+            <span>Per BINGO pattern</span>
           </div>
           <div class="shortcut-item">
             <span class="points-badge">+1000 pts</span>
-            <span>Per total bingo</span>
+            <span>Full blackout bonus</span>
           </div>
         </div>
       </div>
@@ -156,8 +186,6 @@
           <span>Language: —</span>
           <span>Bug: —</span>
         </div>
-
-
       </div>
     </section>
 
@@ -182,12 +210,13 @@
 
   </div>
 
+  <!-- ===================== WIN / FINISH OVERLAY ===================== -->
   <div id="win-celebration" class="win-overlay">
     <div class="win-card">
       <div class="trophy">🏁</div>
       <h2 class="win-heading">Contest Finished</h2>
-      <p class="win-sub">The contest has ended. Thank you for participating.</p>
-      <div class="win-stats" style="display: flex; gap: 1.5rem; flex-wrap: wrap; justify-content: center; margin-top: 1rem;">
+      <p class="win-sub">The contest has ended. Thank you for participating!</p>
+      <div class="win-stats">
         <div class="win-stat"><span class="ws-label">Team</span><div><span id="final-team" class="ws-val">—</span></div></div>
         <div class="win-stat"><span class="ws-label">Score</span><div><span id="final-score" class="ws-val">0</span></div></div>
         <div class="win-stat"><span class="ws-label">Lines</span><div><span id="final-lines" class="ws-val">0</span></div></div>
@@ -198,15 +227,13 @@
 
   <!-- Scripts -->
   <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <!-- marked is needed to render the markdown description of bugs -->
   <script src="https://cdn.jsdelivr.net/npm/marked@14.0.0/lib/marked.umd.js"></script>
-  <!-- Monaco loader must come before editor.js so the AMD require() is defined -->
   <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
   <script src="data/languages.js"></script>
   <script src="utils/toast.js"></script>
-  <script src="components/editor.js?v=2"></script>
-  <script src="components/game.js?v=2"></script>
-  <script src="components/resizer.js?v=2"></script>
-  <script src="app.js?v=2"></script>
+  <script src="components/editor.js?v=4"></script>
+  <script src="components/game.js?v=4"></script>
+  <script src="components/resizer.js?v=4"></script>
+  <script src="app.js?v=4"></script>
 </body>
 </html>

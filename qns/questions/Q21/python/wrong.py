@@ -14,7 +14,7 @@ def generate(current, n, answer, open, close):
 
 
 def solve():
-    n = 0
+    n = int(input())
 
     answer = []
     current = ""

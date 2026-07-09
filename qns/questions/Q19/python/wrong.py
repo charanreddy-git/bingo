@@ -26,7 +26,7 @@ def longestPalindrome(s):
 
 
 def solve():
-    s = ""
+    s = input()
 
     print(longestPalindrome(s))
 

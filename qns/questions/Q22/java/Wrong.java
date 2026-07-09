@@ -12,7 +12,7 @@ public class Main {
     }
 
     static void solve(Scanner sc) {
-        int n;
+        int n = sc.nextInt();
 
         long[] arr = new long[n];
 

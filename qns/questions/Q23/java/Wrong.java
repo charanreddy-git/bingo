@@ -14,7 +14,7 @@ public class Main {
     }
 
     static void solve(Scanner sc) {
-        long n;
+        long n = sc.nextLong();
 
         System.out.println(countSetBits(n));
     }

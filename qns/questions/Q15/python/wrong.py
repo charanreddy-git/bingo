@@ -26,7 +26,7 @@ def removeKDigits(num, k):
 
 def solve():
     num = input()
-    k = 0
+    k = int(input().strip())
 
     print(removeKDigits(num, k))
 

@@ -11,6 +11,7 @@ def has_exactly_one_adjacent_set_bit(n):
 
 
 def solve():
+    n = int(input())
     print("true" if has_exactly_one_adjacent_set_bit(n) else "false")
 
 

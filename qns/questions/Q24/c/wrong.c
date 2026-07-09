@@ -25,20 +25,19 @@ Pair firstLastOccurrence(int *A, int N, int X) {
 }
 
 void solve() {
-    int N;
+    int N, X;
+    scanf("%d %d", &N, &X);
 
-    int *A = (int *)malloc(N * sizeof(int));
+    int A[N + 5];
 
     for (int i = 1; i < N; i++)
         scanf("%d", &A[i]);
 
-    int X;
+    // X already read
 
     Pair ans = firstLastOccurrence(A, N, X);
 
     printf("%d %d\n", ans.first, ans.last);
-
-    free(A);
 }
 
 int main() {

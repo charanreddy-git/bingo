@@ -12,7 +12,7 @@ def addDigits(num):
 
 
 def solve():
-    num = 0
+    num = int(input())
 
     print(addDigits(num))
 

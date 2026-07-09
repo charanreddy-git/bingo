@@ -32,7 +32,7 @@ public class Main {
     }
 
     static void solve(Scanner sc) {
-        String s;
+        String s = sc.next();
 
         System.out.println(longestPalindrome(s));
     }

@@ -21,6 +21,7 @@ void generate(string &current, int n, vector<string> &answer, int open, int clos
 
 void solve() {
     int n;
+    cin >> n;
 
     vector<string> answer;
     string current;

@@ -36,6 +36,7 @@ public class Main {
         int k;
 
         num = sc.next();
+        k = sc.nextInt();
 
         System.out.println(removeKDigits(num, k));
     }

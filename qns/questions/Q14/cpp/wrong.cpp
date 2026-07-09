@@ -27,6 +27,7 @@ int countPrimes(int n) {
 
 void solve() {
     int n;
+    cin >> n;
 
     cout << countPrimes(n) << '\n';
 }

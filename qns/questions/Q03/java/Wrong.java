@@ -16,7 +16,7 @@ public class Main {
     }
 
     static void solve(Scanner sc) {
-        int n;
+        int n = sc.nextInt();
 
         System.out.println(hasExactlyOneAdjacentSetBit(n) ? "true" : "false");
     }

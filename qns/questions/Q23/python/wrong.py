@@ -9,7 +9,7 @@ def countSetBits(n):
 
 
 def solve():
-    n = 0
+    n = int(input())
 
     print(countSetBits(n))
 

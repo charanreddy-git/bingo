@@ -18,6 +18,7 @@ int climbStairs(int n) {
 
 void solve() {
     int n;
+    scanf("%d", &n);
 
     printf("%d\n", climbStairs(n));
 }

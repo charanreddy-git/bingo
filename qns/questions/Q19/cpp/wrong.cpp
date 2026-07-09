@@ -31,6 +31,7 @@ string longestPalindrome(string s) {
 
 void solve() {
     string s;
+    cin >> s;
 
     cout << longestPalindrome(s) << '\n';
 }

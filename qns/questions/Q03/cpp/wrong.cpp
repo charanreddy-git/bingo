@@ -16,6 +16,7 @@ bool hasExactlyOneAdjacentSetBit(int n) {
 
 void solve() {
     int n;
+    cin >> n;
 
     cout << (hasExactlyOneAdjacentSetBit(n) ? "true" : "false") << '\n';
 }

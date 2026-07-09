@@ -18,7 +18,7 @@ public class Main {
     }
 
     static void solve(Scanner sc) {
-        int num;
+        int num = sc.nextInt();
 
         System.out.println(addDigits(num));
     }

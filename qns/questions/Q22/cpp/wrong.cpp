@@ -12,6 +12,7 @@ long long sumArray(const vector<long long> &arr) {
 
 void solve() {
     int n;
+    cin >> n;
 		
     vector<long long> arr(n);
 

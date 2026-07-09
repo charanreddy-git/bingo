@@ -16,6 +16,7 @@ bool hasExactlyOneAdjacentSetBit(int n) {
 
 void solve() {
     int n;
+    scanf("%d", &n);
 
     printf("%s\n", hasExactlyOneAdjacentSetBit(n) ? "true" : "false");
 }

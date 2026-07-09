@@ -32,6 +32,7 @@ int countPrimes(int n) {
 
 void solve() {
     int n;
+    scanf("%d", &n);
 
     printf("%d\n", countPrimes(n));
 }

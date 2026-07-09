@@ -23,6 +23,7 @@ char firstRepeatingCharacter(char str[]) {
 
 void solve() {
     char str[1005];
+    scanf("%s", str);
 
     printf("%c\n", firstRepeatingCharacter(str));
 }

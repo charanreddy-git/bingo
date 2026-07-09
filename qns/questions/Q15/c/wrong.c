@@ -39,7 +39,7 @@ void solve() {
     char num[100005];
     int k;
 
-    scanf("%s", num);
+    scanf("%s %d", num, &k);
 
     printf("%s\n", removeKDigits(num, k));
 }

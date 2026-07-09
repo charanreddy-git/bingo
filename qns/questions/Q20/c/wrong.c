@@ -19,6 +19,7 @@ int addDigits(int num) {
 
 void solve() {
     int num;
+    scanf("%d", &num);
 
     printf("%d\n", addDigits(num));
 }
