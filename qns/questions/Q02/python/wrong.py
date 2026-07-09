@@ -1,5 +1,4 @@
 def func(a, ans, v, tar, idx, k):
-    # Same bug
     if tar <= 0 or len(v) >= k:
         return
 

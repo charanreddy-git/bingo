@@ -34,6 +34,7 @@ const SUBMISSION_RATE_LIMIT = process.env.SUBMISSION_RATE_LIMIT
 const teamRateLimits = new Map();
 const activeSubmissions = new Set();
 let leaderboardCache = null;
+let leaderboardCacheTime = 0;
 
 async function handleApiRequest(req, server) {
   const url = new URL(req.url);
@@ -117,7 +118,7 @@ async function handleApiRequest(req, server) {
 
   if (url.pathname === "/api/leaderboard" && req.method === "GET") {
     try {
-      if (leaderboardCache) return Response.json(leaderboardCache);
+      if (leaderboardCache && (Date.now() - leaderboardCacheTime < 5000)) return Response.json(leaderboardCache);
       const result = await pool.query(`
         SELECT team_name, language, score, solved, bingo_lines, diagonals
         FROM teams
@@ -127,6 +128,7 @@ async function handleApiRequest(req, server) {
         rank: idx + 1,
         ...row,
       }));
+      leaderboardCacheTime = Date.now();
       leaderboardCache = formatted;
       return Response.json(formatted);
     } catch (err) {
@@ -270,7 +272,8 @@ async function handleApiRequest(req, server) {
         );
         await dbClient.query('COMMIT');
         
-        leaderboardCache = null; // Clear cache on score change
+        // Cache is updated naturally every 5 seconds now, no need to force clear
+        // leaderboardCache = null; 
         
       } catch (txnErr) {
         await dbClient.query('ROLLBACK');

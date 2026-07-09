@@ -34,6 +34,7 @@ const fs = require("fs");
 const { initDB } = require("./src/db");
 const { handleApiRequest, CONTEST_START_TIME } = require("./src/api");
 const { loadTestCases } = require("./src/testCache");
+const { startWorker } = require("./src/worker");
 
 // Cache the public directory path — avoids repeated process.cwd() calls per request
 const PUBLIC_DIR = path.join(process.cwd(), "public");
@@ -41,6 +42,7 @@ const PUBLIC_DIR = path.join(process.cwd(), "public");
 // Initialize database and load test cache
 initDB();
 loadTestCases();
+startWorker();
 
 // Cache-Control values
 // - HTML: no-cache so browsers always revalidate (gets fresh HTML on deploy)
