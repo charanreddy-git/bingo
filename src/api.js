@@ -135,7 +135,7 @@ async function handleApiRequest(req, server) {
   // ── Leaderboard ───────────────────────────────────────────────────────────
   if (url.pathname === "/api/leaderboard" && req.method === "GET") {
     try {
-      if (leaderboardCache && Date.now() - leaderboardCacheTime < 5000)
+      if (leaderboardCache && Date.now() - leaderboardCacheTime < 300000)
         return Response.json(leaderboardCache);
 
       const result = await pool.query(`
