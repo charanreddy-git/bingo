@@ -1,22 +1,6 @@
 // Bug Bingo — Contest Application Entry Point
 
-// ── Security guards ──────────────────────────────────────────────────────────
-document.addEventListener('contextmenu', e => e.preventDefault());
-document.addEventListener('keydown', e => {
-  if (e.key === 'F12' || e.keyCode === 123) e.preventDefault();
-  if ((e.ctrlKey || e.metaKey) && e.shiftKey && ['I','i','C','c','J','j'].includes(e.key)) e.preventDefault();
-  if (e.metaKey && e.altKey && ['I','i','C','c','J','j'].includes(e.key)) e.preventDefault();
-  if ((e.ctrlKey || e.metaKey) && ['U','u'].includes(e.key)) e.preventDefault();
-});
-
-// Restrict pasting inside the contest workspace
-document.addEventListener('paste', e => {
-  const gameScreen = document.getElementById('game-screen');
-  if (gameScreen && gameScreen.style.display === 'grid') {
-    e.preventDefault();
-    Toast.warning('Pasting code is not allowed during the contest!');
-  }
-});
+// ── Security guards removed to improve user and developer flow ───────────────
 
 // ── Main App ─────────────────────────────────────────────────────────────────
 document.addEventListener('DOMContentLoaded', async () => {
@@ -48,29 +32,34 @@ document.addEventListener('DOMContentLoaded', async () => {
   }
 
   // ── Fetch contest config ─────────────────────────────────────────────────
-  try {
-    const res  = await fetch('/api/contest_status');
-    const data = await res.json();
-    contestStartTime = data.startTime;
-    contestDuration  = data.duration;
-    window.CONTEST_RATE_LIMIT = data.rateLimit || 30000;
+  async function fetchContestConfig() {
+    try {
+      const res  = await fetch('/api/contest_status');
+      const data = await res.json();
+      contestStartTime = data.startTime;
+      contestDuration  = data.duration;
+      window.CONTEST_RATE_LIMIT = data.rateLimit || 30000;
 
-    const rateLimitEl = document.getElementById('rate-limit-display');
-    if (rateLimitEl) rateLimitEl.textContent = Math.round(window.CONTEST_RATE_LIMIT / 1000);
+      const rateLimitEl = document.getElementById('rate-limit-display');
+      if (rateLimitEl) rateLimitEl.textContent = Math.round(window.CONTEST_RATE_LIMIT / 1000);
 
-    const durationEl = document.getElementById('duration-display');
-    if (durationEl) {
-      const totalMins = Math.floor(contestDuration / 60000);
-      const h = Math.floor(totalMins / 60);
-      const m = totalMins % 60;
-      durationEl.textContent = h > 0
-        ? `${h}h ${m > 0 ? m + 'm' : ''}`.trim()
-        : `${m} Minutes`;
+      const durationEl = document.getElementById('duration-display');
+      if (durationEl) {
+        const totalMins = Math.floor(contestDuration / 60000);
+        const h = Math.floor(totalMins / 60);
+        const m = totalMins % 60;
+        durationEl.textContent = h > 0
+          ? `${h}h ${m > 0 ? m + 'm' : ''}`.trim()
+          : `${m} Minutes`;
+      }
+    } catch (e) {
+      console.error('Failed to fetch contest status:', e);
     }
-  } catch (e) {
-    console.error('Failed to fetch contest status:', e);
-    Toast.error('Could not connect to server. Please refresh.');
   }
+
+  await fetchContestConfig();
+  // Poll every 15s while waiting for contest to start
+  setInterval(fetchContestConfig, 15000);
 
   // ── Countdown ticker ─────────────────────────────────────────────────────
   function formatTime(diff) {

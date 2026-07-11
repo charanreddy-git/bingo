@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Bug Bingo — Admin Control Center</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="styles.css?v=5" />
+  <style>
+    /* Admin specific layout matching IDE neutral dark theme */
+    body {
+      background: var(--bg-primary);
+      color: var(--text-primary);
+      overflow-y: auto;
+      font-family: var(--font-sans);
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* ── Login Screen ── */
+    #login-screen {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      background: radial-gradient(circle at 50% 20%, rgba(0, 122, 204, 0.1) 0%, transparent 60%);
+    }
+    .admin-login-box {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-card);
+      padding: 40px;
+      width: 100%;
+      max-width: 420px;
+      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
+    }
+    .admin-login-box h1 {
+      font-family: var(--font-display);
+      font-size: 1.5rem;
+      color: var(--text-bright);
+      margin-bottom: 6px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .admin-login-box p {
+      color: var(--text-secondary);
+      font-size: 0.88rem;
+      margin-bottom: 28px;
+    }
+    .field-label {
+      display: block;
+      font-size: 0.75rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 8px;
+    }
+    .admin-input {
+      width: 100%;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-input);
+      padding: 10px 14px;
+      color: var(--text-bright);
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      outline: none;
+      transition: border-color var(--transition-hover);
+    }
+    .admin-input:focus {
+      border-color: var(--border-focus);
+    }
+
+    /* ── Dashboard Layout ── */
+    #dashboard {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+    }
+
+    /* Top Bar matches game screen exactly */
+    .top-bar {
+      height: 48px;
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      position: sticky;
+      top: 0;
+      z-index: 100;
+    }
+    .top-title {
+      font-family: var(--font-display);
+      font-weight: 600;
+      font-size: 1.05rem;
+      color: var(--text-bright);
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+    .live-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--accent);
+      box-shadow: 0 0 8px var(--accent);
+    }
+    .live-dot.active {
+      background: var(--success);
+      box-shadow: 0 0 8px var(--success);
+    }
+
+    /* Tabs Bar */
+    .admin-nav {
+      background: var(--bg-secondary);
+      border-bottom: 1px solid var(--border);
+      padding: 0 24px;
+      display: flex;
+      gap: 4px;
+    }
+    .admin-tab {
+      padding: 12px 18px;
+      font-size: 0.85rem;
+      font-weight: 500;
+      color: var(--text-secondary);
+      cursor: pointer;
+      border-bottom: 2px solid transparent;
+      transition: all var(--transition-hover);
+    }
+    .admin-tab:hover {
+      color: var(--text-bright);
+    }
+    .admin-tab.active {
+      color: var(--accent);
+      border-bottom-color: var(--accent);
+    }
+
+    /* Main Container */
+    .admin-content {
+      padding: 28px 24px;
+      max-width: 1150px;
+      width: 100%;
+      margin: 0 auto;
+      flex: 1;
+    }
+    .admin-panel {
+      display: none;
+    }
+    .admin-panel.active {
+      display: block;
+    }
+
+    /* Cards matching IDE panel style */
+    .ide-card {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 24px;
+      margin-bottom: 20px;
+    }
+    .ide-card-header {
+      font-family: var(--font-display);
+      font-size: 0.82rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--text-secondary);
+      margin-bottom: 18px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Stats Grid */
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+      gap: 14px;
+      margin-bottom: 24px;
+    }
+    .stat-box {
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-card);
+      padding: 16px;
+    }
+    .stat-box .label {
+      font-size: 0.73rem;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 6px;
+    }
+    .stat-box .val {
+      font-family: var(--font-mono);
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: var(--text-bright);
+    }
+
+    /* Settings Form */
+    .settings-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 18px;
+    }
+    @media (max-width: 680px) {
+      .settings-grid { grid-template-columns: 1fr; }
+    }
+    .field-group {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .field-hint {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* Tables */
+    .ide-table-wrapper {
+      overflow-x: auto;
+    }
+    .ide-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.86rem;
+    }
+    .ide-table th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 0.72rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      border-bottom: 1px solid var(--border-strong);
+      background: var(--bg-tertiary);
+    }
+    .ide-table td {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border);
+      color: var(--text-primary);
+      vertical-align: middle;
+    }
+    .ide-table tr:hover td {
+      background: rgba(255, 255, 255, 0.03);
+    }
+
+    /* Badges & Buttons */
+    .btn-ide-primary {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: var(--radius-btn);
+      padding: 9px 18px;
+      font-family: var(--font-sans);
+      font-size: 0.86rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background var(--transition-hover);
+    }
+    .btn-ide-primary:hover {
+      background: var(--accent-hover);
+    }
+    .btn-ide-danger {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: var(--radius-btn);
+      padding: 5px 12px;
+      color: var(--text-secondary);
+      font-size: 0.78rem;
+      cursor: pointer;
+      transition: all var(--transition-hover);
+    }
+    .btn-ide-danger:hover {
+      border-color: var(--danger);
+      color: var(--danger);
+    }
+
+    .badge-diff {
+      font-size: 0.73rem;
+      font-weight: 600;
+      padding: 2px 8px;
+      border-radius: 2px;
+      font-family: var(--font-mono);
+    }
+    .badge-Easy { background: var(--success-soft); color: var(--success); }
+    .badge-Medium { background: rgba(204, 167, 0, 0.15); color: var(--warning); }
+    .badge-Hard { background: rgba(241, 76, 76, 0.15); color: var(--danger); }
+
+    /* Toast */
+    #admin-toast {
+      position: fixed;
+      bottom: 24px;
+      right: 24px;
+      z-index: 1000;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast-msg {
+      background: var(--bg-elevated);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-toast);
+      padding: 12px 18px;
+      font-size: 0.86rem;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
+    }
+    .toast-ok { border-left: 3px solid var(--success); color: var(--success); }
+    .toast-err { border-left: 3px solid var(--danger); color: var(--danger); }
+  </style>
+</head>
+<body>
+
+  <!-- ── Login Screen ── -->
+  <div id="login-screen">
+    <div class="admin-login-box">
+      <h1>⚙️ Admin Control Center</h1>
+      <p>Bug Bingo Contest Management Environment</p>
+      
+      <label class="field-label" for="admin-key-input">Admin Secret Key</label>
+      <input id="admin-key-input" class="admin-input" type="password" placeholder="Enter ADMIN_SECRET_KEY…" autocomplete="off" />
+      <div id="login-error" style="color:var(--danger);font-size:0.82rem;margin-top:8px;min-height:18px;"></div>
+      
+      <button id="login-btn" class="btn-ide-primary" style="width:100%;margin-top:16px;padding:12px;">Access Dashboard</button>
+    </div>
+  </div>
+
+  <!-- ── Dashboard Screen ── -->
+  <div id="dashboard">
+    <!-- Top Bar matching Contest IDE top-bar -->
+    <header class="top-bar">
+      <div class="top-title">
+        <span id="status-indicator-dot" class="live-dot"></span>
+        Bug Bingo Admin Studio
+      </div>
+      <div style="display:flex;align-items:center;gap:18px;">
+        <span id="topbar-contest-status" style="font-size:0.83rem;font-family:var(--font-mono);color:var(--text-secondary)">—</span>
+        <button id="logout-btn" class="btn-ide-danger">Sign Out</button>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="admin-nav">
+      <div class="admin-tab active" data-panel="overview">Overview</div>
+      <div class="admin-tab" data-panel="settings">Contest Settings</div>
+      <div class="admin-tab" data-panel="questions">Question Bank</div>
+      <div class="admin-tab" data-panel="teams">Registered Teams</div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="admin-content">
+
+      <!-- ── Panel 1: Overview ── -->
+      <section id="panel-overview" class="admin-panel active">
+        <div class="stats-grid">
+          <div class="stat-box">
+            <div class="label">Contest Status</div>
+            <div class="val" id="stat-status">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Start Time</div>
+            <div class="val" style="font-size:1.05rem;" id="stat-start">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Duration</div>
+            <div class="val" id="stat-duration">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Rate Limit</div>
+            <div class="val" id="stat-rate">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Registered Teams</div>
+            <div class="val" id="stat-teams">—</div>
+          </div>
+          <div class="stat-box">
+            <div class="label">Active Problems</div>
+            <div class="val" id="stat-questions">—</div>
+          </div>
+        </div>
+
+        <div class="ide-card">
+          <div class="ide-card-header">System Health &amp; Environment</div>
+          <p style="color:var(--text-secondary);font-size:0.86rem;">
+            Admin API is connected. Changes made in the Contest Settings tab or Question Bank tab are applied to the live PostgreSQL instance and take effect immediately across all active contestant clients.
+          </p>
+        </div>
+      </section>
+
+      <!-- ── Panel 2: Contest Settings ── -->
+      <section id="panel-settings" class="admin-panel">
+        <div class="ide-card">
+          <div class="ide-card-header">Live Contest Parameters</div>
+          <div class="settings-grid">
+            <div class="field-group">
+              <label class="field-label">Contest Start Time</label>
+              <input id="f-start-time" class="admin-input" placeholder="DD-MM-YYYYTHH:MM:SS" />
+              <span class="field-hint">Format: 11-07-2026T14:52:00</span>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Timezone Offset</label>
+              <input id="f-timezone" class="admin-input" placeholder="+05:30" />
+              <span class="field-hint">UTC offset (e.g. +05:30 for IST, +00:00 for UTC)</span>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Duration (minutes)</label>
+              <input id="f-duration" class="admin-input" type="number" placeholder="90" />
+              <span class="field-hint">Contest length in minutes</span>
+            </div>
+            <div class="field-group">
+              <label class="field-label">Rate Limit (seconds)</label>
+              <input id="f-rate" class="admin-input" type="number" placeholder="30" />
+              <span class="field-hint">Cooldown interval between submissions per team</span>
+            </div>
+          </div>
+
+          <div style="margin-top:24px;display:flex;align-items:center;gap:14px;">
+            <button id="save-settings-btn" class="btn-ide-primary">Save &amp; Apply Instantly</button>
+            <span id="save-status-msg" style="font-size:0.84rem;"></span>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Panel 3: Questions ── -->
+      <section id="panel-questions" class="admin-panel">
+        <div class="ide-card">
+          <div class="ide-card-header">
+            <span>Problem Bank (25 Cells)</span>
+            <span style="font-weight:normal;text-transform:none;font-size:0.78rem;">Toggle cells to enable/disable</span>
+          </div>
+          <div id="questions-list" style="display:flex;flex-direction:column;gap:8px;">
+            <div style="color:var(--text-muted);padding:20px 0;">Loading problems…</div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Panel 4: Teams ── -->
+      <section id="panel-teams" class="admin-panel">
+        <div class="ide-card">
+          <div class="ide-card-header">Registered Contenders &amp; Leaderboard</div>
+          <div class="ide-table-wrapper">
+            <table class="ide-table">
+              <thead>
+                <tr>
+                  <th>Rank</th>
+                  <th>Team Name</th>
+                  <th>Language</th>
+                  <th>Score</th>
+                  <th>Solved</th>
+                  <th>Last Submit</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="teams-tbody">
+                <tr><td colspan="7" style="color:var(--text-muted);">Loading teams…</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <div id="admin-toast"></div>
+
+  <script>
+    let ADMIN_KEY = '';
+
+    function showToast(msg, type = 'toast-ok') {
+      const el = document.createElement('div');
+      el.className = `toast-msg ${type}`;
+      el.textContent = msg;
+      document.getElementById('admin-toast').appendChild(el);
+      setTimeout(() => el.remove(), 3500);
+    }
+
+    async function apiRequest(url, options = {}) {
+      const headers = { 'x-admin-key': ADMIN_KEY, ...options.headers };
+      const res = await fetch(url, { ...options, headers });
+      if (res.status === 401) throw new Error('Unauthorized');
+      return res;
+    }
+
+    // Login
+    document.getElementById('login-btn').addEventListener('click', async () => {
+      const key = document.getElementById('admin-key-input').value.trim();
+      if (!key) {
+        document.getElementById('login-error').textContent = 'Please enter an admin key.';
+        return;
+      }
+      document.getElementById('login-btn').textContent = 'Verifying…';
+      try {
+        const res = await fetch('/api/admin/settings', { headers: { 'x-admin-key': key } });
+        if (res.status === 401) throw new Error('Invalid ADMIN_SECRET_KEY');
+        ADMIN_KEY = key;
+        document.getElementById('login-screen').style.display = 'none';
+        document.getElementById('dashboard').style.display = 'flex';
+        await refreshDashboard();
+      } catch (err) {
+        document.getElementById('login-error').textContent = err.message;
+      } finally {
+        document.getElementById('login-btn').textContent = 'Access Dashboard';
+      }
+    });
+
+    document.getElementById('admin-key-input').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') document.getElementById('login-btn').click();
+    });
+
+    document.getElementById('logout-btn').addEventListener('click', () => {
+      ADMIN_KEY = '';
+      document.getElementById('dashboard').style.display = 'none';
+      document.getElementById('login-screen').style.display = 'flex';
+    });
+
+    // Tab Navigation
+    document.querySelectorAll('.admin-tab').forEach((tab) => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.admin-tab').forEach((t) => t.classList.remove('active'));
+        document.querySelectorAll('.admin-panel').forEach((p) => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(`panel-${tab.dataset.panel}`).classList.add('active');
+
+        if (tab.dataset.panel === 'questions') loadQuestions();
+        if (tab.dataset.panel === 'teams') loadTeams();
+        if (tab.dataset.panel === 'settings') loadSettingsForm();
+      });
+    });
+
+    // Refresh Overview Data
+    async function refreshDashboard() {
+      try {
+        const [statusRes, teamsRes, qRes] = await Promise.all([
+          fetch('/api/contest_status').then((r) => r.json()),
+          apiRequest('/api/admin/teams').then((r) => r.json()),
+          fetch('/api/questions/manifest').then((r) => r.json()),
+        ]);
+
+        const now = Date.now();
+        const start = statusRes.startTime;
+        const end = start + statusRes.duration;
+
+        let statusText = 'Waiting', isLive = false;
+        if (start === 0) statusText = 'Not Configured';
+        else if (now < start) statusText = 'Upcoming';
+        else if (now >= end) statusText = 'Ended';
+        else { statusText = 'LIVE NOW'; isLive = true; }
+
+        document.getElementById('stat-status').textContent = statusText;
+        document.getElementById('stat-status').style.color = isLive ? 'var(--success)' : 'var(--warning)';
+        document.getElementById('status-indicator-dot').classList.toggle('active', isLive);
+        document.getElementById('topbar-contest-status').textContent = statusText;
+
+        document.getElementById('stat-start').textContent = start ? new Date(start).toLocaleString() : 'Not Set';
+        document.getElementById('stat-duration').textContent = `${Math.round(statusRes.duration / 60000)} min`;
+        document.getElementById('stat-rate').textContent = `${statusRes.rateLimit / 1000}s`;
+        document.getElementById('stat-teams').textContent = teamsRes.total || 0;
+        document.getElementById('stat-questions').textContent = qRes.length || 0;
+      } catch (err) {
+        showToast('Error refreshing data: ' + err.message, 'toast-err');
+      }
+    }
+
+    // Load Settings Form
+    async function loadSettingsForm() {
+      try {
+        const res = await apiRequest('/api/admin/settings').then((r) => r.json());
+        const map = Object.fromEntries((res.settings || []).map((r) => [r.key, r.value]));
+        document.getElementById('f-start-time').value = map.contest_start_time || '';
+        document.getElementById('f-timezone').value = map.contest_timezone || '+05:30';
+        document.getElementById('f-duration').value = map.contest_duration || '90';
+        document.getElementById('f-rate').value = map.submission_rate_limit || '30';
+      } catch (err) {
+        showToast('Failed to load settings', 'toast-err');
+      }
+    }
+
+    document.getElementById('save-settings-btn').addEventListener('click', async () => {
+      const btn = document.getElementById('save-settings-btn');
+      const msg = document.getElementById('save-status-msg');
+      btn.disabled = true;
+      btn.textContent = 'Applying…';
+      try {
+        const payload = {
+          contest_start_time: document.getElementById('f-start-time').value.trim(),
+          contest_timezone: document.getElementById('f-timezone').value.trim(),
+          contest_duration: document.getElementById('f-duration').value.trim(),
+          submission_rate_limit: document.getElementById('f-rate').value.trim(),
+        };
+        const res = await apiRequest('/api/admin/settings', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        }).then((r) => r.json());
+
+        if (res.success) {
+          msg.textContent = '✓ Parameters applied immediately';
+          msg.style.color = 'var(--success)';
+          showToast('Contest settings updated live', 'toast-ok');
+          refreshDashboard();
+        } else {
+          throw new Error(res.error || 'Update failed');
+        }
+      } catch (err) {
+        msg.textContent = '✗ ' + err.message;
+        msg.style.color = 'var(--danger)';
+        showToast(err.message, 'toast-err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save & Apply Instantly';
+      }
+    });
+
+    // Load Question Bank
+    async function loadQuestions() {
+      const container = document.getElementById('questions-list');
+      container.innerHTML = '<div style="color:var(--text-muted)">Loading problems…</div>';
+      try {
+        const qList = await fetch('/api/questions/manifest').then((r) => r.json());
+        container.innerHTML = qList.map((q) => `
+          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-card);">
+            <div style="display:flex;align-items:center;gap:12px;">
+              <span style="font-family:var(--font-mono);color:var(--text-secondary);width:32px;">#${q.id}</span>
+              <strong style="color:var(--text-bright)">${q.title}</strong>
+              <span class="badge-diff badge-${q.difficulty}">${q.difficulty}</span>
+            </div>
+            <button class="btn-ide-danger" style="${q.is_active === false ? 'border-color:var(--danger);color:var(--danger)' : ''}"
+                    onclick="toggleQuestionStatus(${q.id}, ${q.is_active !== false}, this)">
+              ${q.is_active === false ? 'Disabled' : 'Active'}
+            </button>
+          </div>
+        `).join('');
+      } catch (err) {
+        container.innerHTML = `<div style="color:var(--danger)">Failed to load problems: ${err.message}</div>`;
+      }
+    }
+
+    async function toggleQuestionStatus(id, currentlyActive, btn) {
+      try {
+        await apiRequest(`/api/admin/questions/${id}`, {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ is_active: !currentlyActive }),
+        });
+        showToast(`Problem #${id} ${!currentlyActive ? 'activated' : 'disabled'}`, 'toast-ok');
+        loadQuestions();
+      } catch (err) {
+        showToast('Update failed: ' + err.message, 'toast-err');
+      }
+    }
+
+    // Load Teams
+    async function loadTeams() {
+      const tbody = document.getElementById('teams-tbody');
+      tbody.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted)">Loading teams…</td></tr>';
+      try {
+        const data = await apiRequest('/api/admin/teams').then((r) => r.json());
+        if (!data.teams || data.teams.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted)">No teams registered yet.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = data.teams.map((t, idx) => `
+          <tr>
+            <td style="font-family:var(--font-mono);color:var(--text-secondary)">#${idx + 1}</td>
+            <td style="font-weight:600;color:var(--text-bright)">${t.team_name}</td>
+            <td><span style="font-family:var(--font-mono);font-size:0.78rem;background:var(--bg-primary);padding:3px 8px;border:1px solid var(--border);border-radius:2px;">${t.language}</span></td>
+            <td style="font-family:var(--font-mono);font-weight:600;color:var(--success)">${t.score}</td>
+            <td style="font-family:var(--font-mono);">${t.solved} / 25</td>
+            <td style="color:var(--text-secondary);font-size:0.8rem;">${t.last_submission ? new Date(t.last_submission).toLocaleTimeString() : '—'}</td>
+            <td>
+              <button class="btn-ide-danger" onclick="resetTeamScore('${t.team_name}')">Reset</button>
+            </td>
+          </tr>
+        `).join('');
+      } catch (err) {
+        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--danger)">Error loading teams: ${err.message}</td></tr>`;
+      }
+    }
+
+    async function resetTeamScore(teamName) {
+      if (!confirm(`Reset score and solved history for team "${teamName}"?`)) return;
+      try {
+        const res = await apiRequest('/api/admin/teams/reset', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ team_name: teamName }),
+        }).then((r) => r.json());
+        if (res.success) {
+          showToast(`Team ${teamName} reset successfully`, 'toast-ok');
+          loadTeams();
+          refreshDashboard();
+        } else {
+          throw new Error(res.error);
+        }
+      } catch (err) {
+        showToast('Reset failed: ' + err.message, 'toast-err');
+      }
+    }
+  </script>
+</body>
+</html>

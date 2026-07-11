@@ -32,21 +32,16 @@ const fs = require("fs");
 
 
 const { initDB } = require("./src/db");
-const { handleApiRequest, CONTEST_START_TIME } = require("./src/api");
-const { loadTestCases } = require("./src/testCache");
-const { startWorker } = require("./src/worker");
+const { handleApiRequest, settings } = require("./src/api");
 
 // Cache the public directory path — avoids repeated process.cwd() calls per request
 const PUBLIC_DIR = path.join(process.cwd(), "public");
 
-// Initialize database and load test cache
+// Initialize database schema (idempotent — safe to call on every boot)
 initDB();
-loadTestCases();
-startWorker();
 
 // Cache-Control values
 // - HTML: no-cache so browsers always revalidate (gets fresh HTML on deploy)
-// - JSON data files: 5 min short TTL (they update only when build_questions.js runs)
 // - JS/CSS/other: 1 hour, stale-while-revalidate for smooth deploys
 const CACHE_HEADERS = {
   html:    { "Cache-Control": "no-cache, must-revalidate" },
@@ -85,16 +80,17 @@ Bun.serve({
 
     // Secure problem data before contest starts
     if (url.pathname.startsWith("/data/") && url.pathname.endsWith(".json")) {
-      if (Date.now() < CONTEST_START_TIME) {
+      if (settings.startTime > 0 && Date.now() < settings.startTime) {
         return new Response("Contest has not started yet.", { status: 403 });
       }
     }
 
     // Static files
-    const filePath = path.join(
-      PUBLIC_DIR,
-      url.pathname === "/" ? "index.html" : url.pathname,
-    );
+    let targetFile = url.pathname;
+    if (targetFile === "/") targetFile = "index.html";
+    if (targetFile === "/admin") targetFile = "admin.html";
+
+    const filePath = path.join(PUBLIC_DIR, targetFile);
     const file = Bun.file(filePath);
     if (await file.exists()) {
       return new Response(file, { headers: getCacheHeaders(filePath) });

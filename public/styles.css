@@ -312,6 +312,15 @@ p { color: var(--text-primary); line-height: 1.5; }
 .problem-description pre code { color: var(--text-primary); background: transparent; padding: 0; }
 .problem-description blockquote { border-left: 2px solid var(--border-strong); padding-left: 12px; color: var(--text-muted); margin-bottom: 16px; font-style: italic; }
 
+/* Structured competitive-programming problem sections */
+.problem-section { margin-bottom: 20px; }
+.problem-section h4 { font-size: 0.78rem; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-muted); margin: 0 0 8px 0; padding-bottom: 4px; border-bottom: 1px solid var(--border); }
+.problem-section > p:last-child,
+.problem-section > ul:last-child { margin-bottom: 0; }
+.sample-block { background: var(--bg-secondary); border: 1px solid var(--border); border-radius: 4px; padding: 12px 14px; font-family: var(--font-mono); font-size: 0.83rem; color: var(--text-primary); white-space: pre-wrap; word-break: break-all; margin: 0; line-height: 1.55; }
+.problem-samples h4 + .sample-block { margin-bottom: 12px; }
+.problem-samples h4:last-of-type { margin-top: 12px; }
+
 /* ===== Editor Panel ===== */
 .editor-panel {
   grid-area: editor;
