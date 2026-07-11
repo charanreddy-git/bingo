@@ -399,10 +399,15 @@
       color: var(--text-muted);
       font-style: italic;
     }
+    .grid-editor-cell.drag-over {
+      border-color: var(--accent);
+      background: rgba(0, 122, 204, 0.15);
+      transform: scale(1.02);
+    }
     .grid-editor-cell .cell-preview-btn {
       position: absolute;
       top: 4px;
-      right: 5px;
+      right: 28px;
       font-size: 0.7rem;
       width: 18px;
       height: 18px;
@@ -424,6 +429,32 @@
       background: var(--accent);
       color: #fff;
       border-color: var(--accent);
+    }
+    .grid-editor-cell .cell-remove-btn {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      font-size: 0.7rem;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: rgba(241, 76, 76, 0.05);
+      border: 1px solid var(--border);
+      color: var(--danger);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .grid-editor-cell:hover .cell-remove-btn {
+      opacity: 1;
+    }
+    .grid-editor-cell .cell-remove-btn:hover {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
     }
 
     /* Question Selector Sidebar */
@@ -633,79 +664,6 @@
       font-size: 0.84em;
     }
 
-    /* Cell Assignment Dropdown */
-    .cell-assign-dropdown {
-      position: absolute;
-      top: 100%;
-      left: 50%;
-      transform: translateX(-50%);
-      z-index: 500;
-      background: var(--bg-secondary);
-      border: 1px solid var(--border-strong);
-      border-radius: 8px;
-      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
-      width: 260px;
-      max-height: 240px;
-      overflow-y: auto;
-      padding: 6px;
-      animation: slideUp 0.15s ease;
-    }
-    .cell-assign-dropdown .dd-item {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 7px 10px;
-      border-radius: 5px;
-      cursor: pointer;
-      font-size: 0.8rem;
-      transition: background 0.1s;
-    }
-    .cell-assign-dropdown .dd-item:hover {
-      background: rgba(0, 122, 204, 0.1);
-    }
-    .cell-assign-dropdown .dd-item.used {
-      opacity: 0.3;
-      pointer-events: none;
-    }
-    .cell-assign-dropdown .dd-pid {
-      font-family: var(--font-mono);
-      font-weight: 600;
-      color: var(--accent);
-      min-width: 28px;
-    }
-    .cell-assign-dropdown .dd-title {
-      flex: 1;
-      color: var(--text-primary);
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .cell-assign-dropdown .dd-clear {
-      text-align: center;
-      padding: 7px 10px;
-      border-radius: 5px;
-      cursor: pointer;
-      font-size: 0.78rem;
-      color: var(--danger);
-      transition: background 0.1s;
-    }
-    .cell-assign-dropdown .dd-clear:hover {
-      background: rgba(241, 76, 76, 0.1);
-    }
-    .cell-assign-dropdown .dd-search {
-      width: 100%;
-      background: var(--bg-primary);
-      border: 1px solid var(--border);
-      border-radius: 5px;
-      padding: 6px 10px;
-      color: var(--text-bright);
-      font-family: var(--font-sans);
-      font-size: 0.8rem;
-      outline: none;
-      margin-bottom: 6px;
-    }
-    .cell-assign-dropdown .dd-search:focus {
-      border-color: var(--accent);
     }
   </style>
 </head>
@@ -828,7 +786,8 @@
           <div class="ide-card-header">
             <span>Bingo Grid Layout</span>
             <div style="display:flex;gap:8px;align-items:center;">
-              <span style="font-weight:normal;text-transform:none;font-size:0.78rem;color:var(--text-muted);">Click a cell to assign a question</span>
+              <span style="font-weight:normal;text-transform:none;font-size:0.78rem;color:var(--text-muted);">Drag questions to assign</span>
+              <button id="randomize-grid-btn" class="btn-ide-danger" style="padding:6px 14px;font-size:0.8rem;">Randomize</button>
               <button id="save-grid-btn" class="btn-ide-primary" style="padding:6px 14px;font-size:0.8rem;">Save Grid</button>
             </div>
           </div>
@@ -1187,18 +1146,55 @@
         if (q) {
           const diffClass = `badge-${q.difficulty || 'Medium'}`;
           inner += `<button class="cell-preview-btn" onclick="event.stopPropagation();openPreview(${pid})" title="Preview">⊙</button>`;
+          inner += `<button class="cell-remove-btn" onclick="event.stopPropagation();removeGridCell(${i})" title="Remove">✕</button>`;
           inner += `<span class="cell-pid">PID ${pid}</span>`;
           inner += `<span class="cell-title">${escHtml(q.title || 'Untitled')}</span>`;
           inner += `<span class="cell-diff ${diffClass}">${q.difficulty || 'Medium'}</span>`;
         } else {
           inner += `<span class="cell-empty">Empty</span>`;
-          inner += `<span style="font-size:0.65rem;color:var(--text-muted);">Click to assign</span>`;
+          inner += `<span style="font-size:0.65rem;color:var(--text-muted);">Drag here</span>`;
         }
 
         cell.innerHTML = inner;
-        cell.addEventListener('click', (e) => toggleCellDropdown(i, e));
+
+        // Click to preview
+        if (q) {
+          cell.addEventListener('click', () => openPreview(pid));
+        }
+
+        // Drag & Drop event listeners
+        cell.addEventListener('dragover', (e) => {
+          e.preventDefault(); // Necessary to allow dropping
+          cell.classList.add('drag-over');
+        });
+        cell.addEventListener('dragleave', () => {
+          cell.classList.remove('drag-over');
+        });
+        cell.addEventListener('drop', (e) => {
+          e.preventDefault();
+          cell.classList.remove('drag-over');
+          const draggedPid = Number(e.dataTransfer.getData('text/plain'));
+          if (!isNaN(draggedPid)) {
+            // Check if PID is already in grid
+            const existingIdx = gridState.indexOf(draggedPid);
+            if (existingIdx !== -1) {
+              // Swap
+              gridState[existingIdx] = gridState[i];
+            }
+            gridState[i] = draggedPid;
+            renderGridEditor();
+            renderPoolList();
+          }
+        });
+
         container.appendChild(cell);
       }
+    }
+
+    function removeGridCell(index) {
+      gridState[index] = -1;
+      renderGridEditor();
+      renderPoolList();
     }
 
     function renderPoolList() {
@@ -1211,105 +1207,70 @@
         return;
       }
 
-      container.innerHTML = allPids.map(pid => {
+      const elements = allPids.map(pid => {
         const q = gridQuestionsMap[pid];
         const used = usedPids.has(pid);
         const diffClass = `badge-${q.difficulty || 'Medium'}`;
-        return `
-          <div class="pool-question-item ${used ? 'used' : ''}">
-            <span class="pq-pid">#${pid}</span>
-            <span class="pq-title">${escHtml(q.title || 'Untitled')}</span>
-            <span class="pq-diff badge-diff ${diffClass}">${q.difficulty || 'M'}</span>
-            <button class="pq-preview" onclick="event.stopPropagation();openPreview(${pid})" title="Preview question">⊙</button>
-          </div>
+
+        const item = document.createElement('div');
+        item.className = `pool-question-item ${used ? 'used' : ''}`;
+        item.draggable = !used;
+        item.dataset.pid = pid;
+
+        item.innerHTML = `
+          <span class="pq-pid">#${pid}</span>
+          <span class="pq-title">${escHtml(q.title || 'Untitled')}</span>
+          <span class="pq-diff badge-diff ${diffClass}">${q.difficulty || 'M'}</span>
+          <button class="pq-preview" onclick="event.stopPropagation();openPreview(${pid})" title="Preview question">⊙</button>
         `;
-      }).join('');
-    }
 
-    function toggleCellDropdown(cellIndex, event) {
-      event.stopPropagation();
-      // Close any existing dropdown
-      closeDropdown();
-
-      activeDropdownCell = cellIndex;
-      const cellEl = document.querySelector(`.grid-editor-cell[data-index="${cellIndex}"]`);
-      if (!cellEl) return;
-
-      const usedPids = new Set(gridState.filter((p, idx) => p >= 0 && idx !== cellIndex));
-      const allPids = Object.keys(gridQuestionsMap).map(Number).sort((a, b) => a - b);
-
-      const dd = document.createElement('div');
-      dd.className = 'cell-assign-dropdown';
-      dd.id = 'active-dropdown';
-
-      let html = '<input class="dd-search" placeholder="Search by PID or title…" autofocus />';
-
-      if (gridState[cellIndex] >= 0) {
-        html += '<div class="dd-clear" data-action="clear">✕ Clear this cell</div>';
-      }
-
-      html += allPids.map(pid => {
-        const q = gridQuestionsMap[pid];
-        const used = usedPids.has(pid);
-        return `<div class="dd-item ${used ? 'used' : ''}" data-pid="${pid}">
-          <span class="dd-pid">#${pid}</span>
-          <span class="dd-title">${escHtml(q.title || 'Untitled')}</span>
-        </div>`;
-      }).join('');
-
-      dd.innerHTML = html;
-      cellEl.style.position = 'relative';
-      cellEl.appendChild(dd);
-
-      // Focus search
-      const searchInput = dd.querySelector('.dd-search');
-      requestAnimationFrame(() => searchInput.focus());
-
-      // Search filter
-      searchInput.addEventListener('input', () => {
-        const query = searchInput.value.toLowerCase();
-        dd.querySelectorAll('.dd-item').forEach(item => {
-          const pid = item.dataset.pid;
-          const q = gridQuestionsMap[Number(pid)];
-          const matches = pid.includes(query) || (q?.title || '').toLowerCase().includes(query);
-          item.style.display = matches ? '' : 'none';
+        item.addEventListener('dragstart', (e) => {
+          e.dataTransfer.setData('text/plain', pid);
         });
-      });
-      searchInput.addEventListener('click', e => e.stopPropagation());
 
-      // Item click handlers
-      dd.querySelectorAll('.dd-item').forEach(item => {
-        item.addEventListener('click', (e) => {
-          e.stopPropagation();
-          const pid = Number(item.dataset.pid);
-          gridState[cellIndex] = pid;
-          closeDropdown();
-          renderGridEditor();
-          renderPoolList();
+        // Double click to auto-assign to first empty cell
+        item.addEventListener('dblclick', () => {
+          if (used) return;
+          const firstEmpty = gridState.indexOf(-1);
+          if (firstEmpty !== -1) {
+            gridState[firstEmpty] = pid;
+            renderGridEditor();
+            renderPoolList();
+          } else {
+            showToast('Grid is full!', 'toast-err');
+          }
         });
+
+        return item;
       });
 
-      // Clear handler
-      const clearBtn = dd.querySelector('.dd-clear');
-      if (clearBtn) {
-        clearBtn.addEventListener('click', (e) => {
-          e.stopPropagation();
-          gridState[cellIndex] = -1;
-          closeDropdown();
-          renderGridEditor();
-          renderPoolList();
-        });
+      container.innerHTML = '';
+      elements.forEach(el => container.appendChild(el));
+    }
+
+    // Randomize Grid
+    document.getElementById('randomize-grid-btn').addEventListener('click', () => {
+      const allPids = Object.keys(gridQuestionsMap).map(Number);
+      const usedPids = new Set(gridState.filter(p => p >= 0));
+      const available = allPids.filter(p => !usedPids.has(p));
+
+      // Fisher-Yates shuffle
+      for (let i = available.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [available[i], available[j]] = [available[j], available[i]];
       }
-    }
 
-    function closeDropdown() {
-      const existing = document.getElementById('active-dropdown');
-      if (existing) existing.remove();
-      activeDropdownCell = -1;
-    }
+      let pIdx = 0;
+      for (let i = 0; i < 25; i++) {
+        if (gridState[i] === -1 && pIdx < available.length) {
+          gridState[i] = available[pIdx++];
+        }
+      }
 
-    // Close dropdown on outside click
-    document.addEventListener('click', () => closeDropdown());
+      renderGridEditor();
+      renderPoolList();
+      showToast('Grid randomized!', 'toast-ok');
+    });
 
     // Save Grid
     document.getElementById('save-grid-btn').addEventListener('click', async () => {
