@@ -199,7 +199,8 @@ async function handleApiRequest(req, server) {
 
   // ── Questions manifest — served from in-memory cache warmed at startup ──────
   if (url.pathname === "/api/questions/manifest" && req.method === "GET") {
-    if (settings.startTime > 0 && Date.now() < settings.startTime) {
+    const isAdmin = process.env.ADMIN_SECRET_KEY && req.headers.get("x-admin-key") === process.env.ADMIN_SECRET_KEY;
+    if (!isAdmin && settings.startTime > 0 && Date.now() < settings.startTime) {
       return new Response("Contest has not started yet.", { status: 403 });
     }
     if (manifestCache) return Response.json(manifestCache);
@@ -213,7 +214,8 @@ async function handleApiRequest(req, server) {
   }
 
   if (url.pathname.startsWith("/api/questions/") && req.method === "GET") {
-    if (settings.startTime > 0 && Date.now() < settings.startTime) {
+    const isAdmin = process.env.ADMIN_SECRET_KEY && req.headers.get("x-admin-key") === process.env.ADMIN_SECRET_KEY;
+    if (!isAdmin && settings.startTime > 0 && Date.now() < settings.startTime) {
       return new Response("Contest has not started yet.", { status: 403 });
     }
     const parts = url.pathname.split("/");
