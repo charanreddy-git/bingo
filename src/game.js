@@ -1,12 +1,23 @@
 // The Bingo grid is identical for every team.
 // Each number is a 0-based problem ID (matches questions.id in the DB).
-const BINGO_GRID = [
+// Default layout — overridden at runtime by contest_settings.bingo_grid
+let BINGO_GRID = [
    8,  0,  7,  1,  9,
   10, 12, 11,  2,  3,
   13, 14,  4, 16, 17,
    5, 18, 19, 21, 22,
   20,  6, 23, 24, 15
 ];
+
+function setBingoGrid(arr) {
+  if (Array.isArray(arr) && arr.length === 25) {
+    BINGO_GRID = arr.map(Number);
+  }
+}
+
+function getBingoGrid() {
+  return BINGO_GRID;
+}
 
 // Returns a fresh { grid, solvedSet } derived purely from DB data.
 // No in-memory Map — no memory leak, no stale state after restarts.
@@ -35,4 +46,4 @@ function calculateBingoStats(grid, solvedSet) {
   return { lines, diagonals, total: lines + diagonals };
 }
 
-module.exports = { BINGO_GRID, getTeamState, calculateBingoStats };
+module.exports = { getBingoGrid, setBingoGrid, getTeamState, calculateBingoStats };

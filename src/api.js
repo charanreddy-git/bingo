@@ -1,6 +1,6 @@
 const crypto = require("crypto");
 const { pool } = require("./db");
-const { BINGO_GRID, getTeamState, calculateBingoStats } = require("./game");
+const { getBingoGrid, setBingoGrid, getTeamState, calculateBingoStats } = require("./game");
 const { runTestCase, buildProgram, JUDGE0_HOST } = require("./judge");
 
 // ── Contest Settings (live-reloadable from DB) ────────────────────────────────
@@ -34,6 +34,12 @@ async function reloadSettings() {
       row.contest_start_time || process.env.CONTEST_START_TIME || "",
       settings.timezone
     );
+    // Load bingo grid from DB
+    const gridStr = row.bingo_grid;
+    if (gridStr) {
+      const gridArr = gridStr.split(",").map(Number).filter(n => !isNaN(n));
+      if (gridArr.length === 25) setBingoGrid(gridArr);
+    }
   } catch (err) {
     console.error("[Settings] Failed to reload:", err.message);
   }
@@ -321,7 +327,7 @@ async function handleApiRequest(req, server) {
     if (req.method === "POST") {
       try {
         const body = await req.json();
-        const allowed = ["contest_start_time", "contest_timezone", "contest_duration", "submission_rate_limit"];
+        const allowed = ["contest_start_time", "contest_timezone", "contest_duration", "submission_rate_limit", "bingo_grid"];
         for (const key of allowed) {
           if (body[key] !== undefined) {
             await pool.query(
@@ -332,6 +338,53 @@ async function handleApiRequest(req, server) {
         }
         await reloadSettings(); // apply immediately — no restart needed
         return Response.json({ success: true, live: settings });
+      } catch (err) {
+        return Response.json({ error: err.message }, { status: 500 });
+      }
+    }
+  }
+
+  // ── Admin: get/update bingo grid layout ──────────────────────────────────
+  if (url.pathname === "/api/admin/grid" && (req.method === "GET" || req.method === "POST")) {
+    const adminKey = req.headers.get("x-admin-key");
+    if (!process.env.ADMIN_SECRET_KEY || adminKey !== process.env.ADMIN_SECRET_KEY)
+      return new Response("Unauthorized", { status: 401 });
+
+    if (req.method === "GET") {
+      try {
+        const gridRes = await pool.query(
+          "SELECT value FROM contest_settings WHERE key = 'bingo_grid'"
+        );
+        const gridStr = gridRes.rows[0]?.value || "";
+        const grid = gridStr ? gridStr.split(",").map(Number) : getBingoGrid();
+
+        // Fetch question names for each PID in the grid
+        const qRes = await pool.query(
+          "SELECT id, title, difficulty, problem_statement, input_format, output_format, constraints, sample_input, sample_output FROM questions WHERE is_active = TRUE ORDER BY id"
+        );
+        const questionsMap = Object.fromEntries(qRes.rows.map(q => [q.id, q]));
+
+        return Response.json({ grid, questions: questionsMap });
+      } catch (err) {
+        return Response.json({ error: err.message }, { status: 500 });
+      }
+    }
+
+    if (req.method === "POST") {
+      try {
+        const { grid } = await req.json();
+        if (!Array.isArray(grid) || grid.length !== 25) {
+          return Response.json({ error: "Grid must be an array of exactly 25 problem IDs" }, { status: 400 });
+        }
+        const gridStr = grid.map(Number).join(",");
+        await pool.query(
+          `INSERT INTO contest_settings (key, value, label)
+           VALUES ('bingo_grid', $1, 'Bingo Grid Layout (25 comma-separated problem IDs)')
+           ON CONFLICT (key) DO UPDATE SET value = $1, updated_at = NOW()`,
+          [gridStr]
+        );
+        setBingoGrid(grid.map(Number));
+        return Response.json({ success: true, grid: getBingoGrid() });
       } catch (err) {
         return Response.json({ error: err.message }, { status: 500 });
       }
@@ -507,8 +560,8 @@ async function handleApiRequest(req, server) {
         authoritative.add(pid);
 
         // Bingo bonus — use BINGO_GRID directly (grid is identical for all teams)
-        const prevTotal = calculateBingoStats(BINGO_GRID, currentSolvedSet).total;
-        const newStats  = calculateBingoStats(BINGO_GRID, authoritative);
+        const prevTotal = calculateBingoStats(getBingoGrid(), currentSolvedSet).total;
+        const newStats  = calculateBingoStats(getBingoGrid(), authoritative);
         newBingoTotal = newStats.total;
         const addedLines = newStats.total - prevTotal;
         if (addedLines > 0) scoreIncrease += addedLines * 100;

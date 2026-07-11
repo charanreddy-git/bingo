@@ -146,6 +146,7 @@ const initDB = async () => {
       { key: "contest_timezone",     value: process.env.CONTEST_TIMEZONE    || "+05:30", label: "Timezone offset (e.g. +05:30)" },
       { key: "contest_duration",     value: process.env.CONTEST_DURATION    || "90",     label: "Duration (minutes)" },
       { key: "submission_rate_limit",value: process.env.SUBMISSION_RATE_LIMIT|| "30",    label: "Rate limit (seconds between submissions)" },
+      { key: "bingo_grid", value: "8,0,7,1,9,10,12,11,2,3,13,14,4,16,17,5,18,19,21,22,20,6,23,24,15", label: "Bingo Grid Layout (25 comma-separated problem IDs)" },
     ];
     for (const d of defaults) {
       await pool.query(
