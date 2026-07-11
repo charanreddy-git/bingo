@@ -38,11 +38,8 @@ const Game = {
       this.currentLanguage = langId;
       this.languageConfig = LANGUAGES[langId];
 
-      // === OPTIMIZATION: fetch lightweight manifest (~4KB) instead of full bug DB (~37MB) ===
-      // Derive the manifest path from the language data file path
-      // e.g. "data/python-bugs.json" -> "data/python/manifest.json"
-      const dataDir = this.languageConfig.dataFile.replace(/-bugs\.json$/, '');
-      const manifestRes = await fetch(`${dataDir}/manifest.json`);
+      // === Load lightweight question manifest from PostgreSQL API ===
+      const manifestRes = await fetch(`/api/questions/manifest?language=${langId}`);
       if (!manifestRes.ok) throw new Error('Failed to load question manifest');
       this.bugManifest = await manifestRes.json();
       this.questionCache = {}; // reset per session
@@ -134,8 +131,7 @@ const Game = {
       document.getElementById('problem-title').textContent = 'Loading...';
       document.getElementById('problem-description').innerHTML = '';
       try {
-        const dataDir = this.languageConfig.dataFile.replace(/-bugs\.json$/, '');
-        const res = await fetch(`${dataDir}/q${pid}.json`);
+        const res = await fetch(`/api/questions/${pid}?language=${this.currentLanguage}`);
         if (!res.ok) throw new Error(`Failed to load question ${pid}`);
         bug = await res.json();
         this.questionCache[pid] = bug; // cache for subsequent clicks
@@ -146,7 +142,38 @@ const Game = {
     }
 
     document.getElementById('problem-title').textContent = bug.title;
-    document.getElementById('problem-description').innerHTML = marked.parse(bug.description || 'No description provided.');
+
+    // Build structured problem view from competitive-programming fields
+    const ps   = bug.problem_statement || '';
+    const inf  = bug.input_format      || '';
+    const outf = bug.output_format     || '';
+    const cons = bug.constraints       || '';
+    const si   = bug.sample_input      || '';
+    const so   = bug.sample_output     || '';
+    const expl = bug.explanation       || '';
+    const note = bug.note              || '';
+
+    function section(heading, content, preformatted = false) {
+      if (!content) return '';
+      const body = preformatted
+        ? `<pre class="sample-block">${content.replace(/</g, '&lt;')}</pre>`
+        : marked.parse(content);
+      return `<div class="problem-section"><h4>${heading}</h4>${body}</div>`;
+    }
+
+    document.getElementById('problem-description').innerHTML = [
+      section('Problem Statement', ps),
+      section('Input Format',      inf),
+      section('Output Format',     outf),
+      section('Constraints',       cons),
+      si ? `<div class="problem-section problem-samples">
+              <h4>Sample Input</h4><pre class="sample-block">${si.replace(/</g, '&lt;')}</pre>
+              <h4>Sample Output</h4><pre class="sample-block">${so.replace(/</g, '&lt;')}</pre>
+            </div>` : '',
+      section('Explanation', expl),
+      section('Note',        note),
+    ].filter(Boolean).join('');
+
     document.getElementById('problem-meta').innerHTML = `
       <span>Language: ${this.languageConfig.name}</span>
       <span>Bug #${index + 1}</span>
@@ -321,7 +348,7 @@ const Game = {
       }
     }
     
-    if (completedCount >= 5 && !this.contestFinished) {
+    if (this.correctAnswers.size === 25 && !this.contestFinished) {
       this._finishContest();
       // Zoom into the grid and hide other panels — only once
       const gameScreen = document.getElementById('game-screen');
@@ -414,13 +441,30 @@ const Game = {
 
   _startTimer() {
     if (this.timerInterval) clearInterval(this.timerInterval);
-    const endTime = this.contestStartTime + this.contestDuration;
+    
+    // Poll contest status every 30 seconds to catch admin updates
+    if (this.statusPollInterval) clearInterval(this.statusPollInterval);
+    this.statusPollInterval = setInterval(async () => {
+      try {
+        const res = await fetch('/api/contest_status');
+        if (res.ok) {
+          const data = await res.json();
+          this.contestStartTime = data.startTime;
+          this.contestDuration = data.duration;
+          window.CONTEST_RATE_LIMIT = data.rateLimit || 30000;
+        }
+      } catch (e) {
+        // ignore network errors for polling
+      }
+    }, 30000);
     
     this.timerInterval = setInterval(() => {
+      const endTime = this.contestStartTime + this.contestDuration;
       const now = Date.now();
       const diff = endTime - now;
       if (diff <= 0) {
         clearInterval(this.timerInterval); // stop the interval immediately
+        if (this.statusPollInterval) clearInterval(this.statusPollInterval);
         this.timerInterval = null;
         this._finishContest();
         return;
