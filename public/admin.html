@@ -319,6 +319,394 @@
     }
     .toast-ok { border-left: 3px solid var(--success); color: var(--success); }
     .toast-err { border-left: 3px solid var(--danger); color: var(--danger); }
+
+    /* ── Grid Layout Editor ── */
+    .grid-editor-wrapper {
+      display: flex;
+      gap: 28px;
+      align-items: flex-start;
+    }
+    @media (max-width: 900px) {
+      .grid-editor-wrapper { flex-direction: column; }
+    }
+    .grid-editor {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 6px;
+      flex-shrink: 0;
+      width: 100%;
+      max-width: 560px;
+    }
+    .grid-editor-cell {
+      position: relative;
+      background: var(--bg-primary);
+      border: 1.5px solid var(--border);
+      border-radius: 8px;
+      padding: 10px 8px 8px;
+      min-height: 88px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      text-align: center;
+    }
+    .grid-editor-cell:hover {
+      border-color: var(--accent);
+      background: rgba(0, 122, 204, 0.06);
+      transform: translateY(-1px);
+      box-shadow: 0 4px 12px rgba(0, 122, 204, 0.15);
+    }
+    .grid-editor-cell.has-question {
+      border-color: var(--border-strong);
+    }
+    .grid-editor-cell .cell-pos {
+      position: absolute;
+      top: 4px;
+      left: 6px;
+      font-size: 0.62rem;
+      font-family: var(--font-mono);
+      color: var(--text-muted);
+      opacity: 0.7;
+    }
+    .grid-editor-cell .cell-pid {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      font-weight: 700;
+      color: var(--accent);
+    }
+    .grid-editor-cell .cell-title {
+      font-size: 0.68rem;
+      color: var(--text-secondary);
+      line-height: 1.3;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      max-width: 100%;
+    }
+    .grid-editor-cell .cell-diff {
+      font-size: 0.6rem;
+      font-weight: 600;
+      font-family: var(--font-mono);
+      padding: 1px 5px;
+      border-radius: 2px;
+    }
+    .grid-editor-cell .cell-empty {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      font-style: italic;
+    }
+    .grid-editor-cell .cell-preview-btn {
+      position: absolute;
+      top: 4px;
+      right: 5px;
+      font-size: 0.7rem;
+      width: 18px;
+      height: 18px;
+      border-radius: 4px;
+      background: rgba(255,255,255,0.05);
+      border: 1px solid var(--border);
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      opacity: 0;
+      transition: opacity 0.15s;
+    }
+    .grid-editor-cell:hover .cell-preview-btn {
+      opacity: 1;
+    }
+    .grid-editor-cell .cell-preview-btn:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* Question Selector Sidebar */
+    .grid-question-pool {
+      flex: 1;
+      min-width: 0;
+    }
+    .grid-question-pool h4 {
+      font-family: var(--font-display);
+      font-size: 0.78rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--text-secondary);
+      margin-bottom: 12px;
+    }
+    .pool-question-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      margin-bottom: 5px;
+      font-size: 0.82rem;
+      cursor: grab;
+      transition: all 0.15s;
+    }
+    .pool-question-item:hover {
+      border-color: var(--accent);
+      background: rgba(0, 122, 204, 0.05);
+    }
+    .pool-question-item.used {
+      opacity: 0.35;
+      pointer-events: none;
+    }
+    .pool-question-item .pq-pid {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--accent);
+      min-width: 32px;
+    }
+    .pool-question-item .pq-title {
+      flex: 1;
+      color: var(--text-primary);
+      margin-left: 10px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .pool-question-item .pq-diff {
+      margin-left: 8px;
+    }
+    .pool-question-item .pq-preview {
+      margin-left: 8px;
+      width: 24px;
+      height: 24px;
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      background: transparent;
+      color: var(--text-muted);
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      transition: all 0.15s;
+    }
+    .pool-question-item .pq-preview:hover {
+      background: var(--accent);
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    /* ── Question Preview Modal ── */
+    .preview-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.7);
+      backdrop-filter: blur(6px);
+      z-index: 2000;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      animation: fadeIn 0.2s ease;
+    }
+    .preview-overlay.open {
+      display: flex;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+    @keyframes slideUp {
+      from { opacity: 0; transform: translateY(24px) scale(0.97); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .preview-modal {
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-strong);
+      border-radius: 16px;
+      width: 100%;
+      max-width: 720px;
+      max-height: 85vh;
+      overflow-y: auto;
+      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.6);
+      animation: slideUp 0.25s ease;
+    }
+    .preview-header {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      padding: 24px 28px 16px;
+      border-bottom: 1px solid var(--border);
+      position: sticky;
+      top: 0;
+      background: var(--bg-secondary);
+      border-radius: 16px 16px 0 0;
+      z-index: 1;
+    }
+    .preview-header-info {
+      flex: 1;
+      min-width: 0;
+    }
+    .preview-header-info h2 {
+      font-family: var(--font-display);
+      font-size: 1.15rem;
+      color: var(--text-bright);
+      margin: 0 0 6px;
+      line-height: 1.3;
+    }
+    .preview-header-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 0.78rem;
+    }
+    .preview-header-meta .pid-tag {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--accent);
+      background: rgba(0, 122, 204, 0.1);
+      padding: 2px 8px;
+      border-radius: 4px;
+    }
+    .preview-close {
+      width: 32px;
+      height: 32px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 1.1rem;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+      margin-left: 16px;
+      transition: all 0.15s;
+    }
+    .preview-close:hover {
+      background: var(--danger);
+      color: #fff;
+      border-color: var(--danger);
+    }
+    .preview-body {
+      padding: 20px 28px 28px;
+    }
+    .preview-body .p-section {
+      margin-bottom: 18px;
+    }
+    .preview-body .p-section h4 {
+      font-family: var(--font-display);
+      font-size: 0.76rem;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--accent);
+      margin-bottom: 8px;
+    }
+    .preview-body .p-section p,
+    .preview-body .p-section ul,
+    .preview-body .p-section ol {
+      font-size: 0.88rem;
+      color: var(--text-primary);
+      line-height: 1.65;
+    }
+    .preview-body .p-section pre {
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 12px 16px;
+      font-family: var(--font-mono);
+      font-size: 0.82rem;
+      color: var(--text-bright);
+      overflow-x: auto;
+      white-space: pre;
+    }
+    .preview-body .p-section code {
+      font-family: var(--font-mono);
+      background: var(--bg-primary);
+      padding: 2px 6px;
+      border-radius: 3px;
+      font-size: 0.84em;
+    }
+
+    /* Cell Assignment Dropdown */
+    .cell-assign-dropdown {
+      position: absolute;
+      top: 100%;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 500;
+      background: var(--bg-secondary);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      box-shadow: 0 12px 36px rgba(0, 0, 0, 0.5);
+      width: 260px;
+      max-height: 240px;
+      overflow-y: auto;
+      padding: 6px;
+      animation: slideUp 0.15s ease;
+    }
+    .cell-assign-dropdown .dd-item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 7px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.8rem;
+      transition: background 0.1s;
+    }
+    .cell-assign-dropdown .dd-item:hover {
+      background: rgba(0, 122, 204, 0.1);
+    }
+    .cell-assign-dropdown .dd-item.used {
+      opacity: 0.3;
+      pointer-events: none;
+    }
+    .cell-assign-dropdown .dd-pid {
+      font-family: var(--font-mono);
+      font-weight: 600;
+      color: var(--accent);
+      min-width: 28px;
+    }
+    .cell-assign-dropdown .dd-title {
+      flex: 1;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .cell-assign-dropdown .dd-clear {
+      text-align: center;
+      padding: 7px 10px;
+      border-radius: 5px;
+      cursor: pointer;
+      font-size: 0.78rem;
+      color: var(--danger);
+      transition: background 0.1s;
+    }
+    .cell-assign-dropdown .dd-clear:hover {
+      background: rgba(241, 76, 76, 0.1);
+    }
+    .cell-assign-dropdown .dd-search {
+      width: 100%;
+      background: var(--bg-primary);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 6px 10px;
+      color: var(--text-bright);
+      font-family: var(--font-sans);
+      font-size: 0.8rem;
+      outline: none;
+      margin-bottom: 6px;
+    }
+    .cell-assign-dropdown .dd-search:focus {
+      border-color: var(--accent);
+    }
   </style>
 </head>
 <body>
@@ -355,6 +743,7 @@
     <nav class="admin-nav">
       <div class="admin-tab active" data-panel="overview">Overview</div>
       <div class="admin-tab" data-panel="settings">Contest Settings</div>
+      <div class="admin-tab" data-panel="grid">Grid Layout</div>
       <div class="admin-tab" data-panel="questions">Question Bank</div>
       <div class="admin-tab" data-panel="teams">Registered Teams</div>
     </nav>
@@ -433,11 +822,35 @@
         </div>
       </section>
 
-      <!-- ── Panel 3: Questions ── -->
+      <!-- ── Panel 3: Grid Layout ── -->
+      <section id="panel-grid" class="admin-panel">
+        <div class="ide-card">
+          <div class="ide-card-header">
+            <span>Bingo Grid Layout</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span style="font-weight:normal;text-transform:none;font-size:0.78rem;color:var(--text-muted);">Click a cell to assign a question</span>
+              <button id="save-grid-btn" class="btn-ide-primary" style="padding:6px 14px;font-size:0.8rem;">Save Grid</button>
+            </div>
+          </div>
+          <div class="grid-editor-wrapper">
+            <div id="grid-editor" class="grid-editor">
+              <!-- 25 cells rendered by JS -->
+            </div>
+            <div class="grid-question-pool">
+              <h4>Available Questions</h4>
+              <div id="grid-pool-list" style="max-height:480px;overflow-y:auto;">
+                <div style="color:var(--text-muted);padding:12px 0;">Loading…</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ── Panel 4: Questions ── -->
       <section id="panel-questions" class="admin-panel">
         <div class="ide-card">
           <div class="ide-card-header">
-            <span>Problem Bank (25 Cells)</span>
+            <span>Problem Bank</span>
             <span style="font-weight:normal;text-transform:none;font-size:0.78rem;">Toggle cells to enable/disable</span>
           </div>
           <div id="questions-list" style="display:flex;flex-direction:column;gap:8px;">
@@ -472,6 +885,25 @@
       </section>
 
     </main>
+  </div>
+
+  <!-- Question Preview Modal -->
+  <div id="preview-overlay" class="preview-overlay">
+    <div class="preview-modal">
+      <div class="preview-header">
+        <div class="preview-header-info">
+          <h2 id="preview-title">—</h2>
+          <div class="preview-header-meta">
+            <span id="preview-pid" class="pid-tag">#0</span>
+            <span id="preview-diff" class="badge-diff badge-Medium">Medium</span>
+          </div>
+        </div>
+        <button id="preview-close-btn" class="preview-close" title="Close">×</button>
+      </div>
+      <div id="preview-body" class="preview-body">
+        <p style="color:var(--text-muted)">Loading…</p>
+      </div>
+    </div>
   </div>
 
   <div id="admin-toast"></div>
@@ -537,6 +969,7 @@
         if (tab.dataset.panel === 'questions') loadQuestions();
         if (tab.dataset.panel === 'teams') loadTeams();
         if (tab.dataset.panel === 'settings') loadSettingsForm();
+        if (tab.dataset.panel === 'grid') loadGridEditor();
       });
     });
 
@@ -708,6 +1141,300 @@
       } catch (err) {
         showToast('Reset failed: ' + err.message, 'toast-err');
       }
+    }
+
+    // ═══════════════════════════════════════════════════════════════════════
+    //  GRID LAYOUT EDITOR
+    // ═══════════════════════════════════════════════════════════════════════
+    let gridState = new Array(25).fill(-1); // -1 = empty cell
+    let gridQuestionsMap = {};               // pid -> { id, title, difficulty, problem_statement, ... }
+    let activeDropdownCell = -1;
+
+    async function loadGridEditor() {
+      try {
+        const data = await apiRequest('/api/admin/grid').then(r => r.json());
+        gridQuestionsMap = data.questions || {};
+
+        // Populate grid state from server
+        if (Array.isArray(data.grid) && data.grid.length === 25) {
+          gridState = data.grid.map(Number);
+        }
+
+        renderGridEditor();
+        renderPoolList();
+      } catch (err) {
+        showToast('Failed to load grid data: ' + err.message, 'toast-err');
+      }
+    }
+
+    function renderGridEditor() {
+      const container = document.getElementById('grid-editor');
+      container.innerHTML = '';
+
+      for (let i = 0; i < 25; i++) {
+        const pid = gridState[i];
+        const q = pid >= 0 ? gridQuestionsMap[pid] : null;
+        const row = Math.floor(i / 5);
+        const col = i % 5;
+        const bingoLetters = 'BINGO';
+
+        const cell = document.createElement('div');
+        cell.className = 'grid-editor-cell' + (q ? ' has-question' : '');
+        cell.dataset.index = i;
+
+        let inner = `<span class="cell-pos">${bingoLetters[col]}${row + 1}</span>`;
+
+        if (q) {
+          const diffClass = `badge-${q.difficulty || 'Medium'}`;
+          inner += `<button class="cell-preview-btn" onclick="event.stopPropagation();openPreview(${pid})" title="Preview">⊙</button>`;
+          inner += `<span class="cell-pid">PID ${pid}</span>`;
+          inner += `<span class="cell-title">${escHtml(q.title || 'Untitled')}</span>`;
+          inner += `<span class="cell-diff ${diffClass}">${q.difficulty || 'Medium'}</span>`;
+        } else {
+          inner += `<span class="cell-empty">Empty</span>`;
+          inner += `<span style="font-size:0.65rem;color:var(--text-muted);">Click to assign</span>`;
+        }
+
+        cell.innerHTML = inner;
+        cell.addEventListener('click', (e) => toggleCellDropdown(i, e));
+        container.appendChild(cell);
+      }
+    }
+
+    function renderPoolList() {
+      const container = document.getElementById('grid-pool-list');
+      const usedPids = new Set(gridState.filter(p => p >= 0));
+
+      const allPids = Object.keys(gridQuestionsMap).map(Number).sort((a, b) => a - b);
+      if (allPids.length === 0) {
+        container.innerHTML = '<div style="color:var(--text-muted);padding:12px 0;">No questions found in database.</div>';
+        return;
+      }
+
+      container.innerHTML = allPids.map(pid => {
+        const q = gridQuestionsMap[pid];
+        const used = usedPids.has(pid);
+        const diffClass = `badge-${q.difficulty || 'Medium'}`;
+        return `
+          <div class="pool-question-item ${used ? 'used' : ''}">
+            <span class="pq-pid">#${pid}</span>
+            <span class="pq-title">${escHtml(q.title || 'Untitled')}</span>
+            <span class="pq-diff badge-diff ${diffClass}">${q.difficulty || 'M'}</span>
+            <button class="pq-preview" onclick="event.stopPropagation();openPreview(${pid})" title="Preview question">⊙</button>
+          </div>
+        `;
+      }).join('');
+    }
+
+    function toggleCellDropdown(cellIndex, event) {
+      event.stopPropagation();
+      // Close any existing dropdown
+      closeDropdown();
+
+      activeDropdownCell = cellIndex;
+      const cellEl = document.querySelector(`.grid-editor-cell[data-index="${cellIndex}"]`);
+      if (!cellEl) return;
+
+      const usedPids = new Set(gridState.filter((p, idx) => p >= 0 && idx !== cellIndex));
+      const allPids = Object.keys(gridQuestionsMap).map(Number).sort((a, b) => a - b);
+
+      const dd = document.createElement('div');
+      dd.className = 'cell-assign-dropdown';
+      dd.id = 'active-dropdown';
+
+      let html = '<input class="dd-search" placeholder="Search by PID or title…" autofocus />';
+
+      if (gridState[cellIndex] >= 0) {
+        html += '<div class="dd-clear" data-action="clear">✕ Clear this cell</div>';
+      }
+
+      html += allPids.map(pid => {
+        const q = gridQuestionsMap[pid];
+        const used = usedPids.has(pid);
+        return `<div class="dd-item ${used ? 'used' : ''}" data-pid="${pid}">
+          <span class="dd-pid">#${pid}</span>
+          <span class="dd-title">${escHtml(q.title || 'Untitled')}</span>
+        </div>`;
+      }).join('');
+
+      dd.innerHTML = html;
+      cellEl.style.position = 'relative';
+      cellEl.appendChild(dd);
+
+      // Focus search
+      const searchInput = dd.querySelector('.dd-search');
+      requestAnimationFrame(() => searchInput.focus());
+
+      // Search filter
+      searchInput.addEventListener('input', () => {
+        const query = searchInput.value.toLowerCase();
+        dd.querySelectorAll('.dd-item').forEach(item => {
+          const pid = item.dataset.pid;
+          const q = gridQuestionsMap[Number(pid)];
+          const matches = pid.includes(query) || (q?.title || '').toLowerCase().includes(query);
+          item.style.display = matches ? '' : 'none';
+        });
+      });
+      searchInput.addEventListener('click', e => e.stopPropagation());
+
+      // Item click handlers
+      dd.querySelectorAll('.dd-item').forEach(item => {
+        item.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const pid = Number(item.dataset.pid);
+          gridState[cellIndex] = pid;
+          closeDropdown();
+          renderGridEditor();
+          renderPoolList();
+        });
+      });
+
+      // Clear handler
+      const clearBtn = dd.querySelector('.dd-clear');
+      if (clearBtn) {
+        clearBtn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          gridState[cellIndex] = -1;
+          closeDropdown();
+          renderGridEditor();
+          renderPoolList();
+        });
+      }
+    }
+
+    function closeDropdown() {
+      const existing = document.getElementById('active-dropdown');
+      if (existing) existing.remove();
+      activeDropdownCell = -1;
+    }
+
+    // Close dropdown on outside click
+    document.addEventListener('click', () => closeDropdown());
+
+    // Save Grid
+    document.getElementById('save-grid-btn').addEventListener('click', async () => {
+      const emptyCount = gridState.filter(p => p < 0).length;
+      if (emptyCount > 0) {
+        if (!confirm(`${emptyCount} cell(s) are empty. Save anyway?`)) return;
+      }
+      // Fill empty cells with -1 for now; server can handle
+      const gridToSave = gridState.map(p => p >= 0 ? p : 0);
+
+      const btn = document.getElementById('save-grid-btn');
+      btn.disabled = true;
+      btn.textContent = 'Saving…';
+      try {
+        const res = await apiRequest('/api/admin/grid', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ grid: gridToSave }),
+        }).then(r => r.json());
+
+        if (res.success) {
+          showToast('Grid layout saved & applied live!', 'toast-ok');
+          if (res.grid) gridState = res.grid;
+          renderGridEditor();
+          renderPoolList();
+        } else {
+          throw new Error(res.error || 'Save failed');
+        }
+      } catch (err) {
+        showToast('Failed to save grid: ' + err.message, 'toast-err');
+      } finally {
+        btn.disabled = false;
+        btn.textContent = 'Save Grid';
+      }
+    });
+
+    // ═══════════════════════════════════════════════════════════════════════
+    //  QUESTION PREVIEW MODAL
+    // ═══════════════════════════════════════════════════════════════════════
+    function openPreview(pid) {
+      const q = gridQuestionsMap[pid];
+      if (!q) {
+        showToast('Question data not loaded', 'toast-err');
+        return;
+      }
+
+      document.getElementById('preview-title').textContent = q.title || 'Untitled';
+      document.getElementById('preview-pid').textContent = `PID #${pid}`;
+
+      const diffEl = document.getElementById('preview-diff');
+      diffEl.textContent = q.difficulty || 'Medium';
+      diffEl.className = `badge-diff badge-${q.difficulty || 'Medium'}`;
+
+      // Build body
+      const body = document.getElementById('preview-body');
+      let html = '';
+
+      function section(title, content, preformatted) {
+        if (!content) return '';
+        const rendered = preformatted
+          ? `<pre>${escHtml(content)}</pre>`
+          : simpleMarkdown(content);
+        return `<div class="p-section"><h4>${title}</h4>${rendered}</div>`;
+      }
+
+      html += section('Problem Statement', q.problem_statement);
+      html += section('Input Format', q.input_format);
+      html += section('Output Format', q.output_format);
+      html += section('Constraints', q.constraints);
+
+      if (q.sample_input) {
+        html += `<div class="p-section">
+          <h4>Sample Input</h4>
+          <pre>${escHtml(q.sample_input)}</pre>
+        </div>`;
+      }
+      if (q.sample_output) {
+        html += `<div class="p-section">
+          <h4>Sample Output</h4>
+          <pre>${escHtml(q.sample_output)}</pre>
+        </div>`;
+      }
+
+      body.innerHTML = html || '<p style="color:var(--text-muted)">No problem details available.</p>';
+
+      document.getElementById('preview-overlay').classList.add('open');
+    }
+
+    function closePreview() {
+      document.getElementById('preview-overlay').classList.remove('open');
+    }
+
+    document.getElementById('preview-close-btn').addEventListener('click', closePreview);
+    document.getElementById('preview-overlay').addEventListener('click', (e) => {
+      if (e.target.id === 'preview-overlay') closePreview();
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        closePreview();
+        closeDropdown();
+      }
+    });
+
+    // Simple markdown parser (handles **, `, ```, lists, headings)
+    function simpleMarkdown(text) {
+      if (!text) return '';
+      let html = escHtml(text);
+      // Code blocks
+      html = html.replace(/```([\s\S]*?)```/g, '<pre>$1</pre>');
+      // Inline code
+      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+      // Bold
+      html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
+      // Italic
+      html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
+      // Line breaks
+      html = html.replace(/\n/g, '<br>');
+      return `<div>${html}</div>`;
+    }
+
+    function escHtml(str) {
+      if (!str) return '';
+      const d = document.createElement('div');
+      d.textContent = str;
+      return d.innerHTML;
     }
   </script>
 </body>
