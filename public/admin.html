@@ -979,7 +979,7 @@
         const [statusRes, teamsRes, qRes] = await Promise.all([
           fetch('/api/contest_status').then((r) => r.json()),
           apiRequest('/api/admin/teams').then((r) => r.json()),
-          fetch('/api/questions/manifest').then((r) => r.json()),
+          apiRequest('/api/questions/manifest').then((r) => r.json()),
         ]);
 
         const now = Date.now();
@@ -1062,7 +1062,7 @@
       const container = document.getElementById('questions-list');
       container.innerHTML = '<div style="color:var(--text-muted)">Loading problems…</div>';
       try {
-        const qList = await fetch('/api/questions/manifest').then((r) => r.json());
+        const qList = await apiRequest('/api/questions/manifest').then((r) => r.json());
         container.innerHTML = qList.map((q) => `
           <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-card);">
             <div style="display:flex;align-items:center;gap:12px;">
