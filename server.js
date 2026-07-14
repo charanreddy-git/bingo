@@ -66,6 +66,7 @@ Bun.serve({
     let targetFile = url.pathname;
     if (targetFile === "/") targetFile = "index.html";
     if (targetFile === "/admin") targetFile = "admin.html";
+    if (targetFile === "/leaderboard") targetFile = "leaderboard.html";
 
     const filePath = path.join(PUBLIC_DIR, targetFile);
     const file = Bun.file(filePath);

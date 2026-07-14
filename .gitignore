@@ -47,3 +47,5 @@ coverage/
 *.swp
 *.swo
 *.tmp
+*branding.json
+_*.mjs

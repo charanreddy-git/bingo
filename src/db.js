@@ -139,6 +139,22 @@ const initDB = async () => {
       );
     }
 
+    // Fixup: reset any settings whose value is set to the key name itself
+    // (caused by a prior SQL bug: "ON CONFLICT ... SET value = $1" instead of $2)
+    const fixups = {
+      contest_start_time:   process.env.CONTEST_START_TIME  || "",
+      contest_timezone:     process.env.CONTEST_TIMEZONE    || "+05:30",
+      contest_duration:     process.env.CONTEST_DURATION    || "90",
+      submission_rate_limit: process.env.SUBMISSION_RATE_LIMIT || "30",
+    };
+    for (const [key, fallback] of Object.entries(fixups)) {
+      await pool.query(
+        `UPDATE contest_settings SET value = $2
+         WHERE key = $1 AND (value = '' OR value = key)`,
+        [key, fallback]
+      );
+    }
+
     console.log("[DB] Schema ready.");
   } catch (err) {
     console.error("Database initialization error:", err);
