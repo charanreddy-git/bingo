@@ -1,34 +1,11 @@
 const path = require("path");
-const fs = require("fs");
+const { loadContestEnv } = require("./src/env");
 
-// ── Load non-secret contest config (contest.env is committed to git) ──────────
+// Load non-secret contest config (contest.env is committed to git)
 // Secrets (DATABASE_URL, API keys) live in .env which is gitignored and
 // auto-loaded by Bun. contest.env values are only applied if not already set
-// by .env or the host environment (e.g. Render dashboard env vars).
-(function loadContestEnv() {
-  const configPath = path.join(process.cwd(), "contest.env");
-  if (!fs.existsSync(configPath)) return;
-  const lines = fs.readFileSync(configPath, "utf-8").split("\n");
-  for (const line of lines) {
-    const trimmed = line.trim();
-    if (!trimmed || trimmed.startsWith("#")) continue;
-    const eqIdx = trimmed.indexOf("=");
-    if (eqIdx < 0) continue;
-    const key = trimmed.slice(0, eqIdx).trim();
-    let val = trimmed.slice(eqIdx + 1).trim();
-    // Strip inline comments: "90 # in minutes" → "90"
-    const commentIdx = val.indexOf(" #");
-    if (commentIdx >= 0) val = val.slice(0, commentIdx).trim();
-    // Strip surrounding quotes
-    if ((val.startsWith('"') && val.endsWith('"')) ||
-        (val.startsWith("'") && val.endsWith("'"))) {
-      val = val.slice(1, -1);
-    }
-    // Never override values already set by .env / system environment
-    if (process.env[key] === undefined) process.env[key] = val;
-  }
-})();
-// ─────────────────────────────────────────────────────────────────────────────
+// by .env or the host environment.
+loadContestEnv();
 
 
 const { initDB } = require("./src/db");

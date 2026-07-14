@@ -1,0 +1,114 @@
+const DEFAULT_BINGO_GRID = [8, 0, 7, 1, 9, 10, 12, 11, 2, 3, 13, 14, 4, 16, 17, 5, 18, 19, 21, 22, 20, 6, 23, 24, 15];
+
+function parseStartTime(timeStr, tz) {
+  if (!timeStr) return 0;
+  const m = timeStr.match(/^(\d{2})-(\d{2})-(\d{4})T(\d{2}:\d{2}:\d{2})$/);
+  if (m) {
+    const [, dd, mm, yyyy, time] = m;
+    return new Date(`${yyyy}-${mm}-${dd}T${time}${tz}`).getTime();
+  }
+  return new Date(timeStr).getTime() || 0;
+}
+
+class ContestSettings {
+  constructor({ db }) {
+    this.db = db;
+    this._values = {};
+    this._loaded = false;
+  }
+
+  // Backward-compatible property access (used by pipeline and server.js)
+  get startTime() { return this._values.startTime ?? 0; }
+  get duration() { return this._values.duration ?? 90 * 60 * 1000; }
+  get rateLimit() { return this._values.rateLimit ?? 30 * 1000; }
+  get timezone() { return this._values.timezone ?? "+05:30"; }
+
+  get(key) {
+    if (key === "startTime") return this._values.startTime ?? 0;
+    if (key === "duration") return this._values.duration ?? 90 * 60 * 1000;
+    if (key === "rateLimit") return this._values.rateLimit ?? 30 * 1000;
+    if (key === "timezone") return this._values.timezone ?? "+05:30";
+    return this._values[key];
+  }
+
+  getAll() {
+    return {
+      startTime: this.get("startTime"),
+      duration: this.get("duration"),
+      rateLimit: this.get("rateLimit"),
+      timezone: this.get("timezone"),
+    };
+  }
+
+  async load() {
+    try {
+      const res = await this.db.query("SELECT key, value FROM contest_settings");
+      const row = Object.fromEntries(res.rows.map(r => [r.key, r.value]));
+      this._applyRow(row);
+      this._loaded = true;
+    } catch (err) {
+      console.error("[ContestSettings] Failed to load:", err.message);
+    }
+    return this;
+  }
+
+  async reload() {
+    return this.load();
+  }
+
+  async set(key, value) {
+    const allowed = ["contest_start_time", "contest_timezone", "contest_duration", "submission_rate_limit", "bingo_grid"];
+    if (!allowed.includes(key)) throw new Error(`Unknown setting: ${key}`);
+
+    await this.db.query(
+      `INSERT INTO contest_settings (key, value, updated_at)
+       VALUES ($1, $2, NOW())
+       ON CONFLICT (key) DO UPDATE SET value = $1, updated_at = NOW()`,
+      [key, String(value)]
+    );
+
+    const row = { [key]: String(value) };
+    this._applyRow(row);
+  }
+
+  async setMany(entries) {
+    const allowed = ["contest_start_time", "contest_timezone", "contest_duration", "submission_rate_limit", "bingo_grid"];
+    for (const [key, value] of Object.entries(entries)) {
+      if (allowed.includes(key) && value !== undefined) {
+        await this.set(key, value);
+      }
+    }
+  }
+
+  _applyRow(row) {
+    const tz = row.contest_timezone || this._values.timezone || "+05:30";
+
+    if (row.contest_start_time !== undefined) {
+      this._values.startTime = parseStartTime(String(row.contest_start_time), tz);
+      this._values._rawStartTime = String(row.contest_start_time);
+    }
+    if (row.contest_timezone !== undefined) {
+      this._values.timezone = String(row.contest_timezone);
+    }
+    if (row.contest_duration !== undefined) {
+      this._values.duration = parseFloat(row.contest_duration) * 60 * 1000;
+    }
+    if (row.submission_rate_limit !== undefined) {
+      this._values.rateLimit = parseInt(row.submission_rate_limit, 10) * 1000;
+    }
+    if (row.bingo_grid !== undefined) {
+      this._values.bingoGrid = row.bingo_grid.toString();
+    }
+  }
+
+  getBingoGrid() {
+    const str = this._values.bingoGrid;
+    if (str) {
+      const arr = str.split(",").map(Number).filter(n => !isNaN(n));
+      if (arr.length === 25) return arr;
+    }
+    return DEFAULT_BINGO_GRID;
+  }
+}
+
+module.exports = { ContestSettings };
