@@ -18,17 +18,36 @@ class ContestSettings {
   }
 
   // Backward-compatible property access (used by pipeline and server.js)
-  get startTime() { return this._values.startTime ?? 0; }
-  get duration() { return this._values.duration ?? 90 * 60 * 1000; }
-  get rateLimit() { return this._values.rateLimit ?? 30 * 1000; }
-  get timezone() { return this._values.timezone ?? "+05:30"; }
+  // Fallback chain: DB value → env var → hardcoded default
+  get startTime() {
+    if (this._values.startTime != null) return this._values.startTime;
+    return parseStartTime(process.env.CONTEST_START_TIME, process.env.CONTEST_TIMEZONE || "+05:30") || 0;
+  }
+  get duration() {
+    if (this._values.duration != null) return this._values.duration;
+    return (parseFloat(process.env.CONTEST_DURATION) || 90) * 60 * 1000;
+  }
+  get rateLimit() {
+    if (this._values.rateLimit != null) return this._values.rateLimit;
+    return (parseInt(process.env.SUBMISSION_RATE_LIMIT, 10) || 30) * 1000;
+  }
+  get timezone() {
+    return this._values.timezone ?? process.env.CONTEST_TIMEZONE ?? "+05:30";
+  }
 
   get(key) {
-    if (key === "startTime") return this._values.startTime ?? 0;
-    if (key === "duration") return this._values.duration ?? 90 * 60 * 1000;
-    if (key === "rateLimit") return this._values.rateLimit ?? 30 * 1000;
-    if (key === "timezone") return this._values.timezone ?? "+05:30";
+    if (key === "startTime") return this.startTime;
+    if (key === "duration") return this.duration;
+    if (key === "rateLimit") return this.rateLimit;
+    if (key === "timezone") return this.timezone;
     return this._values[key];
+  }
+
+  _sanitize() {
+    // Delete NaN/corrupted values so getter falls back to env → hardcoded default
+    if (this._values.startTime !== undefined && (typeof this._values.startTime !== "number" || isNaN(this._values.startTime))) delete this._values.startTime;
+    if (typeof this._values.duration !== "number" || isNaN(this._values.duration)) delete this._values.duration;
+    if (typeof this._values.rateLimit !== "number" || isNaN(this._values.rateLimit)) delete this._values.rateLimit;
   }
 
   getAll() {
@@ -45,6 +64,7 @@ class ContestSettings {
       const res = await this.db.query("SELECT key, value FROM contest_settings");
       const row = Object.fromEntries(res.rows.map(r => [r.key, r.value]));
       this._applyRow(row);
+      this._sanitize();
       this._loaded = true;
     } catch (err) {
       console.error("[ContestSettings] Failed to load:", err.message);
@@ -63,12 +83,13 @@ class ContestSettings {
     await this.db.query(
       `INSERT INTO contest_settings (key, value, updated_at)
        VALUES ($1, $2, NOW())
-       ON CONFLICT (key) DO UPDATE SET value = $1, updated_at = NOW()`,
+       ON CONFLICT (key) DO UPDATE SET value = $2, updated_at = NOW()`,
       [key, String(value)]
     );
 
     const row = { [key]: String(value) };
     this._applyRow(row);
+    this._sanitize();
   }
 
   async setMany(entries) {
@@ -81,19 +102,21 @@ class ContestSettings {
   }
 
   _applyRow(row) {
-    const tz = row.contest_timezone || this._values.timezone || "+05:30";
+    // Skip values corrupted by prior SQL bug (value === key name)
+    const tz = row.contest_timezone && row.contest_timezone !== "contest_timezone"
+      ? row.contest_timezone
+      : this._values.timezone || "+05:30";
 
-    if (row.contest_start_time !== undefined) {
+    if (row.contest_start_time !== undefined && row.contest_start_time !== "contest_start_time") {
       this._values.startTime = parseStartTime(String(row.contest_start_time), tz);
-      this._values._rawStartTime = String(row.contest_start_time);
     }
-    if (row.contest_timezone !== undefined) {
+    if (row.contest_timezone !== undefined && row.contest_timezone !== "contest_timezone") {
       this._values.timezone = String(row.contest_timezone);
     }
-    if (row.contest_duration !== undefined) {
+    if (row.contest_duration !== undefined && row.contest_duration !== "contest_duration") {
       this._values.duration = parseFloat(row.contest_duration) * 60 * 1000;
     }
-    if (row.submission_rate_limit !== undefined) {
+    if (row.submission_rate_limit !== undefined && row.submission_rate_limit !== "submission_rate_limit") {
       this._values.rateLimit = parseInt(row.submission_rate_limit, 10) * 1000;
     }
     if (row.bingo_grid !== undefined) {

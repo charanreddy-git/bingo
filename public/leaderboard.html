@@ -6,7 +6,7 @@
     <title>Bug Bingo - Leaderboard</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="/leaderboard.css">
 </head>
 <body>
@@ -14,13 +14,9 @@
         <header class="header">
             <div class="header-content">
                 <h1 class="title">Bug Bingo</h1>
-                <p class="subtitle">Live standings for the 60-minute debugging contest.</p>
+                <p class="subtitle">Live standings for the debugging contest.</p>
             </div>
             <div class="timer-container" id="timer-container">
-                <svg class="timer-icon" xmlns="http://www.w3.org/2000/svg" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10"></circle>
-                    <polyline points="12 6 12 12 16 14"></polyline>
-                </svg>
                 <span class="timer-text" id="timer-text">00:00</span>
             </div>
         </header>
@@ -29,19 +25,17 @@
             <div class="table-header">
                 <div class="col rank">Rank</div>
                 <div class="col team">Team Name</div>
-                <div class="col score text-center">Score</div>
-                <div class="col solved text-center">Bugs Solved</div>
-                <div class="col bingos text-center">Bingos</div>
+                <div class="col score">Score</div>
+                <div class="col solved">Bugs</div>
+                <div class="col bingos">Lines</div>
             </div>
-            
+
             <div class="table-body" id="leaderboard-body">
-                <!-- Rows will be populated by JS -->
                 <div class="empty-state">Waiting for contest to begin...</div>
             </div>
         </div>
     </main>
 
-    <!-- Templates -->
     <template id="row-template">
         <div class="row">
             <div class="col rank">
@@ -51,9 +45,9 @@
                 <div class="team-name">Team Name</div>
                 <div class="team-language">Language</div>
             </div>
-            <div class="col score text-center font-mono">0</div>
-            <div class="col solved text-center font-mono text-muted">0</div>
-            <div class="col bingos text-center font-mono text-muted">0</div>
+            <div class="col score">0</div>
+            <div class="col solved">0</div>
+            <div class="col bingos">0</div>
         </div>
     </template>
 

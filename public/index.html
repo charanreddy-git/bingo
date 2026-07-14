@@ -7,17 +7,27 @@
   <meta name="description" content="Bug Bingo: A debugging contest game. Identify bugs, fix them, and complete BINGO patterns.">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=4">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css?v=6">
 </head>
 <body>
 
   <!-- ===================== LANDING SCREEN ===================== -->
   <div id="landing-screen" class="landing-screen">
 
+    <!-- Decorative BINGO letters (watermark) -->
+    <div class="landing-decor" aria-hidden="true">
+      <div class="landing-decor-letters">
+        <span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>
+      </div>
+    </div>
+
     <!-- STEP 1: Title + Countdown -->
     <div class="landing-content" id="landing-step-1">
-      <h1 class="landing-title-main">Bug Bingo</h1>
+      <h1 class="landing-title-main">
+        <span>B</span><span>U</span><span>G</span>
+        <span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>
+      </h1>
       <p class="landing-desc-main">Identify bugs, fix them, and complete BINGO patterns.</p>
 
       <div class="countdown-section-main">
@@ -118,7 +128,7 @@
         <span class="top-title">Bug Bingo</span>
       </div>
       <div class="top-bar-center">
-        <div class="stat timer-stat"><span class="timer-label">⏳ Time Left</span><span id="timer-value" class="stat-val">--:--</span></div>
+        <div class="stat timer-stat"><span class="timer-label">Time Left</span><span id="timer-value" class="stat-val">--:--</span></div>
       </div>
       <div class="top-bar-right">
         <div class="stat"><span class="stat-label">Team</span><span id="team-name-display" class="stat-val">—</span></div>
@@ -126,16 +136,16 @@
       </div>
     </header>
 
-    <button id="detail-close" class="detail-close" aria-label="Close bug detail">×</button>
+    <button id="detail-close" class="detail-close" aria-label="Close bug detail">✕</button>
 
     <aside class="side-panel">
       <div class="side-section">
         <div class="bingo-letters" aria-hidden="true">
-          <span class="bingo-letter" style="--c:#FF6B6B">B</span>
-          <span class="bingo-letter" style="--c:#4ECDC4">I</span>
-          <span class="bingo-letter" style="--c:#45B7D1">N</span>
-          <span class="bingo-letter" style="--c:#A78BFA">G</span>
-          <span class="bingo-letter" style="--c:#F59E0B">O</span>
+          <span class="bingo-letter" data-letter="B">B</span>
+          <span class="bingo-letter" data-letter="I">I</span>
+          <span class="bingo-letter" data-letter="N">N</span>
+          <span class="bingo-letter" data-letter="G">G</span>
+          <span class="bingo-letter" data-letter="O">O</span>
         </div>
         <div class="mission-card">
           <p class="mission-label">Solved</p>
@@ -195,7 +205,7 @@
       <div class="panel-header editor-header">
         <span class="panel-label">Editor</span>
         <div style="display: flex; gap: 8px;">
-          <button id="reset-btn" class="run-btn" style="background: #334155; color: #e2e8f0; display: none;" title="Reset Code">
+          <button id="reset-btn" class="run-btn" style="background: transparent; color: #8B949E; border: none; display: none;" title="Reset Code">
             <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
               <path d="M3 3v5h5"></path>
@@ -213,8 +223,7 @@
   <!-- ===================== WIN / FINISH OVERLAY ===================== -->
   <div id="win-celebration" class="win-overlay">
     <div class="win-card">
-      <div class="trophy">🏁</div>
-      <h2 class="win-heading">Contest Finished</h2>
+      <div class="win-heading">Contest Finished</div>
       <p class="win-sub">The contest has ended. Thank you for participating!</p>
       <div class="win-stats">
         <div class="win-stat"><span class="ws-label">Team</span><div><span id="final-team" class="ws-val">—</span></div></div>
@@ -231,9 +240,9 @@
   <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
   <script src="data/languages.js"></script>
   <script src="utils/toast.js"></script>
-  <script src="components/editor.js?v=4"></script>
-  <script src="components/game.js?v=4"></script>
-  <script src="components/resizer.js?v=4"></script>
-  <script src="app.js?v=4"></script>
+  <script src="components/editor.js?v=5"></script>
+  <script src="components/game.js?v=5"></script>
+  <script src="components/resizer.js?v=5"></script>
+  <script src="app.js?v=5"></script>
 </body>
 </html>
