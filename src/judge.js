@@ -96,9 +96,4 @@ async function runTestCase(fullCode, languageId, stdin, expectedOutput, retries 
   }
 }
 
-function buildProgram(userCode, bugData, language) {
-  // Return the code as-is since the new format uses standard input for testing
-  return userCode;
-}
-
-module.exports = { runTestCase, buildProgram, JUDGE0_HOST };
+module.exports = { runTestCase, JUDGE0_HOST };

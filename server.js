@@ -1,12 +1,4 @@
 const path = require("path");
-const { loadContestEnv } = require("./src/env");
-
-// Load non-secret contest config (contest.env is committed to git)
-// Secrets (DATABASE_URL, API keys) live in .env which is gitignored and
-// auto-loaded by Bun. contest.env values are only applied if not already set
-// by .env or the host environment.
-loadContestEnv();
-
 
 const { initDB } = require("./src/db");
 const { handleApiRequest, settings } = require("./src/api");

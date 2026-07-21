@@ -753,8 +753,8 @@
           <div class="settings-grid">
             <div class="field-group">
               <label class="field-label">Contest Start Time</label>
-              <input id="f-start-time" class="admin-input" placeholder="DD-MM-YYYYTHH:MM:SS" />
-              <span class="field-hint">Format: 11-07-2026T14:52:00</span>
+              <input id="f-start-time" class="admin-input" type="datetime-local" />
+              <span class="field-hint">Local date &amp; time — timezone offset below is applied on top</span>
             </div>
             <div class="field-group">
               <label class="field-label">Timezone Offset</label>
@@ -810,8 +810,64 @@
         <div class="ide-card">
           <div class="ide-card-header">
             <span>Problem Bank</span>
-            <span style="font-weight:normal;text-transform:none;font-size:0.78rem;">Toggle cells to enable/disable</span>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <span style="font-weight:normal;text-transform:none;font-size:0.78rem;color:var(--text-muted);">Toggle to enable/disable</span>
+              <button id="create-q-btn" class="btn-ide-primary" style="padding:6px 14px;font-size:0.8rem;">+ New Problem</button>
+            </div>
           </div>
+
+          <!-- Create Problem Form (hidden by default) -->
+          <div id="create-q-form" style="display:none;margin-bottom:20px;padding:20px;background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-card);">
+            <h4 style="font-family:var(--font-display);font-size:0.82rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-secondary);margin-bottom:16px;">Create New Problem</h4>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div class="field-group">
+                <label class="field-label">Title *</label>
+                <input id="cq-title" class="admin-input" placeholder="Problem title" />
+              </div>
+              <div class="field-group">
+                <label class="field-label">Difficulty</label>
+                <select id="cq-difficulty" class="admin-input" style="cursor:pointer;">
+                  <option value="Easy">Easy</option>
+                  <option value="Medium" selected>Medium</option>
+                  <option value="Hard">Hard</option>
+                </select>
+              </div>
+            </div>
+            <div class="field-group" style="margin-top:14px;">
+              <label class="field-label">Problem Statement *</label>
+              <textarea id="cq-statement" class="admin-input" rows="4" placeholder="Describe the problem…"></textarea>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;">
+              <div class="field-group">
+                <label class="field-label">Input Format</label>
+                <textarea id="cq-input-format" class="admin-input" rows="3" placeholder="Describe the input format…"></textarea>
+              </div>
+              <div class="field-group">
+                <label class="field-label">Output Format</label>
+                <textarea id="cq-output-format" class="admin-input" rows="3" placeholder="Describe the output format…"></textarea>
+              </div>
+            </div>
+            <div class="field-group" style="margin-top:14px;">
+              <label class="field-label">Constraints</label>
+              <textarea id="cq-constraints" class="admin-input" rows="3" placeholder="Value ranges, limits, etc."></textarea>
+            </div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;">
+              <div class="field-group">
+                <label class="field-label">Sample Input</label>
+                <textarea id="cq-sample-input" class="admin-input" rows="3" placeholder="Sample input…" style="font-family:var(--font-mono);"></textarea>
+              </div>
+              <div class="field-group">
+                <label class="field-label">Sample Output</label>
+                <textarea id="cq-sample-output" class="admin-input" rows="3" placeholder="Sample output…" style="font-family:var(--font-mono);"></textarea>
+              </div>
+            </div>
+            <div style="margin-top:18px;display:flex;gap:10px;align-items:center;">
+              <button id="cq-submit-btn" class="btn-ide-primary">Create Problem</button>
+              <button id="cq-cancel-btn" class="btn-ide-danger">Cancel</button>
+              <span id="cq-status" style="font-size:0.84rem;"></span>
+            </div>
+          </div>
+
           <div id="questions-list" style="display:flex;flex-direction:column;gap:8px;">
             <div style="color:var(--text-muted);padding:20px 0;">Loading problems…</div>
           </div>
@@ -867,536 +923,6 @@
 
   <div id="admin-toast"></div>
 
-  <script>
-    let ADMIN_KEY = '';
-
-    function showToast(msg, type = 'toast-ok') {
-      const el = document.createElement('div');
-      el.className = `toast-msg ${type}`;
-      el.textContent = msg;
-      document.getElementById('admin-toast').appendChild(el);
-      setTimeout(() => el.remove(), 3500);
-    }
-
-    async function apiRequest(url, options = {}) {
-      const headers = { 'x-admin-key': ADMIN_KEY, ...options.headers };
-      const res = await fetch(url, { ...options, headers });
-      if (res.status === 401) throw new Error('Unauthorized');
-      return res;
-    }
-
-    // Login
-    document.getElementById('login-btn').addEventListener('click', async () => {
-      const key = document.getElementById('admin-key-input').value.trim();
-      if (!key) {
-        document.getElementById('login-error').textContent = 'Please enter an admin key.';
-        return;
-      }
-      document.getElementById('login-btn').textContent = 'Verifying…';
-      try {
-        const res = await fetch('/api/admin/settings', { headers: { 'x-admin-key': key } });
-        if (res.status === 401) throw new Error('Invalid ADMIN_SECRET_KEY');
-        ADMIN_KEY = key;
-        document.getElementById('login-screen').style.display = 'none';
-        document.getElementById('dashboard').style.display = 'flex';
-        await refreshDashboard();
-      } catch (err) {
-        document.getElementById('login-error').textContent = err.message;
-      } finally {
-        document.getElementById('login-btn').textContent = 'Access Dashboard';
-      }
-    });
-
-    document.getElementById('admin-key-input').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') document.getElementById('login-btn').click();
-    });
-
-    document.getElementById('logout-btn').addEventListener('click', () => {
-      ADMIN_KEY = '';
-      document.getElementById('dashboard').style.display = 'none';
-      document.getElementById('login-screen').style.display = 'flex';
-    });
-
-    // Tab Navigation
-    document.querySelectorAll('.admin-tab').forEach((tab) => {
-      tab.addEventListener('click', () => {
-        document.querySelectorAll('.admin-tab').forEach((t) => t.classList.remove('active'));
-        document.querySelectorAll('.admin-panel').forEach((p) => p.classList.remove('active'));
-        tab.classList.add('active');
-        document.getElementById(`panel-${tab.dataset.panel}`).classList.add('active');
-
-        if (tab.dataset.panel === 'questions') loadQuestions();
-        if (tab.dataset.panel === 'teams') loadTeams();
-        if (tab.dataset.panel === 'settings') loadSettingsForm();
-        if (tab.dataset.panel === 'grid') loadGridEditor();
-      });
-    });
-
-    // Refresh Overview Data
-    async function refreshDashboard() {
-      try {
-        const [statusRes, teamsRes, qRes] = await Promise.all([
-          fetch('/api/contest_status').then((r) => r.json()),
-          apiRequest('/api/admin/teams').then((r) => r.json()),
-          apiRequest('/api/questions/manifest').then((r) => r.json()),
-        ]);
-
-        const now = Date.now();
-        const start = statusRes.startTime;
-        const end = start + statusRes.duration;
-
-        let statusText = 'Waiting', isLive = false;
-        if (start === 0) statusText = 'Not Configured';
-        else if (now < start) statusText = 'Upcoming';
-        else if (now >= end) statusText = 'Ended';
-        else { statusText = 'LIVE NOW'; isLive = true; }
-
-        document.getElementById('stat-status').textContent = statusText;
-        document.getElementById('stat-status').style.color = isLive ? 'var(--success)' : 'var(--warning)';
-        document.getElementById('status-indicator-dot').classList.toggle('active', isLive);
-        document.getElementById('topbar-contest-status').textContent = statusText;
-
-        document.getElementById('stat-start').textContent = start ? new Date(start).toLocaleString() : 'Not Set';
-        document.getElementById('stat-duration').textContent = `${Math.round(statusRes.duration / 60000)} min`;
-        document.getElementById('stat-rate').textContent = `${statusRes.rateLimit / 1000}s`;
-        document.getElementById('stat-teams').textContent = teamsRes.total || 0;
-        document.getElementById('stat-questions').textContent = qRes.length || 0;
-      } catch (err) {
-        showToast('Error refreshing data: ' + err.message, 'toast-err');
-      }
-    }
-
-    // Load Settings Form
-    async function loadSettingsForm() {
-      try {
-        const res = await apiRequest('/api/admin/settings').then((r) => r.json());
-        const map = Object.fromEntries((res.settings || []).map((r) => [r.key, r.value]));
-        document.getElementById('f-start-time').value = map.contest_start_time || '';
-        document.getElementById('f-timezone').value = map.contest_timezone || '+05:30';
-        document.getElementById('f-duration').value = map.contest_duration || '90';
-        document.getElementById('f-rate').value = map.submission_rate_limit || '30';
-      } catch (err) {
-        showToast('Failed to load settings', 'toast-err');
-      }
-    }
-
-    document.getElementById('save-settings-btn').addEventListener('click', async () => {
-      const btn = document.getElementById('save-settings-btn');
-      const msg = document.getElementById('save-status-msg');
-      btn.disabled = true;
-      btn.textContent = 'Applying…';
-      try {
-        const payload = {
-          contest_start_time: document.getElementById('f-start-time').value.trim(),
-          contest_timezone: document.getElementById('f-timezone').value.trim(),
-          contest_duration: document.getElementById('f-duration').value.trim(),
-          submission_rate_limit: document.getElementById('f-rate').value.trim(),
-        };
-        const res = await apiRequest('/api/admin/settings', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(payload),
-        }).then((r) => r.json());
-
-        if (res.success) {
-          msg.textContent = '✓ Parameters applied immediately';
-          msg.style.color = 'var(--success)';
-          showToast('Contest settings updated live', 'toast-ok');
-          refreshDashboard();
-        } else {
-          throw new Error(res.error || 'Update failed');
-        }
-      } catch (err) {
-        msg.textContent = '✗ ' + err.message;
-        msg.style.color = 'var(--danger)';
-        showToast(err.message, 'toast-err');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Save & Apply Instantly';
-      }
-    });
-
-    // Load Question Bank
-    async function loadQuestions() {
-      const container = document.getElementById('questions-list');
-      container.innerHTML = '<div style="color:var(--text-muted)">Loading problems…</div>';
-      try {
-        const qList = await apiRequest('/api/questions/manifest').then((r) => r.json());
-        container.innerHTML = qList.map((q) => `
-          <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-card);">
-            <div style="display:flex;align-items:center;gap:12px;">
-              <span style="font-family:var(--font-mono);color:var(--text-secondary);width:32px;">#${q.id}</span>
-              <strong style="color:var(--text-bright)">${q.title}</strong>
-              <span class="badge-diff badge-${q.difficulty}">${q.difficulty}</span>
-            </div>
-            <button class="btn-ide-danger" style="${q.is_active === false ? 'border-color:var(--danger);color:var(--danger)' : ''}"
-                    onclick="toggleQuestionStatus(${q.id}, ${q.is_active !== false}, this)">
-              ${q.is_active === false ? 'Disabled' : 'Active'}
-            </button>
-          </div>
-        `).join('');
-      } catch (err) {
-        container.innerHTML = `<div style="color:var(--danger)">Failed to load problems: ${err.message}</div>`;
-      }
-    }
-
-    async function toggleQuestionStatus(id, currentlyActive, btn) {
-      try {
-        await apiRequest(`/api/admin/questions/${id}`, {
-          method: 'PATCH',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ is_active: !currentlyActive }),
-        });
-        showToast(`Problem #${id} ${!currentlyActive ? 'activated' : 'disabled'}`, 'toast-ok');
-        loadQuestions();
-      } catch (err) {
-        showToast('Update failed: ' + err.message, 'toast-err');
-      }
-    }
-
-    // Load Teams
-    async function loadTeams() {
-      const tbody = document.getElementById('teams-tbody');
-      tbody.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted)">Loading teams…</td></tr>';
-      try {
-        const data = await apiRequest('/api/admin/teams').then((r) => r.json());
-        if (!data.teams || data.teams.length === 0) {
-          tbody.innerHTML = '<tr><td colspan="7" style="color:var(--text-muted)">No teams registered yet.</td></tr>';
-          return;
-        }
-        tbody.innerHTML = data.teams.map((t, idx) => `
-          <tr>
-            <td style="font-family:var(--font-mono);color:var(--text-secondary)">#${idx + 1}</td>
-            <td style="font-weight:600;color:var(--text-bright)">${t.team_name}</td>
-            <td><span style="font-family:var(--font-mono);font-size:0.78rem;background:var(--bg-primary);padding:3px 8px;border:1px solid var(--border);border-radius:2px;">${t.language}</span></td>
-            <td style="font-family:var(--font-mono);font-weight:600;color:var(--success)">${t.score}</td>
-            <td style="font-family:var(--font-mono);">${t.solved} / 25</td>
-            <td style="color:var(--text-secondary);font-size:0.8rem;">${t.last_submission ? new Date(t.last_submission).toLocaleTimeString() : '—'}</td>
-            <td>
-              <button class="btn-ide-danger" onclick="resetTeamScore('${t.team_name}')">Reset</button>
-            </td>
-          </tr>
-        `).join('');
-      } catch (err) {
-        tbody.innerHTML = `<tr><td colspan="7" style="color:var(--danger)">Error loading teams: ${err.message}</td></tr>`;
-      }
-    }
-
-    async function resetTeamScore(teamName) {
-      if (!confirm(`Reset score and solved history for team "${teamName}"?`)) return;
-      try {
-        const res = await apiRequest('/api/admin/teams/reset', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ team_name: teamName }),
-        }).then((r) => r.json());
-        if (res.success) {
-          showToast(`Team ${teamName} reset successfully`, 'toast-ok');
-          loadTeams();
-          refreshDashboard();
-        } else {
-          throw new Error(res.error);
-        }
-      } catch (err) {
-        showToast('Reset failed: ' + err.message, 'toast-err');
-      }
-    }
-
-    // ═══════════════════════════════════════════════════════════════════════
-    //  GRID LAYOUT EDITOR
-    // ═══════════════════════════════════════════════════════════════════════
-    let gridState = new Array(25).fill(-1); // -1 = empty cell
-    let gridQuestionsMap = {};               // pid -> { id, title, difficulty, problem_statement, ... }
-    let activeDropdownCell = -1;
-
-    async function loadGridEditor() {
-      try {
-        const data = await apiRequest('/api/admin/grid').then(r => r.json());
-        gridQuestionsMap = data.questions || {};
-
-        // Populate grid state from server
-        if (Array.isArray(data.grid) && data.grid.length === 25) {
-          gridState = data.grid.map(Number);
-        }
-
-        renderGridEditor();
-        renderPoolList();
-      } catch (err) {
-        showToast('Failed to load grid data: ' + err.message, 'toast-err');
-      }
-    }
-
-    function renderGridEditor() {
-      const container = document.getElementById('grid-editor');
-      container.innerHTML = '';
-
-      for (let i = 0; i < 25; i++) {
-        const pid = gridState[i];
-        const q = pid >= 0 ? gridQuestionsMap[pid] : null;
-        const row = Math.floor(i / 5);
-        const col = i % 5;
-        const bingoLetters = 'BINGO';
-
-        const cell = document.createElement('div');
-        cell.className = 'grid-editor-cell' + (q ? ' has-question' : '');
-        cell.dataset.index = i;
-
-        let inner = `<span class="cell-pos">${bingoLetters[col]}${row + 1}</span>`;
-
-        if (q) {
-          const diffClass = `badge-${q.difficulty || 'Medium'}`;
-          inner += `<button class="cell-preview-btn" onclick="event.stopPropagation();openPreview(${pid})" title="Preview">⊙</button>`;
-          inner += `<button class="cell-remove-btn" onclick="event.stopPropagation();removeGridCell(${i})" title="Remove">✕</button>`;
-          inner += `<span class="cell-pid">PID ${pid}</span>`;
-          inner += `<span class="cell-title">${escHtml(q.title || 'Untitled')}</span>`;
-          inner += `<span class="cell-diff ${diffClass}">${q.difficulty || 'Medium'}</span>`;
-        } else {
-          inner += `<span class="cell-empty">Empty</span>`;
-          inner += `<span style="font-size:0.65rem;color:var(--text-muted);">Drag here</span>`;
-        }
-
-        cell.innerHTML = inner;
-
-        // Click to preview
-        if (q) {
-          cell.addEventListener('click', () => openPreview(pid));
-        }
-
-        // Drag & Drop event listeners
-        cell.addEventListener('dragover', (e) => {
-          e.preventDefault(); // Necessary to allow dropping
-          cell.classList.add('drag-over');
-        });
-        cell.addEventListener('dragleave', () => {
-          cell.classList.remove('drag-over');
-        });
-        cell.addEventListener('drop', (e) => {
-          e.preventDefault();
-          cell.classList.remove('drag-over');
-          const draggedPid = Number(e.dataTransfer.getData('text/plain'));
-          if (!isNaN(draggedPid)) {
-            // Check if PID is already in grid
-            const existingIdx = gridState.indexOf(draggedPid);
-            if (existingIdx !== -1) {
-              // Swap
-              gridState[existingIdx] = gridState[i];
-            }
-            gridState[i] = draggedPid;
-            renderGridEditor();
-            renderPoolList();
-          }
-        });
-
-        container.appendChild(cell);
-      }
-    }
-
-    function removeGridCell(index) {
-      gridState[index] = -1;
-      renderGridEditor();
-      renderPoolList();
-    }
-
-    function renderPoolList() {
-      const container = document.getElementById('grid-pool-list');
-      const usedPids = new Set(gridState.filter(p => p >= 0));
-
-      const allPids = Object.keys(gridQuestionsMap).map(Number).sort((a, b) => a - b);
-      if (allPids.length === 0) {
-        container.innerHTML = '<div style="color:var(--text-muted);padding:12px 0;">No questions found in database.</div>';
-        return;
-      }
-
-      const elements = allPids.map(pid => {
-        const q = gridQuestionsMap[pid];
-        const used = usedPids.has(pid);
-        const diffClass = `badge-${q.difficulty || 'Medium'}`;
-
-        const item = document.createElement('div');
-        item.className = `pool-question-item ${used ? 'used' : ''}`;
-        item.draggable = !used;
-        item.dataset.pid = pid;
-
-        item.innerHTML = `
-          <span class="pq-pid">#${pid}</span>
-          <span class="pq-title">${escHtml(q.title || 'Untitled')}</span>
-          <span class="pq-diff badge-diff ${diffClass}">${q.difficulty || 'M'}</span>
-          <button class="pq-preview" onclick="event.stopPropagation();openPreview(${pid})" title="Preview question">⊙</button>
-        `;
-
-        item.addEventListener('dragstart', (e) => {
-          e.dataTransfer.setData('text/plain', pid);
-        });
-
-        // Double click to auto-assign to first empty cell
-        item.addEventListener('dblclick', () => {
-          if (used) return;
-          const firstEmpty = gridState.indexOf(-1);
-          if (firstEmpty !== -1) {
-            gridState[firstEmpty] = pid;
-            renderGridEditor();
-            renderPoolList();
-          } else {
-            showToast('Grid is full!', 'toast-err');
-          }
-        });
-
-        return item;
-      });
-
-      container.innerHTML = '';
-      elements.forEach(el => container.appendChild(el));
-    }
-
-    // Randomize Grid
-    document.getElementById('randomize-grid-btn').addEventListener('click', () => {
-      const allPids = Object.keys(gridQuestionsMap).map(Number);
-      const usedPids = new Set(gridState.filter(p => p >= 0));
-      const available = allPids.filter(p => !usedPids.has(p));
-
-      // Fisher-Yates shuffle
-      for (let i = available.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [available[i], available[j]] = [available[j], available[i]];
-      }
-
-      let pIdx = 0;
-      for (let i = 0; i < 25; i++) {
-        if (gridState[i] === -1 && pIdx < available.length) {
-          gridState[i] = available[pIdx++];
-        }
-      }
-
-      renderGridEditor();
-      renderPoolList();
-      showToast('Grid randomized!', 'toast-ok');
-    });
-
-    // Save Grid
-    document.getElementById('save-grid-btn').addEventListener('click', async () => {
-      const emptyCount = gridState.filter(p => p < 0).length;
-      if (emptyCount > 0) {
-        if (!confirm(`${emptyCount} cell(s) are empty. Save anyway?`)) return;
-      }
-      // Fill empty cells with -1 for now; server can handle
-      const gridToSave = gridState.map(p => p >= 0 ? p : 0);
-
-      const btn = document.getElementById('save-grid-btn');
-      btn.disabled = true;
-      btn.textContent = 'Saving…';
-      try {
-        const res = await apiRequest('/api/admin/grid', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ grid: gridToSave }),
-        }).then(r => r.json());
-
-        if (res.success) {
-          showToast('Grid layout saved & applied live!', 'toast-ok');
-          if (res.grid) gridState = res.grid;
-          renderGridEditor();
-          renderPoolList();
-        } else {
-          throw new Error(res.error || 'Save failed');
-        }
-      } catch (err) {
-        showToast('Failed to save grid: ' + err.message, 'toast-err');
-      } finally {
-        btn.disabled = false;
-        btn.textContent = 'Save Grid';
-      }
-    });
-
-    // ═══════════════════════════════════════════════════════════════════════
-    //  QUESTION PREVIEW MODAL
-    // ═══════════════════════════════════════════════════════════════════════
-    function openPreview(pid) {
-      const q = gridQuestionsMap[pid];
-      if (!q) {
-        showToast('Question data not loaded', 'toast-err');
-        return;
-      }
-
-      document.getElementById('preview-title').textContent = q.title || 'Untitled';
-      document.getElementById('preview-pid').textContent = `PID #${pid}`;
-
-      const diffEl = document.getElementById('preview-diff');
-      diffEl.textContent = q.difficulty || 'Medium';
-      diffEl.className = `badge-diff badge-${q.difficulty || 'Medium'}`;
-
-      // Build body
-      const body = document.getElementById('preview-body');
-      let html = '';
-
-      function section(title, content, preformatted) {
-        if (!content) return '';
-        const rendered = preformatted
-          ? `<pre>${escHtml(content)}</pre>`
-          : simpleMarkdown(content);
-        return `<div class="p-section"><h4>${title}</h4>${rendered}</div>`;
-      }
-
-      html += section('Problem Statement', q.problem_statement);
-      html += section('Input Format', q.input_format);
-      html += section('Output Format', q.output_format);
-      html += section('Constraints', q.constraints);
-
-      if (q.sample_input) {
-        html += `<div class="p-section">
-          <h4>Sample Input</h4>
-          <pre>${escHtml(q.sample_input)}</pre>
-        </div>`;
-      }
-      if (q.sample_output) {
-        html += `<div class="p-section">
-          <h4>Sample Output</h4>
-          <pre>${escHtml(q.sample_output)}</pre>
-        </div>`;
-      }
-
-      body.innerHTML = html || '<p style="color:var(--text-muted)">No problem details available.</p>';
-
-      document.getElementById('preview-overlay').classList.add('open');
-    }
-
-    function closePreview() {
-      document.getElementById('preview-overlay').classList.remove('open');
-    }
-
-    document.getElementById('preview-close-btn').addEventListener('click', closePreview);
-    document.getElementById('preview-overlay').addEventListener('click', (e) => {
-      if (e.target.id === 'preview-overlay') closePreview();
-    });
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape') {
-        closePreview();
-        closeDropdown();
-      }
-    });
-
-    // Simple markdown parser (handles **, `, ```, lists, headings)
-    function simpleMarkdown(text) {
-      if (!text) return '';
-      let html = escHtml(text);
-      // Code blocks
-      html = html.replace(/```([\s\S]*?)```/g, '<pre>$1</pre>');
-      // Inline code
-      html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
-      // Bold
-      html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-      // Italic
-      html = html.replace(/\*([^*]+)\*/g, '<em>$1</em>');
-      // Line breaks
-      html = html.replace(/\n/g, '<br>');
-      return `<div>${html}</div>`;
-    }
-
-    function escHtml(str) {
-      if (!str) return '';
-      const d = document.createElement('div');
-      d.textContent = str;
-      return d.innerHTML;
-    }
-  </script>
+  <script type="module" src="admin/app.js"></script>
 </body>
 </html>

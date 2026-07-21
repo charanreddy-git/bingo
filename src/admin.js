@@ -9,8 +9,62 @@ function requireAdmin(req) {
 async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmManifestCache }) {
   const url = new URL(req.url);
 
+  // POST /api/admin/questions — create a new question
+  if (url.pathname === "/api/admin/questions" && req.method === "POST") {
+    const auth = requireAdmin(req);
+    if (!auth.authorized) return new Response("Unauthorized", { status: 401 });
+
+    try {
+      const body = await req.json();
+      if (!body.title || !body.problem_statement) {
+        return Response.json({ error: "title and problem_statement are required" }, { status: 400 });
+      }
+
+      // Auto-assign next ID
+      const maxRes = await pool.query("SELECT COALESCE(MAX(id), -1) + 1 AS next_id FROM questions");
+      const newId = maxRes.rows[0].next_id;
+
+      await pool.query(
+        `INSERT INTO questions (id, title, difficulty, is_active, problem_statement, input_format, output_format, constraints, sample_input, sample_output, explanation, note, test_input, expected_output)
+         VALUES ($1, $2, $3, TRUE, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
+        [
+          newId,
+          body.title,
+          body.difficulty || "Medium",
+          body.problem_statement,
+          body.input_format || null,
+          body.output_format || null,
+          body.constraints || null,
+          body.sample_input || null,
+          body.sample_output || null,
+          body.explanation || null,
+          body.note || null,
+          body.test_input || body.sample_input || "",
+          body.expected_output || body.sample_output || "",
+        ]
+      );
+
+      // Insert starter code templates if provided
+      if (body.starter_code && typeof body.starter_code === "object") {
+        for (const [lang, code] of Object.entries(body.starter_code)) {
+          await pool.query(
+            `INSERT INTO question_templates (question_id, language, buggy_code)
+             VALUES ($1, $2, $3)
+             ON CONFLICT (question_id, language) DO UPDATE SET buggy_code = EXCLUDED.buggy_code`,
+            [newId, lang, code]
+          );
+        }
+      }
+
+      await warmManifestCache();
+      return Response.json({ success: true, id: newId });
+    } catch (err) {
+      return Response.json({ error: err.message }, { status: 500 });
+    }
+  }
+
   // PATCH /api/admin/questions/:id
-  if (url.pathname.startsWith("/api/admin/questions/") && req.method === "PATCH") {
+  if (url.pathname.match(/^\/api\/admin\/questions\/\d+$/) && req.method === "PATCH") {
     const auth = requireAdmin(req);
     if (!auth.authorized) return new Response("Unauthorized", { status: 401 });
 

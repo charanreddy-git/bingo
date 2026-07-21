@@ -114,7 +114,7 @@ const initDB = async () => {
           ON question_templates(question_id, language);
 
       -- Contest settings: key-value store for live admin configuration
-      -- These override contest.env without requiring a server restart.
+      -- Configured via the admin dashboard.
       CREATE TABLE IF NOT EXISTS contest_settings (
           key        VARCHAR(60) PRIMARY KEY,
           value      TEXT        NOT NULL,
@@ -124,10 +124,10 @@ const initDB = async () => {
     `);
     // Seed default settings (only insert if not already present)
     const defaults = [
-      { key: "contest_start_time",   value: process.env.CONTEST_START_TIME  || "", label: "Contest Start Time (DD-MM-YYYYTHH:MM:SS)" },
-      { key: "contest_timezone",     value: process.env.CONTEST_TIMEZONE    || "+05:30", label: "Timezone offset (e.g. +05:30)" },
-      { key: "contest_duration",     value: process.env.CONTEST_DURATION    || "90",     label: "Duration (minutes)" },
-      { key: "submission_rate_limit",value: process.env.SUBMISSION_RATE_LIMIT|| "30",    label: "Rate limit (seconds between submissions)" },
+      { key: "contest_start_time",   value: "",       label: "Contest Start Time (DD-MM-YYYYTHH:MM:SS)" },
+      { key: "contest_timezone",     value: "+05:30", label: "Timezone offset (e.g. +05:30)" },
+      { key: "contest_duration",     value: "90",     label: "Duration (minutes)" },
+      { key: "submission_rate_limit",value: "30",    label: "Rate limit (seconds between submissions)" },
       { key: "bingo_grid", value: "8,0,7,1,9,10,12,11,2,3,13,14,4,16,17,5,18,19,21,22,20,6,23,24,15", label: "Bingo Grid Layout (25 comma-separated problem IDs)" },
     ];
     for (const d of defaults) {
@@ -141,13 +141,7 @@ const initDB = async () => {
 
     // Fixup: reset any settings whose value is set to the key name itself
     // (caused by a prior SQL bug: "ON CONFLICT ... SET value = $1" instead of $2)
-    const fixups = {
-      contest_start_time:   process.env.CONTEST_START_TIME  || "",
-      contest_timezone:     process.env.CONTEST_TIMEZONE    || "+05:30",
-      contest_duration:     process.env.CONTEST_DURATION    || "90",
-      submission_rate_limit: process.env.SUBMISSION_RATE_LIMIT || "30",
-    };
-    for (const [key, fallback] of Object.entries(fixups)) {
+    for (const [key, fallback] of Object.entries({ contest_start_time: "", contest_timezone: "+05:30", contest_duration: "90", submission_rate_limit: "30" })) {
       await pool.query(
         `UPDATE contest_settings SET value = $2
          WHERE key = $1 AND (value = '' OR value = key)`,

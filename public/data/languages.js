@@ -1,5 +1,5 @@
 // Language configuration registry
-const LANGUAGES = {
+export const LANGUAGES = {
   python: {
     id: "python",
     name: "Python",
@@ -13,7 +13,6 @@ const LANGUAGES = {
     extension: ".py",
     color: "#3776ab",
     gradient: "linear-gradient(135deg, #3776ab, #ffde57)",
-    dataFile: "data/python-bugs.json",
     judge0Id: 92,
     version: "3.11",
     fileTemplate: (name) =>
@@ -33,7 +32,6 @@ const LANGUAGES = {
     extension: ".c",
     color: "#00599c",
     gradient: "linear-gradient(135deg, #00599c, #659ad2)",
-    dataFile: "data/c-bugs.json",
     judge0Id: 103,
     version: "GCC 14.1.0",
     fileTemplate: (name) =>
@@ -54,7 +52,6 @@ const LANGUAGES = {
     extension: ".cpp",
     color: "#00599c",
     gradient: "linear-gradient(135deg, #004482, #00599c)",
-    dataFile: "data/cpp-bugs.json",
     judge0Id: 105,
     version: "GCC 14.1.0",
     fileTemplate: (name) =>
@@ -77,7 +74,6 @@ const LANGUAGES = {
     extension: ".java",
     color: "#ed8b00",
     gradient: "linear-gradient(135deg, #ed8b00, #5382a1)",
-    dataFile: "data/java-bugs.json",
     judge0Id: 91,
     version: "JDK 17.0.6",
     fileTemplate: (name) =>
