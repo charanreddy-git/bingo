@@ -1,5 +1,9 @@
 // Core Contest Logic
-const Game = {
+import { LANGUAGES } from '../data/languages.js';
+import { Toast } from '../utils/toast.js';
+import { EditorManager } from './editor.js';
+
+export const Game = {
   // State
   teamId: null,
   teamName: null,
@@ -476,10 +480,4 @@ const Game = {
     }, 1000);
   },
 
-  _escapeHtml(str) {
-    // Note: use this for any future raw HTML injection; currently unused.
-    const div = document.createElement('div');
-    div.textContent = str;
-    return div.innerHTML;
-  }
 };

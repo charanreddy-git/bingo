@@ -138,11 +138,16 @@ async function handleApiRequest(req, server) {
         return Response.json(leaderboardCache);
 
       const result = await pool.query(`
-        SELECT team_name, language, score, solved
+        SELECT team_name, language, score, solved, solved_ids
         FROM teams
         ORDER BY score DESC, solved DESC, last_submission ASC
       `);
-      const formatted = result.rows.map((row, idx) => ({ rank: idx + 1, ...row }));
+      const grid = settings.getBingoGrid();
+      const formatted = result.rows.map((row, idx) => {
+        const solvedIds = row.solved_ids ? row.solved_ids.split(",").map(Number).filter(n => !isNaN(n)) : [];
+        const bingos = calculateBingoStats(grid, new Set(solvedIds));
+        return { rank: idx + 1, team_name: row.team_name, language: row.language, score: row.score, solved: row.solved, bingos: bingos.lines + bingos.diagonals };
+      });
       leaderboardCache = formatted;
       leaderboardCacheTime = Date.now();
       return Response.json(formatted);

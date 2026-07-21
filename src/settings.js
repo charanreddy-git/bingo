@@ -17,22 +17,21 @@ class ContestSettings {
     this._loaded = false;
   }
 
-  // Backward-compatible property access (used by pipeline and server.js)
-  // Fallback chain: DB value → env var → hardcoded default
+  // Fallback chain: DB value → hardcoded default
   get startTime() {
     if (this._values.startTime != null) return this._values.startTime;
-    return parseStartTime(process.env.CONTEST_START_TIME, process.env.CONTEST_TIMEZONE || "+05:30") || 0;
+    return 0;
   }
   get duration() {
     if (this._values.duration != null) return this._values.duration;
-    return (parseFloat(process.env.CONTEST_DURATION) || 90) * 60 * 1000;
+    return 90 * 60 * 1000;
   }
   get rateLimit() {
     if (this._values.rateLimit != null) return this._values.rateLimit;
-    return (parseInt(process.env.SUBMISSION_RATE_LIMIT, 10) || 30) * 1000;
+    return 30 * 1000;
   }
   get timezone() {
-    return this._values.timezone ?? process.env.CONTEST_TIMEZONE ?? "+05:30";
+    return this._values.timezone ?? "+05:30";
   }
 
   get(key) {

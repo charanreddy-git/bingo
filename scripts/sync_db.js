@@ -8,10 +8,11 @@
  * Usage: bun run scripts/sync_db.js
  */
 
-const { loadDotEnv, loadContestEnv } = require("../src/env");
+const fs = require("fs");
+const path = require("path");
+const { loadDotEnv } = require("../src/env");
 
 loadDotEnv();
-loadContestEnv();
 
 const { pool, initDB } = require("../src/db");
 

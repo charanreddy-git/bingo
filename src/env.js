@@ -26,9 +26,4 @@ function loadDotEnv(filename = ".env") {
   _parseFile(filePath);
 }
 
-function loadContestEnv(filename = "contest.env") {
-  const filePath = path.join(process.cwd(), filename);
-  _parseFile(filePath);
-}
-
-module.exports = { loadDotEnv, loadContestEnv };
+module.exports = { loadDotEnv };

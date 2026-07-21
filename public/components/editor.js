@@ -1,4 +1,4 @@
-const EditorManager = {
+export const EditorManager = {
   _editor: null,
   _currentLanguage: "python",
   _changeListener: null,

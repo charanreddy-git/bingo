@@ -1,5 +1,5 @@
 // Minimal Toast Notification System
-const Toast = {
+export const Toast = {
   _container: null,
 
   _init() {
