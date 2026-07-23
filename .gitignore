@@ -49,3 +49,4 @@ coverage/
 *.tmp
 *branding.json
 _*.mjs
+.aider*
