@@ -23,3 +23,6 @@ Optional: existing installations can import a PRIVATE copy of their legacy quest
 `bun run test` runs Jest unit tests. Verify real PostgreSQL and Judge0 connectivity and end-to-end contest behavior before deployment.
 
 GitHub Actions runs the unit tests and a question-lifecycle smoke test against an isolated PostgreSQL service. The real Judge0 integration still requires a configured Judge0 instance.
+
+### Contest reuse and recovery
+New teams receive a private random recovery code. Save it outside the browser; it can restore the team on another device. Existing teams can generate a code from the registered waiting screen. API authentication now uses Bearer headers; reload old browser tabs after deploying. Set MAX_TEAMS (default 1000) and REGISTRATION_CLOSED=true to control registrations. After a contest ends, use Teams → Archive & reset to archive standings and clear scores while retaining accounts and questions. Download archives and recent submission metadata in the Teams tab. Code drafts are stored locally by team, contest start, language and question; they do not sync across devices.

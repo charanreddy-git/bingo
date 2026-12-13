@@ -1,3 +1,4 @@
+const {teamToken,newRecovery,recoveryHash,adminAuthorized}=require("./auth");
 const crypto = require("crypto");
 const { pool } = require("./db");
 const { calculateBingoStats } = require("./game");
@@ -41,15 +42,18 @@ async function warmManifestCache() {
 // Warm immediately on module load (server already has a DB pool by this point)
 async function initApi(){await settings.load();if(!settings._loaded)throw new Error("Settings unavailable");await warmManifestCache();if(!manifestCache)throw new Error("Question bank unavailable");}
 
+let adminMutation=false,registrationInProgress=false;
 async function handleApiRequest(req, server) {
   const url = new URL(req.url);
 
   // ── Admin routes (delegated) ──────────────────────────────────────────────
   if (url.pathname.startsWith("/api/admin/")) {
-    return await handleAdmin(req, {
-      pool, settings,
-      invalidateLeaderboard, warmManifestCache,
-    }) || new Response("Not found", { status: 404 });
+    const mutation=!["GET","HEAD"].includes(req.method);
+    if(!adminAuthorized(req))return new Response("Unauthorized",{status:401});
+    if(mutation&&adminMutation)return Response.json({error:"Another admin operation is running"},{status:409});
+    if(mutation)adminMutation=true;
+    try{return await handleAdmin(req,{pool,settings,invalidateLeaderboard,warmManifestCache,pipeline})||new Response("Not found",{status:404});}
+    finally{if(mutation)adminMutation=false;}
   }
 
   // ── Health check ──────────────────────────────────────────────────────────
@@ -78,22 +82,43 @@ async function handleApiRequest(req, server) {
     if (team_name.length > 50)
       return Response.json({ error: "Team name must be 50 characters or less" }, { status: 400 });
 
-    const team_id = crypto.randomUUID();
-
-    try {
+    if(settings.startTime&&Date.now()>=settings.startTime+settings.duration)return Response.json({status:"error",error:"Registration closed"},{status:403});
+    if(process.env.REGISTRATION_CLOSED==="true")return Response.json({status:"error",error:"Registration closed"},{status:403});
+    if(registrationInProgress)return Response.json({status:"error",error:"Registration busy; retry shortly"},{status:503});
+    registrationInProgress=true;
+    const team_id=crypto.randomUUID(),recovery_code=newRecovery();
+    try{
+      const limit=Number(process.env.MAX_TEAMS||1000);
+      if(!Number.isSafeInteger(limit)||limit<1)throw new Error("Invalid MAX_TEAMS");
+      const count=await pool.query("SELECT count(*)::int AS n FROM teams");
+      if(count.rows[0].n>=limit)return Response.json({status:"error",error:"Registration limit reached"},{status:403});
       await pool.query(
-        "INSERT INTO teams (team_id, team_name, language) VALUES ($1, $2, $3)",
-        [team_id, team_name.trim(), language]
+        "INSERT INTO teams (team_id,team_name,language,recovery_hash) VALUES ($1,$2,$3,$4)",
+        [team_id,team_name.trim(),language,recoveryHash(recovery_code)]
       );
-      return Response.json({ status: "success", team_id, grid: settings.getBingoGrid() });
+      return Response.json({status:"success",team_id,recovery_code,grid:settings.getBingoGrid()});
     } catch (err) {
-      return Response.json({status:"error",error:err.code==="23505"?"Team name already taken. Use the original browser or contact the organizer.":"Registration failed"},{status:err.code==="23505"?409:500});
-    }
+      return Response.json({status:"error",error:err.code==="23505"?"Team name already taken. Use your recovery code or original browser.":"Registration failed"},{status:err.code==="23505"?409:500});
+    }finally{registrationInProgress=false;}
+  }
+
+  if(url.pathname==="/api/team/recover"&&req.method==="POST"){
+    const body=await req.json(),hash=recoveryHash(body?.recovery_code);
+    if(!hash)return Response.json({error:"Invalid recovery code"},{status:401});
+    const r=await pool.query("SELECT team_id FROM teams WHERE recovery_hash=$1",[hash]);
+    if(!r.rows.length)return Response.json({error:"Invalid recovery code"},{status:401});
+    return Response.json({status:"success",team_id:r.rows[0].team_id});
+  }
+  if(url.pathname==="/api/team/recovery-code"&&req.method==="POST"){
+    const token=teamToken(req);if(!token)return Response.json({error:"Unauthorized"},{status:401});
+    const recovery_code=newRecovery(),r=await pool.query("UPDATE teams SET recovery_hash=$2 WHERE team_id=$1 RETURNING id",[token,recoveryHash(recovery_code)]);
+    if(!r.rows.length)return Response.json({error:"Unauthorized"},{status:401});
+    return Response.json({recovery_code});
   }
 
   // ── Team status ───────────────────────────────────────────────────────────
   if (url.pathname === "/api/team_status" && req.method === "GET") {
-    const team_id = url.searchParams.get("team_id");
+    const team_id = teamToken(req);
     if (!team_id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(team_id))
       return Response.json({ error: "Invalid team_id" }, { status: 400 });
 
@@ -117,7 +142,7 @@ async function handleApiRequest(req, server) {
         grid: settings.getBingoGrid(),
       });
     } catch (err) {
-      return Response.json({ error: err.message }, { status: 500 });
+      return Response.json({ error: "Service unavailable" }, { status: 500 });
     }
   }
 
@@ -142,13 +167,13 @@ async function handleApiRequest(req, server) {
       leaderboardCacheTime = Date.now();
       return Response.json(formatted);
     } catch (err) {
-      return Response.json({ error: err.message }, { status: 500 });
+      return Response.json({ error: "Service unavailable" }, { status: 500 });
     }
   }
 
   // ── Questions manifest — served from in-memory cache warmed at startup ──────
   if (url.pathname === "/api/questions/manifest" && req.method === "GET") {
-    const isAdmin = process.env.ADMIN_SECRET_KEY && req.headers.get("x-admin-key") === process.env.ADMIN_SECRET_KEY;
+    const isAdmin = adminAuthorized(req);
     if (!isAdmin && (!settings.startTime || Date.now() < settings.startTime)) {
       return new Response("Contest has not started yet.", { status: 403 });
     }
@@ -158,12 +183,12 @@ async function handleApiRequest(req, server) {
       await warmManifestCache();
       return Response.json(isAdmin?(manifestCache||[]):(manifestCache||[]).filter(q=>settings.getBingoGrid().includes(q.id)));
     } catch (err) {
-      return Response.json({ error: err.message }, { status: 500 });
+      return Response.json({ error: "Service unavailable" }, { status: 500 });
     }
   }
 
   if (url.pathname.startsWith("/api/questions/") && req.method === "GET") {
-    const isAdmin = process.env.ADMIN_SECRET_KEY && req.headers.get("x-admin-key") === process.env.ADMIN_SECRET_KEY;
+    const isAdmin = adminAuthorized(req);
     if (!isAdmin && (!settings.startTime || Date.now() < settings.startTime)) {
       return new Response("Contest has not started yet.", { status: 403 });
     }
@@ -199,7 +224,7 @@ async function handleApiRequest(req, server) {
         }
         return Response.json(result.rows[0]);
       } catch (err) {
-        return Response.json({ error: err.message }, { status: 500 });
+        return Response.json({ error: "Service unavailable" }, { status: 500 });
       }
     }
   }
@@ -207,7 +232,8 @@ async function handleApiRequest(req, server) {
   // ── Submit ────────────────────────────────────────────────────────────────
   if (url.pathname === "/api/judge/submit" && req.method === "POST") {
     const body = await req.json();
-    const { code, language_id, team_id } = body;
+    const {code,language_id}=body;
+    const team_id=teamToken(req);
     const pid = body.pid;
     if(typeof code!=="string"||!code.trim()||code.length>100000||![92,103,105,91].includes(language_id)||!Number.isSafeInteger(pid)||pid<0||pid>2147483647||typeof team_id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(team_id)){
       return Response.json(

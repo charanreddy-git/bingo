@@ -150,6 +150,7 @@ registerBtn?.addEventListener('click', async () => {
     const data = await res.json();
     if (data.status === 'success') {
       localStorage.setItem('team_id', data.team_id);
+      if(data.recovery_code)prompt('Save this private recovery code somewhere safe. It restores your team on another browser.',data.recovery_code);
       teamId = data.team_id;
       const now = Date.now();
       if (now >= contestStartTime && contestStartTime > 0) {
@@ -173,6 +174,22 @@ registerBtn?.addEventListener('click', async () => {
   }
 });
 
+document.getElementById('recover-team-btn')?.addEventListener('click',async()=>{
+  const code=prompt('Enter your private recovery code');if(!code)return;
+  try{
+    const res=await fetch('/api/team/recover',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({recovery_code:code.trim()})});
+    const data=await res.json();if(!res.ok)throw Error(data.error);
+    localStorage.setItem('team_id',data.team_id);location.reload();
+  }catch(e){Toast.error(e.message||'Recovery failed');}
+});
+document.getElementById('recovery-code-btn')?.addEventListener('click',async()=>{
+  if(!teamId||!confirm('Replace your old recovery code?'))return;
+  try{
+    const res=await fetch('/api/team/recovery-code',{method:'POST',headers:{Authorization:'Bearer '+teamId}});
+    const data=await res.json();if(!res.ok)throw Error(data.error);
+    prompt('Save this new private recovery code.',data.recovery_code);
+  }catch(e){Toast.error(e.message||'Could not create recovery code');}
+});
 document.getElementById('team-name')?.addEventListener('keydown', e => {
   if (e.key === 'Enter') registerBtn?.click();
 });
