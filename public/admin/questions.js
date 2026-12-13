@@ -6,7 +6,8 @@ async function json(url,options){const r=await apiRequest(url,options),d=await r
 function fill(q={}){
   editing=q.id??null;
   for(const [k,id] of Object.entries(fields))input(id).value=q[k]??(k==='difficulty'?'Medium':'');
-  for(const l of langs)input('code-'+l).value=q.starter_code?.[l]??'';
+  for(const l of langs){input('code-'+l).value=q.starter_code?.[l]??'';input('ref-'+l).value='';}
+  input('validation').textContent=q.validation_hash?'Previously validated. Changing tests or buggy code requires new validation.':'Not yet validated. Provide reference solutions before activating.';
   for(const f of ['test-input','expected-output'])input(f+'-file').value='';
   input('active').checked=q.is_active===true;input('heading').textContent=editing===null?'Create New Problem':'Edit Problem #'+editing;
   input('submit-btn').textContent='Save Problem';input('status').textContent='';el('create-q-form').style.display='block';
@@ -18,7 +19,7 @@ export async function loadQuestions(){
     if(!qs.length)root.textContent='No questions yet. Create your first problem.';
     for(const q of qs){
       const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border)';
-      const label=document.createElement('span');label.style.flex='1';label.textContent='#'+q.id+' · '+q.title+' · '+q.difficulty+' · '+(q.is_active?'Active':'Inactive');
+      const label=document.createElement('span');label.style.flex='1';label.textContent='#'+q.id+' · '+q.title+' · '+q.difficulty+' · '+(q.is_active?'Active':'Inactive')+' · '+(q.validated?'Validated':'Not validated');
       const edit=document.createElement('button');edit.className='btn-ide-primary';edit.textContent='Edit';
       edit.onclick=async()=>{edit.disabled=true;try{fill(await json('/api/admin/questions/'+q.id));el('create-q-form').scrollIntoView();}catch(e){showToast(e.message,'toast-err');}finally{edit.disabled=false;}};
       const toggle=document.createElement('button');toggle.className='btn-ide-danger';toggle.textContent=q.is_active?'Disable':'Activate';
@@ -34,6 +35,8 @@ export function wireCreateForm(){
   input('submit-btn').onclick=async()=>{const btn=input('submit-btn');btn.disabled=true;input('status').textContent='Saving…';
     const data=Object.fromEntries(Object.entries(fields).map(([k,id])=>[k,input(id).value]));
     data.starter_code=Object.fromEntries(langs.map(l=>[l,input('code-'+l).value]));data.is_active=input('active').checked;
+    const refs=Object.fromEntries(langs.map(l=>[l,input('ref-'+l).value]));
+    if(Object.values(refs).some(v=>v.trim())){data.reference_solutions=refs;input('status').textContent='Validating reference solutions…';}
     try{const r=await json('/api/admin/questions'+(editing===null?'':'/'+editing),{method:editing===null?'POST':'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});showToast('Problem #'+r.id+' saved','toast-ok');el('create-q-form').style.display='none';editing=null;await loadQuestions();}
     catch(e){input('status').textContent=e.message;showToast(e.message,'toast-err');}finally{btn.disabled=false;}
   };

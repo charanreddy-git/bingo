@@ -100,6 +100,7 @@ const initDB = async () => {
       ALTER TABLE questions ADD COLUMN IF NOT EXISTS sample_output      TEXT;
       ALTER TABLE questions ADD COLUMN IF NOT EXISTS explanation        TEXT;
       ALTER TABLE questions ADD COLUMN IF NOT EXISTS note               TEXT;
+      ALTER TABLE questions ADD COLUMN IF NOT EXISTS validation_hash TEXT;
 
 
       CREATE TABLE IF NOT EXISTS question_templates (

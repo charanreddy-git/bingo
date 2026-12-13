@@ -1,3 +1,4 @@
+const {createHash}=require("crypto");
 const LANGS = ["python","c","cpp","java"];
 const FIELDS = ["title","difficulty","problem_statement","input_format","output_format","constraints","sample_input","sample_output","explanation","note","test_input","expected_output"];
 class QuestionError extends Error { constructor(message,status=400){super(message);this.status=status;} }
@@ -16,7 +17,23 @@ async function detail(db,id){
   const t=await db.query("SELECT language,buggy_code FROM question_templates WHERE question_id=$1",[id]);
   return {...r.rows[0],starter_code:Object.fromEntries(t.rows.map(x=>[x.language,x.buggy_code]))};
 }
-async function save(pool,body,id,grid){
+function fingerprint(q,t){
+  return createHash("sha256").update(JSON.stringify([q.test_input,q.expected_output,...LANGS.map(l=>t[l]??"")])).digest("hex");
+}
+async function verifyQuestion(q,t,references,judge){
+  validate(q,t,true);
+  const ids={python:92,c:103,cpp:105,java:91};
+  if(!references||!LANGS.every(l=>typeof references[l]==="string"&&references[l].trim()&&references[l].length<=100000))throw new QuestionError("Provide reference solutions for all four languages");
+  // All four reference solutions must pass the hidden input/output.
+  const results=await Promise.allSettled(LANGS.map(l=>judge.runTestCase(references[l],ids[l],q.test_input,q.expected_output)));
+  for(let i=0;i<LANGS.length;i++){
+    const r=results[i],l=LANGS[i];
+    if(r.status==="rejected")throw new QuestionError("Judge unavailable while validating "+l,503);
+    if(r.value.status?.id!==3)throw new QuestionError("Reference solution failed in "+l+" (judge status "+r.value.status?.id+")");
+  }
+  return fingerprint(q,t);
+}
+async function save(pool,body,id,grid,verifiedHash=null){
   if(!body||typeof body!=="object"||Array.isArray(body))throw new QuestionError("Invalid question");
   if(body.is_active!==undefined&&typeof body.is_active!=="boolean")throw new QuestionError("Invalid active status");
   if(body.starter_code!==undefined&&(!body.starter_code||typeof body.starter_code!=="object"||Array.isArray(body.starter_code)))throw new QuestionError("Invalid starter code");
@@ -30,12 +47,16 @@ async function save(pool,body,id,grid){
     const t={...old.starter_code,...body.starter_code},active=body.is_active??old.is_active;
     if(!active&&id!==null&&grid.includes(id))throw new QuestionError("Replace this question on the saved grid before disabling");
     validate(q,t,active);
+    const hash=fingerprint(q,t),oldHash=fingerprint(old,old.starter_code);
+    const validationHash=verifiedHash===hash?hash:(old.validation_hash===hash?hash:null);
+    const unchangedLegacy=old.is_active===true&&hash===oldHash&&!old.validation_hash;
+    if(active&&!validationHash&&!unchangedLegacy)throw new QuestionError("Validate all reference solutions before activating or changing judging data");
     if(id===null){
       id=(await db.query("SELECT COALESCE(MAX(id),-1)+1 AS id FROM questions")).rows[0].id;
-      const cols=["id","is_active",...FIELDS],values=[id,active,...FIELDS.map(k=>q[k]??null)];
+      const cols=["id","is_active","validation_hash",...FIELDS],values=[id,active,validationHash,...FIELDS.map(k=>q[k]??null)];
       await db.query("INSERT INTO questions ("+cols.join(",")+") VALUES ("+values.map((_,i)=>"$"+(i+1)).join(",")+")",values);
     }else{
-      const cols=["is_active",...FIELDS],values=[active,...FIELDS.map(k=>q[k]??null),id];
+      const cols=["is_active","validation_hash",...FIELDS],values=[active,validationHash,...FIELDS.map(k=>q[k]??null),id];
       await db.query("UPDATE questions SET "+cols.map((k,i)=>k+"=$"+(i+1)).join(",")+",updated_at=NOW() WHERE id=$"+values.length,values);
     }
     for(const [l,v] of Object.entries(t))await db.query("INSERT INTO question_templates(question_id,language,buggy_code) VALUES($1,$2,$3) ON CONFLICT(question_id,language) DO UPDATE SET buggy_code=EXCLUDED.buggy_code",[id,l,v]);
@@ -47,4 +68,4 @@ async function validateGrid(db,g){
   const r=await db.query("SELECT id FROM questions WHERE id=ANY($1::int[]) AND is_active=TRUE AND length(trim(expected_output))>0 AND (SELECT count(*) FROM question_templates t WHERE t.question_id=questions.id AND language IN ('python','c','cpp','java') AND length(trim(buggy_code))>0)=4",[g]);
   if(r.rows.length!==25)throw new QuestionError("All grid questions must be active with hidden output and four starter codes");
 }
-module.exports={QuestionError,validate,detail,save,validateGrid};
+module.exports={QuestionError,validate,detail,save,validateGrid,verifyQuestion,fingerprint};
