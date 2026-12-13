@@ -8,6 +8,7 @@ const PUBLIC_DIR = path.join(process.cwd(), "public");
 
 // Initialize database schema (idempotent — safe to call on every boot)
 async function start(){
+if(!process.env.ADMIN_SECRET_KEY)throw new Error("Set ADMIN_SECRET_KEY before starting");
 await initDB();
 await initApi();
 

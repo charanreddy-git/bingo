@@ -59,9 +59,9 @@ async function handleApiRequest(req, server) {
       const resp = await fetch(`${JUDGE0_HOST}/about`, {
         signal: AbortSignal.timeout(3000),
       });
-      return Response.json({ available: resp.ok, host: JUDGE0_HOST });
+      return Response.json({ available: resp.ok });
     } catch (err) {
-      return Response.json({ available: false, error: err.message });
+      return Response.json({ available: false });
     }
   }
 
@@ -94,8 +94,8 @@ async function handleApiRequest(req, server) {
   // ── Team status ───────────────────────────────────────────────────────────
   if (url.pathname === "/api/team_status" && req.method === "GET") {
     const team_id = url.searchParams.get("team_id");
-    if (!team_id)
-      return Response.json({ error: "Missing team_id" }, { status: 400 });
+    if (!team_id || !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(team_id))
+      return Response.json({ error: "Invalid team_id" }, { status: 400 });
 
     try {
       const result = await pool.query(
@@ -149,7 +149,7 @@ async function handleApiRequest(req, server) {
   // ── Questions manifest — served from in-memory cache warmed at startup ──────
   if (url.pathname === "/api/questions/manifest" && req.method === "GET") {
     const isAdmin = process.env.ADMIN_SECRET_KEY && req.headers.get("x-admin-key") === process.env.ADMIN_SECRET_KEY;
-    if (!isAdmin && settings.startTime > 0 && Date.now() < settings.startTime) {
+    if (!isAdmin && (!settings.startTime || Date.now() < settings.startTime)) {
       return new Response("Contest has not started yet.", { status: 403 });
     }
     if (manifestCache) return Response.json(isAdmin?manifestCache:manifestCache.filter(q=>settings.getBingoGrid().includes(q.id)));
@@ -164,7 +164,7 @@ async function handleApiRequest(req, server) {
 
   if (url.pathname.startsWith("/api/questions/") && req.method === "GET") {
     const isAdmin = process.env.ADMIN_SECRET_KEY && req.headers.get("x-admin-key") === process.env.ADMIN_SECRET_KEY;
-    if (!isAdmin && settings.startTime > 0 && Date.now() < settings.startTime) {
+    if (!isAdmin && (!settings.startTime || Date.now() < settings.startTime)) {
       return new Response("Contest has not started yet.", { status: 403 });
     }
     const parts = url.pathname.split("/");
@@ -209,7 +209,7 @@ async function handleApiRequest(req, server) {
     const body = await req.json();
     const { code, language_id, team_id } = body;
     const pid = body.pid;
-    if(typeof code!=="string"||!code.trim()||code.length>100000||![92,103,105,91].includes(language_id)||!Number.isSafeInteger(pid)||pid<0||pid>2147483647||typeof team_id!=="string"||!/^[0-9a-f-]{36}$/i.test(team_id)){
+    if(typeof code!=="string"||!code.trim()||code.length>100000||![92,103,105,91].includes(language_id)||!Number.isSafeInteger(pid)||pid<0||pid>2147483647||typeof team_id!=="string"||!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(team_id)){
       return Response.json(
         { status: "error", stderr: "Missing required fields" },
         { status: 400 }

@@ -1,4 +1,4 @@
-const DEFAULT_BINGO_GRID = [8, 0, 7, 1, 9, 10, 12, 11, 2, 3, 13, 14, 4, 16, 17, 5, 18, 19, 21, 22, 20, 6, 23, 24, 15];
+const DEFAULT_BINGO_GRID = Array(25).fill(-1);
 
 function parseStartTime(timeStr, tz) {
   if (!timeStr) return 0;
@@ -127,7 +127,7 @@ class ContestSettings {
     const str = this._values.bingoGrid;
     if (str) {
       const arr = str.split(",").map(Number).filter(n => !isNaN(n));
-      if (arr.length === 25) return arr;
+      if (arr.length === 25 && arr.every(Number.isSafeInteger)) return arr;
     }
     return DEFAULT_BINGO_GRID;
   }

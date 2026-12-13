@@ -21,3 +21,5 @@ Optional: existing installations can import a PRIVATE copy of their legacy quest
 ## Tests
 
 `bun run test` runs Jest unit tests. Verify real PostgreSQL and Judge0 connectivity and end-to-end contest behavior before deployment.
+
+GitHub Actions runs the unit tests and a question-lifecycle smoke test against an isolated PostgreSQL service. The real Judge0 integration still requires a configured Judge0 instance.

@@ -62,7 +62,7 @@ function makeFakeJudge(results) {
 
 function makeSettings(overrides = {}) {
   return {
-    startTime: 0,
+    startTime: Date.now() - 1000,
     duration: 90 * 60 * 1000,
     rateLimit: 0,
     ...overrides,
@@ -125,7 +125,7 @@ describe("SubmissionPipeline", () => {
     const db = makeFakeDB({ "team-1": { score: 0, solved: 0, solved_ids: "" } });
     const judge = makeFakeJudge();
     const pipeline = new SubmissionPipeline({
-      db, judge, settings: makeSettings({ rateLimit: 5000 }),
+      db, judge, settings: makeSettings({ rateLimit: 5000, startTime: 1 }),
       bingoGrid: () => DEFAULT_GRID,
       now: () => fakeNow,
     });
@@ -181,3 +181,14 @@ describe("SubmissionPipeline", () => {
 });
 
 
+
+test("unscheduled contest rejects submissions", async () => {
+  const pipeline = new SubmissionPipeline({db:makeFakeDB({}),judge:makeFakeJudge(),settings:makeSettings({startTime:0}),bingoGrid:DEFAULT_GRID});
+  expect((await pipeline.submit({teamId:"team-1",pid:1,code:"x",languageId:92})).status).toBe("error");
+});
+test("off-grid question cannot award points", async () => {
+  const judge=makeFakeJudge(), db=makeFakeDB({"team-1":{score:0,solved:0,solved_ids:""}});
+  const pipeline=new SubmissionPipeline({db,judge,settings:makeSettings(),bingoGrid:DEFAULT_GRID});
+  expect((await pipeline.submit({teamId:"team-1",pid:999,code:"x",languageId:92})).status).toBe("error");
+  expect(judge.callCount()).toBe(0);expect(db._getScore("team-1")).toBe(0);
+});
