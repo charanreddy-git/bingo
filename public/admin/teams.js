@@ -47,3 +47,22 @@ async function resetTeamScore(teamName) {
   }
 }
 window.resetTeamScore = resetTeamScore;
+async function downloadJson(url,name){
+  try{
+    const res=await apiRequest(url),data=await res.json();if(!res.ok)throw Error(data.error);
+    const link=document.createElement('a'),objectUrl=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}));
+    link.href=objectUrl;link.download=name;link.click();setTimeout(()=>URL.revokeObjectURL(objectUrl),1000);
+  }catch(e){showToast(e.message,'toast-err');}
+}
+document.getElementById('download-archives-btn')?.addEventListener('click',()=>downloadJson('/api/admin/contest/archives','bingo-archives.json'));
+document.getElementById('download-submissions-btn')?.addEventListener('click',()=>downloadJson('/api/admin/submissions','bingo-recent-submissions.json'));
+document.getElementById('archive-reset-btn')?.addEventListener('click',async e=>{
+  if(prompt('This archives standings and clears scores for every team. Questions and accounts are kept. Type RESET CONTEST to confirm.')!=='RESET CONTEST')return;
+  e.target.disabled=true;
+  try{
+    const res=await apiRequest('/api/admin/contest/reset',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({confirm:'RESET CONTEST'})});
+    const data=await res.json();if(!res.ok)throw Error(data.error);
+    showToast('Contest archived. Scores reset.','toast-ok');await loadTeams();
+    const {refreshDashboard}=await import('./overview.js');await refreshDashboard();
+  }catch(e){showToast(e.message,'toast-err');}finally{e.target.disabled=false;}
+});

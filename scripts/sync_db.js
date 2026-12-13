@@ -69,6 +69,7 @@ async function syncQuestions() {
          note              = EXCLUDED.note,
          test_input        = EXCLUDED.test_input,
          expected_output   = EXCLUDED.expected_output,
+         validation_hash   = NULL,
          updated_at        = NOW()`,
       [
         pid,

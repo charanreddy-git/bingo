@@ -1,13 +1,9 @@
-const {QuestionError,detail,save,validateGrid}=require("./questions");
-function requireAdmin(req) {
-  const key = req.headers.get("x-admin-key");
-  if (!process.env.ADMIN_SECRET_KEY || key !== process.env.ADMIN_SECRET_KEY) {
-    return { authorized: false };
-  }
-  return { authorized: true };
-}
+const {adminAuthorized}=require("./auth");
+const {QuestionError,detail,save,validateGrid,verifyQuestion}=require("./questions");
+const judge=require("./judge");
+function requireAdmin(req){return {authorized:adminAuthorized(req)};}
 
-async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmManifestCache }) {
+async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmManifestCache,pipeline }) {
   const url = new URL(req.url);
 
   if(!requireAdmin(req).authorized)return new Response("Unauthorized",{status:401});
@@ -18,16 +14,53 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
       if(id!==null&&(!Number.isSafeInteger(id)||id>2147483647))throw new QuestionError("Invalid ID");
       if(req.method==="GET"){
         if(id!==null)return Response.json(await detail(pool,id),{headers:{"Cache-Control":"no-store"}});
-        return Response.json((await pool.query("SELECT id,title,difficulty,is_active FROM questions ORDER BY id")).rows);
+        return Response.json((await pool.query("SELECT id,title,difficulty,is_active,(validation_hash IS NOT NULL) AS validated FROM questions ORDER BY id")).rows);
       }
       if((req.method==="POST"&&id===null)||(req.method==="PATCH"&&id!==null)){
         if(settings.startTime>0&&Date.now()>=settings.startTime&&Date.now()<settings.startTime+settings.duration)throw new QuestionError("Question editing is locked during the contest",409);
-        const savedId=await save(pool,await req.json(),id,settings.getBingoGrid());
+        const body=await req.json();
+        let verified=null;
+        if(body?.reference_solutions){
+          const old=id===null?{difficulty:"Medium",test_input:"",expected_output:"",starter_code:{}}:await detail(pool,id);
+          const merged={...old,...body};
+          verified=await verifyQuestion(merged,{...old.starter_code,...body.starter_code},body.reference_solutions,judge);
+        }
+        if(settings.startTime>0&&Date.now()>=settings.startTime&&Date.now()<settings.startTime+settings.duration)throw new QuestionError("Contest started; editing locked",409);
+        const savedId=await save(pool,body,id,settings.getBingoGrid(),verified);
         await warmManifestCache();return Response.json({success:true,id:savedId});
       }
       return new Response("Method not allowed",{status:405});
     }catch(e){return Response.json({error:e instanceof QuestionError?e.message:"Question operation failed"},{status:e.status||500});}
   }
+  // Archive standings before clearing scores; keep accounts and question bank.
+  if(url.pathname==="/api/admin/contest/reset"&&req.method==="POST"){
+    const body=await req.json();
+    if(body?.confirm!=="RESET CONTEST")return Response.json({error:"Confirmation required"},{status:400});
+    if(!settings.startTime||Date.now()<settings.startTime+settings.duration||pipeline.activeSubmissions.size)return Response.json({error:"Only an ended contest with no pending submissions can be reset"},{status:409});
+    const db=await pool.connect();
+    let archiveId;
+    try{
+      await db.query("BEGIN");
+      const rows=await db.query("SELECT team_name,language,score,solved,solved_ids,last_submission FROM teams ORDER BY score DESC,solved DESC,last_submission ASC");
+      const archive=await db.query("INSERT INTO contest_archives(contest_start_ms,settings,standings) VALUES($1,$2::jsonb,$3::jsonb) RETURNING id",[settings.startTime,JSON.stringify({...settings.getAll(),grid:settings.getBingoGrid()}),JSON.stringify(rows.rows)]);
+      archiveId=archive.rows[0].id;
+      await db.query("UPDATE teams SET score=0,solved=0,solved_ids='',last_submission=NULL,last_attempt_at=NULL");
+      await db.query("UPDATE contest_settings SET value='',updated_at=NOW() WHERE key='contest_start_time'");
+      await db.query("COMMIT");
+    }catch(e){await db.query("ROLLBACK");return Response.json({error:"Contest reset failed"},{status:500});}
+    finally{db.release();}
+    // Apply committed reset immediately even if a later read fails.
+    settings._applyRow({contest_start_time:""});
+    invalidateLeaderboard();
+    return Response.json({success:true,archive_id:archiveId});
+  }
+  if(url.pathname==="/api/admin/contest/archives"&&req.method==="GET"){
+    return Response.json((await pool.query("SELECT id,archived_at,contest_start_ms,settings,standings FROM contest_archives ORDER BY id DESC LIMIT 100")).rows);
+  }
+  if(url.pathname==="/api/admin/submissions"&&req.method==="GET"){
+    return Response.json((await pool.query("SELECT h.created_at,h.question_id,h.verdict,t.team_name FROM submission_history h JOIN teams t ON t.id=h.team_internal_id WHERE h.contest_start_ms=$1 ORDER BY h.id DESC LIMIT 200",[settings.startTime])).rows);
+  }
+
   // GET/POST /api/admin/settings
   if (url.pathname === "/api/admin/settings") {
     const auth = requireAdmin(req);
@@ -40,7 +73,7 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
         );
         return Response.json({ settings: res.rows, live: settings.getAll() });
       } catch (err) {
-        return Response.json({ error: err.message }, { status: err instanceof QuestionError ? err.status : 500 });
+        return Response.json({ error: err instanceof QuestionError ? err.message : "Admin operation failed" }, { status: err instanceof QuestionError ? err.status : 500 });
       }
     }
 
@@ -59,12 +92,13 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
           const tz=body.contest_timezone||settings.timezone;
           if(!m||!Number.isFinite(Date.parse(m[3]+"-"+m[2]+"-"+m[1]+"T"+m[4]+tz)))throw new QuestionError("Invalid start time");
         }
+        if(settings.startTime&&Date.now()>=settings.startTime+settings.duration)throw new QuestionError("Archive and reset the ended contest before changing settings",409);
         if(body.contest_start_time) await validateGrid(pool,settings.getBingoGrid());
         await settings.setMany(body);
         await settings.reload();
         return Response.json({ success: true, live: settings.getAll() });
       } catch (err) {
-        return Response.json({ error: err.message }, { status: err instanceof QuestionError ? err.status : 500 });
+        return Response.json({ error: err instanceof QuestionError ? err.message : "Admin operation failed" }, { status: err instanceof QuestionError ? err.status : 500 });
       }
     }
   }
@@ -85,7 +119,7 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
 
         return Response.json({ grid, questions: questionsMap });
       } catch (err) {
-        return Response.json({ error: err.message }, { status: err instanceof QuestionError ? err.status : 500 });
+        return Response.json({ error: err instanceof QuestionError ? err.message : "Admin operation failed" }, { status: err instanceof QuestionError ? err.status : 500 });
       }
     }
 
@@ -93,12 +127,13 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
       try {
         const { grid } = await req.json();
         if(settings.startTime>0&&Date.now()>=settings.startTime&&Date.now()<settings.startTime+settings.duration)throw new QuestionError("Grid locked during contest",409);
+        if(settings.startTime&&Date.now()>=settings.startTime+settings.duration)throw new QuestionError("Archive and reset the ended contest before changing grid",409);
         await validateGrid(pool,grid);
         await settings.set("bingo_grid",grid.join(","));
         invalidateLeaderboard();
         return Response.json({ success: true, grid: settings.getBingoGrid() });
       } catch (err) {
-        return Response.json({ error: err.message }, { status: err instanceof QuestionError ? err.status : 500 });
+        return Response.json({ error: err instanceof QuestionError ? err.message : "Admin operation failed" }, { status: err instanceof QuestionError ? err.status : 500 });
       }
     }
   }
@@ -115,7 +150,7 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
       );
       return Response.json({ teams: res.rows, total: res.rowCount });
     } catch (err) {
-      return Response.json({ error: err.message }, { status: err instanceof QuestionError ? err.status : 500 });
+      return Response.json({ error: err instanceof QuestionError ? err.message : "Admin operation failed" }, { status: err instanceof QuestionError ? err.status : 500 });
     }
   }
 
@@ -125,6 +160,7 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
     if (!auth.authorized) return new Response("Unauthorized", { status: 401 });
 
     try {
+      if(settings.startTime||pipeline.activeSubmissions.size)return Response.json({error:"Reset individual teams only before scheduling a contest"},{status:409});
       const { team_name } = await req.json();
       if (!team_name) return Response.json({ error: "team_name required" }, { status: 400 });
       const res = await pool.query(
@@ -136,7 +172,7 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
       invalidateLeaderboard();
       return Response.json({ success: true, reset: res.rows[0].team_name });
     } catch (err) {
-      return Response.json({ error: err.message }, { status: err instanceof QuestionError ? err.status : 500 });
+      return Response.json({ error: err instanceof QuestionError ? err.message : "Admin operation failed" }, { status: err instanceof QuestionError ? err.status : 500 });
     }
   }
 
