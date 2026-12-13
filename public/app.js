@@ -49,6 +49,7 @@ async function fetchContestConfig() {
   }
 }
 
+const editorReady=EditorManager.init('monaco-container');
 await fetchContestConfig();
 setInterval(fetchContestConfig, 15000);
 
@@ -176,7 +177,7 @@ document.getElementById('team-name')?.addEventListener('keydown', e => {
   if (e.key === 'Enter') registerBtn?.click();
 });
 
-await EditorManager.init('monaco-container');
+await editorReady;
 document.getElementById('run-btn')?.addEventListener('click', () => Game.runCode());
 document.getElementById('reset-btn')?.addEventListener('click', () => Game.resetCode());
 document.getElementById('detail-close')?.addEventListener('click', () => Game.closeDetail());
@@ -189,6 +190,7 @@ document.addEventListener('keydown', e => {
 });
 
 async function enterContest(teamId, startTime, duration) {
+  try { await editorReady; } catch { contestEntered=false; Toast.error("Editor failed to load. Refresh to retry."); return false; }
   const success = await Game.start(teamId, startTime, duration);
   if (!success) {
     contestEntered=false;

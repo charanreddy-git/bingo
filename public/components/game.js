@@ -79,6 +79,7 @@ export const Game = {
     if (teamNameDisplay) teamNameDisplay.textContent = this.teamName;
 
     EditorManager.setLanguage(this.languageConfig.monacoId);
+    EditorManager.onChange(()=>this.saveDraft());
     EditorManager.setValue(`// Select a bug from the grid to start debugging...\n// Language: ${this.languageConfig.name}`);
 
     // Reset UI
@@ -118,6 +119,9 @@ export const Game = {
     }
   },
 
+  draftKey(pid){return "bingo:draft:"+this.teamId+":"+this.contestStartTime+":"+this.currentLanguage+":"+pid;},
+  saveDraft(){if(this.activeCellIndex<0||!EditorManager.isReady())return;try{localStorage.setItem(this.draftKey(this.gridIndices[this.activeCellIndex]),EditorManager.getValue());}catch(e){if(!this.draftWarning){this.draftWarning=true;Toast.warning("Local draft storage unavailable");}}},
+  readDraft(pid,fallback){try{return localStorage.getItem(this.draftKey(pid))??fallback;}catch{return fallback;}},
   async selectCell(index) {
     if (this.contestFinished) {
       Toast.warning('Contest is finished!');
@@ -130,6 +134,7 @@ export const Game = {
     const pid = this.gridIndices[index];
     if (this.correctAnswers.has(pid)) return;
 
+    this.saveDraft();
     const version=++this.selectionVersion;
     this.isLoadingQuestion=true;
     this.activeCellIndex=-1;
@@ -193,7 +198,7 @@ export const Game = {
 
     document.getElementById('active-bug').textContent = `Active: Bug #${index + 1}`;
 
-    EditorManager.setValue(bug.code);
+    EditorManager.setValue(this.readDraft(pid,bug.code));
     EditorManager.focus();
 
     document.querySelectorAll('.grid-cell').forEach(c => c.classList.remove('active'));
@@ -222,6 +227,7 @@ export const Game = {
     
     const bug = this.questionCache[pid];
     if (!bug) return;
+    if(!confirm('Discard your edits and reset this question?'))return;
     EditorManager.setValue(bug.code);
     Toast.info('Code reset to original version.');
   },
@@ -276,8 +282,8 @@ export const Game = {
         Toast.error(result.stderr || 'Rate limit exceeded.', 4000);
       } else if (res.status === 403) {
         Toast.error(result.stderr || 'Contest is not active.', 4000);
-      } else if (result.status === 'compilation_error' || result.status === 'wrong_answer') {
-        Toast.error(result.message || 'Wrong Answer', 4000);
+      } else if (['compilation_error','wrong_answer','timeout','runtime_error','judge_error'].includes(result.status)) {
+        Toast.error(result.message || result.stderr || 'Judging failed', 4000);
       } else if (result.status === 'success') {
         Toast.success('Accepted', 4000);
         this.score = result.new_score;

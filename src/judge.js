@@ -1,100 +1,35 @@
-const JUDGE0_HOST = process.env.JUDGE0_HOST || "http://localhost:2358";
-const RAPIDAPI_KEY = process.env.RAPIDAPI_KEY || "";
-const RAPIDAPI_HOST = process.env.RAPIDAPI_HOST || "judge0-ce.p.rapidapi.com";
-
-async function fetchWithTimeout(url, options, timeoutMs = 8000) {
-  const controller = new AbortController();
-  const id = setTimeout(() => controller.abort(), timeoutMs);
-  try {
-    const response = await fetch(url, { ...options, signal: controller.signal });
-    return response;
-  } finally {
-    clearTimeout(id);
-  }
+const JUDGE0_HOST=(process.env.JUDGE0_HOST||"http://localhost:2358").replace(/\/$/,"");
+function judgeHeaders(){
+  const headers={"Content-Type":"application/json"};
+  if(process.env.RAPIDAPI_KEY){headers["x-rapidapi-key"]=process.env.RAPIDAPI_KEY;headers["x-rapidapi-host"]=process.env.RAPIDAPI_HOST||"judge0-ce.p.rapidapi.com";}
+  if(process.env.JUDGE0_AUTH_TOKEN)headers["X-Auth-Token"]=process.env.JUDGE0_AUTH_TOKEN;
+  return headers;
 }
-
-async function runTestCase(fullCode, languageId, stdin, expectedOutput, retries = 2) {
-  const headers = { "Content-Type": "application/json" };
-  if (RAPIDAPI_KEY) {
-    headers["x-rapidapi-key"] = RAPIDAPI_KEY;
-    headers["x-rapidapi-host"] = RAPIDAPI_HOST;
-  }
-
-  const body = {
-    submissions: [
-      {
-        source_code: fullCode,
-        language_id: parseInt(languageId),
-        stdin: stdin || "",
-        expected_output: expectedOutput,
-        enable_network: false,
-        cpu_time_limit: 5,
-        memory_limit: 128000,
-      }
-    ]
-  };
-
-  for (let attempt = 0; attempt <= retries; attempt++) {
-    try {
-      const startTime = Date.now();
-      const createResp = await fetchWithTimeout(
-        `${JUDGE0_HOST}/submissions/batch?base64_encoded=false`,
-        { method: "POST", headers, body: JSON.stringify(body) },
-        8000
-      );
-
-      if (!createResp.ok) {
-        if (createResp.status >= 500 && attempt < retries) {
-          await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
-          continue;
-        }
-        throw new Error(`Judge0 API error: ${createResp.status} ${createResp.statusText}`);
-      }
-
-      const createData = await createResp.json();
-      if (!createData || createData.length === 0 || !createData[0].token) {
-        throw new Error("Invalid response from Judge0 batch creation");
-      }
-      const token = createData[0].token;
-
-      let result;
-      let delay = 200; // Exponential backoff starting at 200ms
-      let polls = 0;
-      const MAX_POLLS = 20; // ~35s max wait (200+400+800+1600+2000×16)
-      while (true) {
-        if (polls++ >= MAX_POLLS) {
-          throw new Error("Judge timeout: submission took too long");
-        }
-        const getResp = await fetchWithTimeout(
-          `${JUDGE0_HOST}/submissions/batch?tokens=${token}&base64_encoded=false`,
-          { headers },
-          8000
-        );
-        if (!getResp.ok) {
-           if (getResp.status >= 500 && attempt < retries) throw new Error("Retry GET");
-           throw new Error(`Judge0 API error on GET: ${getResp.status}`);
-        }
-        const getRespData = await getResp.json();
-        result = getRespData.submissions[0];
-        
-        if (result.status && result.status.id > 2) {
-          const latency = Date.now() - startTime;
-          console.log(`[Judge0] Token: ${token}, Status: ${result.status.id}, Latency: ${latency}ms`);
-          break;
-        }
-        
-        await new Promise((r) => setTimeout(r, delay));
-        delay = Math.min(delay * 2, 2000); // Cap at 2 seconds
-      }
-      return result;
-    } catch (err) {
-      if (attempt === retries) {
-        console.error(`[Judge0] Final failure after ${retries} retries:`, err.message);
-        throw new Error("judge unavailable");
-      }
-      await new Promise(r => setTimeout(r, 1000 * (attempt + 1)));
-    }
-  }
+async function requestJson(url,options,deadline,fetcher){
+  const remaining=deadline-Date.now();
+  if(remaining<=0)throw new Error("Judge deadline exceeded");
+  const res=await fetcher(url,{...options,signal:AbortSignal.timeout(Math.min(8000,remaining))});
+  if(!res.ok){const e=new Error("Judge HTTP "+res.status);e.status=res.status;throw e;}
+  return res.json();
 }
-
-module.exports = { runTestCase, JUDGE0_HOST };
+// Never retry an ambiguous POST. Retry polling the existing token instead.
+async function runTestCase(code,languageId,stdin,expectedOutput,options={}){
+  const fetcher=options.fetcher||fetch,sleep=options.sleep||((ms)=>new Promise(r=>setTimeout(r,ms)));
+  const deadline=Date.now()+60000,headers=judgeHeaders();
+  const body={submissions:[{source_code:code,language_id:languageId,stdin:stdin??"",expected_output:expectedOutput,enable_network:false,cpu_time_limit:5,memory_limit:128000}]};
+  const created=await requestJson(JUDGE0_HOST+"/submissions/batch?base64_encoded=false",{method:"POST",headers,body:JSON.stringify(body)},deadline,fetcher);
+  const token=created?.[0]?.token;if(typeof token!=="string"||!token)throw new Error("Judge did not return a token");
+  let delay=200,failures=0;
+  for(let polls=0;polls<40&&Date.now()<deadline;polls++){
+    try{
+      const data=await requestJson(JUDGE0_HOST+"/submissions/batch?tokens="+encodeURIComponent(token)+"&base64_encoded=false&fields=status,time,compile_output",{headers},deadline,fetcher);
+      const result=data?.submissions?.[0];
+      if(!Number.isInteger(result?.status?.id))throw new Error("Invalid judge response");
+      if(result.status.id>2)return result;
+      failures=0;
+    }catch(e){if((e.status&&e.status<500&&e.status!==429)||++failures>=4)throw e;}
+    await sleep(Math.min(delay,Math.max(0,deadline-Date.now())));delay=Math.min(delay*2,2000);
+  }
+  throw new Error("Judge deadline exceeded");
+}
+module.exports={runTestCase,JUDGE0_HOST,judgeHeaders};

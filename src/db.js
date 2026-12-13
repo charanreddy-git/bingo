@@ -43,6 +43,20 @@ const initDB = async () => {
     // 2. Migrate existing installs: add solved_ids if missing
     await pool.query(`
       ALTER TABLE teams ADD COLUMN IF NOT EXISTS solved_ids TEXT DEFAULT '';
+      ALTER TABLE teams ADD COLUMN IF NOT EXISTS recovery_hash TEXT;
+      ALTER TABLE teams ADD COLUMN IF NOT EXISTS last_attempt_at TIMESTAMPTZ;
+      CREATE UNIQUE INDEX IF NOT EXISTS teams_recovery_hash_idx ON teams(recovery_hash) WHERE recovery_hash IS NOT NULL;
+      CREATE TABLE IF NOT EXISTS submission_history (
+        id BIGSERIAL PRIMARY KEY, contest_start_ms BIGINT NOT NULL,
+        team_internal_id INTEGER NOT NULL REFERENCES teams(id),
+        question_id INTEGER NOT NULL, verdict TEXT NOT NULL,
+        created_at TIMESTAMPTZ DEFAULT NOW()
+      );
+      CREATE INDEX IF NOT EXISTS submission_history_contest_idx ON submission_history(contest_start_ms,created_at DESC);
+      CREATE TABLE IF NOT EXISTS contest_archives (
+        id BIGSERIAL PRIMARY KEY, archived_at TIMESTAMPTZ DEFAULT NOW(),
+        contest_start_ms BIGINT NOT NULL, settings JSONB NOT NULL, standings JSONB NOT NULL
+      );
     `);
 
     // 5. Indexes

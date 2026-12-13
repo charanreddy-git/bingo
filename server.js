@@ -1,6 +1,6 @@
 const path = require("path");
 
-const { initDB } = require("./src/db");
+const { initDB,pool } = require("./src/db");
 const { initApi, handleApiRequest, settings } = require("./src/api");
 
 // Cache the public directory path — avoids repeated process.cwd() calls per request
@@ -35,10 +35,8 @@ Bun.serve({
     const url = new URL(req.url);
 
     if (url.pathname === "/health") {
-      return Response.json({
-        status: "healthy",
-        timestamp: new Date().toISOString(),
-      });
+      try{await pool.query({text:"SELECT 1",query_timeout:2000});return Response.json({status:"healthy"},{headers:{"Cache-Control":"no-store"}});}
+      catch{return Response.json({status:"unhealthy"},{status:503,headers:{"Cache-Control":"no-store"}});}
     }
 
     // Handle API requests

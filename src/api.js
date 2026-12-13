@@ -1,7 +1,7 @@
 const crypto = require("crypto");
 const { pool } = require("./db");
 const { calculateBingoStats } = require("./game");
-const { JUDGE0_HOST } = require("./judge");
+const { JUDGE0_HOST, judgeHeaders } = require("./judge");
 const { SubmissionPipeline, parseSolvedIds } = require("./submission");
 const { ContestSettings } = require("./settings");
 const { handleAdmin } = require("./admin");
@@ -57,7 +57,7 @@ async function handleApiRequest(req, server) {
     try {
       await pool.query("SELECT 1");
       const resp = await fetch(`${JUDGE0_HOST}/about`, {
-        signal: AbortSignal.timeout(3000),
+        signal: AbortSignal.timeout(3000),headers:judgeHeaders(),
       });
       return Response.json({ available: resp.ok });
     } catch (err) {
@@ -221,6 +221,10 @@ async function handleApiRequest(req, server) {
     const statusMap = {
       error: 400,
       compilation_error: 400,
+      rate_limited: 429,
+      timeout: 400,
+      runtime_error: 400,
+      judge_error: 503,
       wrong_answer: 400,
       success: 200,
     };
