@@ -22,5 +22,37 @@ async function run(){
   await assert.rejects(save(pool,{is_active:true},draft,ids));
   assert.equal((await detail(pool,draft)).is_active,false);
   console.log("PostgreSQL question lifecycle smoke test passed");
+  const judge=require("../src/judge");
+  judge.runTestCase=async()=>({status:{id:3},time:"0.01"});
+  const {initApi,handleApiRequest,settings}=require("../src/api");
+  await initApi();
+  const call=async(path,method="GET",body,token,admin=false)=>{
+    const headers={"Content-Type":"application/json"};
+    if(token)headers.Authorization="Bearer "+token;
+    if(admin)headers["x-admin-key"]=process.env.ADMIN_SECRET_KEY;
+    const response=await handleApiRequest(new Request("http://localhost"+path,{method,headers,...(body!==undefined?{body:JSON.stringify(body)}:{})}),{});
+    return {status:response.status,data:await response.json()};
+  };
+  const reg=await call("/api/register","POST",{team_name:"Smoke Team",language:"python"});
+  assert.equal(reg.status,200);assert.ok(reg.data.recovery_code);
+  const token=reg.data.team_id;
+  assert.equal((await call("/api/register","POST",{team_name:"Smoke Team",language:"python"})).status,409);
+  assert.equal((await call("/api/team_status?team_id="+token)).status,400);
+  assert.equal((await call("/api/team/recover","POST",{recovery_code:reg.data.recovery_code})).data.team_id,token);
+  assert.equal((await call("/api/team_status","GET",undefined,token)).status,200);
+  await settings.set("bingo_grid",ids.join(","));
+  await settings.setMany({contest_start_time:new Date(Date.now()-1000).toISOString(),contest_duration:"1",submission_rate_limit:"30"});
+  const submission=await call("/api/judge/submit","POST",{pid:ids[0],code:"print(2)",language_id:92},token);
+  assert.equal(submission.status,200);assert.equal(submission.data.new_score,50);assert.equal(submission.data.output,"");
+  const limited=await call("/api/judge/submit","POST",{pid:ids[1],code:"print(2)",language_id:92},token);
+  assert.equal(limited.status,429);
+  assert.equal((await call("/api/admin/contest/reset","POST",{confirm:"RESET CONTEST"},undefined,true)).status,409);
+  await settings.set("contest_start_time",new Date(Date.now()-120000).toISOString());
+  const reset=await call("/api/admin/contest/reset","POST",{confirm:"RESET CONTEST"},undefined,true);
+  assert.equal(reset.status,200);assert.ok(reset.data.archive_id);
+  assert.equal((await call("/api/team_status","GET",undefined,token)).data.score,0);
+  const archives=await call("/api/admin/contest/archives","GET",undefined,undefined,true);
+  assert.equal(archives.data[0].standings[0].score,50);
+  console.log("PostgreSQL API authentication, scoring, cooldown and archive smoke test passed");
 }
 run().catch(e=>{console.error(e);process.exitCode=1;}).finally(()=>pool.end());

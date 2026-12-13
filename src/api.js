@@ -42,14 +42,22 @@ async function warmManifestCache() {
 // Warm immediately on module load (server already has a DB pool by this point)
 async function initApi(){await settings.load();if(!settings._loaded)throw new Error("Settings unavailable");await warmManifestCache();if(!manifestCache)throw new Error("Question bank unavailable");}
 
-let adminMutation=false,registrationInProgress=false;
+let adminMutation=false;
+const adminFailures=new Map();
 async function handleApiRequest(req, server) {
   const url = new URL(req.url);
 
   // ── Admin routes (delegated) ──────────────────────────────────────────────
   if (url.pathname.startsWith("/api/admin/")) {
     const mutation=!["GET","HEAD"].includes(req.method);
-    if(!adminAuthorized(req))return new Response("Unauthorized",{status:401});
+    if(!adminAuthorized(req)){
+      const ip=server?.requestIP?.(req)?.address||"unknown",now=Date.now(),entry=adminFailures.get(ip);
+      if(adminFailures.size>=4096)for(const [key,v] of adminFailures)if(now-v.start>=60000)adminFailures.delete(key);
+      if(entry&&now-entry.start<60000){if(++entry.count>10)return new Response("Too many attempts",{status:429,headers:{"Retry-After":"60"}});}
+      else if(adminFailures.size<4096)adminFailures.set(ip,{start:now,count:1});
+      else return new Response("Too many attempts",{status:429});
+      return new Response("Unauthorized",{status:401});
+    }
     if(mutation&&adminMutation)return Response.json({error:"Another admin operation is running"},{status:409});
     if(mutation)adminMutation=true;
     try{return await handleAdmin(req,{pool,settings,invalidateLeaderboard,warmManifestCache,pipeline})||new Response("Not found",{status:404});}
@@ -84,22 +92,22 @@ async function handleApiRequest(req, server) {
 
     if(settings.startTime&&Date.now()>=settings.startTime+settings.duration)return Response.json({status:"error",error:"Registration closed"},{status:403});
     if(process.env.REGISTRATION_CLOSED==="true")return Response.json({status:"error",error:"Registration closed"},{status:403});
-    if(registrationInProgress)return Response.json({status:"error",error:"Registration busy; retry shortly"},{status:503});
-    registrationInProgress=true;
     const team_id=crypto.randomUUID(),recovery_code=newRecovery();
+    const db=await pool.connect();
     try{
       const limit=Number(process.env.MAX_TEAMS||1000);
       if(!Number.isSafeInteger(limit)||limit<1)throw new Error("Invalid MAX_TEAMS");
-      const count=await pool.query("SELECT count(*)::int AS n FROM teams");
-      if(count.rows[0].n>=limit)return Response.json({status:"error",error:"Registration limit reached"},{status:403});
-      await pool.query(
-        "INSERT INTO teams (team_id,team_name,language,recovery_hash) VALUES ($1,$2,$3,$4)",
-        [team_id,team_name.trim(),language,recoveryHash(recovery_code)]
-      );
+      await db.query("BEGIN");
+      await db.query("SELECT pg_advisory_xact_lock(572901)");
+      const count=await db.query("SELECT count(*)::int AS n FROM teams");
+      if(count.rows[0].n>=limit){await db.query("ROLLBACK");return Response.json({status:"error",error:"Registration limit reached"},{status:403});}
+      await db.query("INSERT INTO teams(team_id,team_name,language,recovery_hash) VALUES($1,$2,$3,$4)",[team_id,team_name.trim(),language,recoveryHash(recovery_code)]);
+      await db.query("COMMIT");
       return Response.json({status:"success",team_id,recovery_code,grid:settings.getBingoGrid()});
-    } catch (err) {
+    }catch(err){
+      await db.query("ROLLBACK");
       return Response.json({status:"error",error:err.code==="23505"?"Team name already taken. Use your recovery code or original browser.":"Registration failed"},{status:err.code==="23505"?409:500});
-    }finally{registrationInProgress=false;}
+    }finally{db.release();}
   }
 
   if(url.pathname==="/api/team/recover"&&req.method==="POST"){

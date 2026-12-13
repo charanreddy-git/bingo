@@ -194,7 +194,7 @@ document.getElementById('team-name')?.addEventListener('keydown', e => {
   if (e.key === 'Enter') registerBtn?.click();
 });
 
-await editorReady;
+try { await editorReady; } catch { Toast.error('Code editor unavailable. Refresh the page to retry.'); }
 document.getElementById('run-btn')?.addEventListener('click', () => Game.runCode());
 document.getElementById('reset-btn')?.addEventListener('click', () => Game.resetCode());
 document.getElementById('detail-close')?.addEventListener('click', () => Game.closeDetail());
