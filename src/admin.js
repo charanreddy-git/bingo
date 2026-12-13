@@ -1,5 +1,6 @@
 const {adminAuthorized}=require("./auth");
-const {QuestionError,detail,save,validateGrid}=require("./questions");
+const {QuestionError,detail,save,validateGrid,verifyQuestion}=require("./questions");
+const judge=require("./judge");
 function requireAdmin(req){return {authorized:adminAuthorized(req)};}
 
 async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmManifestCache,pipeline }) {
@@ -13,11 +14,19 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
       if(id!==null&&(!Number.isSafeInteger(id)||id>2147483647))throw new QuestionError("Invalid ID");
       if(req.method==="GET"){
         if(id!==null)return Response.json(await detail(pool,id),{headers:{"Cache-Control":"no-store"}});
-        return Response.json((await pool.query("SELECT id,title,difficulty,is_active FROM questions ORDER BY id")).rows);
+        return Response.json((await pool.query("SELECT id,title,difficulty,is_active,(validation_hash IS NOT NULL) AS validated FROM questions ORDER BY id")).rows);
       }
       if((req.method==="POST"&&id===null)||(req.method==="PATCH"&&id!==null)){
         if(settings.startTime>0&&Date.now()>=settings.startTime&&Date.now()<settings.startTime+settings.duration)throw new QuestionError("Question editing is locked during the contest",409);
-        const savedId=await save(pool,await req.json(),id,settings.getBingoGrid());
+        const body=await req.json();
+        let verified=null;
+        if(body?.reference_solutions){
+          const old=id===null?{difficulty:"Medium",test_input:"",expected_output:"",starter_code:{}}:await detail(pool,id);
+          const merged={...old,...body};
+          verified=await verifyQuestion(merged,{...old.starter_code,...body.starter_code},body.reference_solutions,judge);
+        }
+        if(settings.startTime>0&&Date.now()>=settings.startTime&&Date.now()<settings.startTime+settings.duration)throw new QuestionError("Contest started; editing locked",409);
+        const savedId=await save(pool,body,id,settings.getBingoGrid(),verified);
         await warmManifestCache();return Response.json({success:true,id:savedId});
       }
       return new Response("Method not allowed",{status:405});
