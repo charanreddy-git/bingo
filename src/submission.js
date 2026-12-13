@@ -1,4 +1,3 @@
-const crypto = require("crypto");
 const { calculateBingoStats } = require("./game");
 
 function parseSolvedIds(raw) {
@@ -19,13 +18,13 @@ class SubmissionPipeline {
     this.onAccepted = onAccepted || (() => {});
     this._now = now || (() => Date.now());
 
-    this.teamRateLimits = new Map();
     this.activeSubmissions = new Set();
   }
 
   async submit({ teamId, pid, code, languageId }) {
     const now = this._now();
 
+    const contestStart=this.settings.startTime;
     const contestGuard = this._checkContestActive(now);
     if (contestGuard) return contestGuard;
 
@@ -67,16 +66,20 @@ class SubmissionPipeline {
         return { status: "error", stderr: "Bug already solved." };
       }
 
-      const rateGuard = this._checkRateLimit(teamId, now);
-      if (rateGuard) return rateGuard;
+      const claim=await this.db.query("UPDATE teams SET last_attempt_at=$2 WHERE team_id=$1 AND (last_attempt_at IS NULL OR last_attempt_at <= $3) RETURNING id",[teamId,new Date(now),new Date(now-this.settings.rateLimit)]);
+      if(!claim.rows.length)return {status:"rate_limited",stderr:"Rate limit exceeded. Wait before submitting again."};
+      const internalId=claim.rows[0].id;
       const judgeResult = await this.judge.runTestCase(code, languageId, serverInput, serverExpectedOutput);
       const statusId = judgeResult.status?.id || 0;
 
       if (statusId !== 3) {
-        return this._judgeError(statusId, judgeResult);
+        const verdict=this._judgeError(statusId,judgeResult);
+        await this.db.query("INSERT INTO submission_history(contest_start_ms,team_internal_id,question_id,verdict) VALUES($1,$2,$3,$4)",[contestStart,internalId,pid,verdict.status]);
+        return verdict;
       }
+      if(this.settings.startTime!==contestStart)return {status:"error",stderr:"Contest changed; submission not scored."};
 
-      const scoreResult = await this._applyAccepted(teamId, pid, solvedArr, team.score);
+      const scoreResult = await this._applyAccepted(teamId,pid,internalId,contestStart,grid);
       this.onAccepted();
 
       return {
@@ -89,7 +92,7 @@ class SubmissionPipeline {
       };
     } catch (err) {
       console.error("[SubmissionPipeline] Error:", err.message);
-      return { status: "error", stderr: "Execution failed. Try again." };
+      return { status: "judge_error", stderr: "Judging service failed. Check your score and retry." };
     } finally {
       this.activeSubmissions.delete(idempotencyKey);
     }
@@ -105,41 +108,14 @@ class SubmissionPipeline {
     return null;
   }
 
-  _checkRateLimit(teamId, now) {
-    const lastSubmit = this.teamRateLimits.get(teamId) || 0;
-    if (now - lastSubmit < this.settings.rateLimit) {
-      const wait = Math.ceil((this.settings.rateLimit - (now - lastSubmit)) / 1000);
-      return { status: "error", stderr: `Rate limit exceeded. Please wait ${wait}s before submitting again.` };
-    }
-    this.teamRateLimits.set(teamId, now);
-    return null;
+  _judgeError(statusId,result){
+    const time=result.time?result.time+"s":"0.00s";
+    const messages={4:["wrong_answer","Wrong Answer"],5:["timeout","Time Limit Exceeded"],6:["compilation_error","Compilation Error"],7:["runtime_error","Runtime Error"],8:["runtime_error","Runtime Error"],9:["runtime_error","Runtime Error"],10:["runtime_error","Runtime Error"],11:["runtime_error","Runtime Error"],12:["runtime_error","Runtime Error"]};
+    const [status,message]=messages[statusId]||["judge_error","Judging service error"];
+    return {status,message,time,output:statusId===6?String(result.compile_output||"").slice(0,4000):""};
   }
 
-  _judgeError(statusId, result) {
-    const stdout = result.stdout || "";
-    const stderr = result.stderr || "";
-    const compileOutput = result.compile_output || "";
-    const time = result.time ? `${result.time}s` : "0.00s";
-
-    if (statusId === 6) {
-      return { status: "compilation_error", output: stderr || compileOutput, message: "Compilation Error", time };
-    }
-    if (statusId >= 7 && statusId <= 12) {
-      return { status: "wrong_answer", output: "", message: "Wrong Answer", time };
-    }
-    if (statusId === 5) {
-      return { status: "wrong_answer", output: "", message: "Time Limit Exceeded", time };
-    }
-    return {
-      status: "wrong_answer",
-      output: "",
-      message: "Wrong Answer",
-      time,
-    };
-  }
-
-  async _applyAccepted(teamId, pid, currentlySolvedArr, currentScore) {
-    const grid = typeof this._bingoGrid === "function" ? this._bingoGrid() : this._bingoGrid;
+  async _applyAccepted(teamId,pid,internalId,contestStart,grid) {
     const dbClient = await this.db.connect();
     let scoreIncrease = 50;
     let bingoTotal = 0;
@@ -155,7 +131,7 @@ class SubmissionPipeline {
 
       if (currentSolvedSet.has(pid)) {
         await dbClient.query("ROLLBACK");
-        return { newScore: currentScore, bingoTotal: 0 };
+        return { newScore: lockRes.rows[0].score, bingoTotal: calculateBingoStats(grid,currentSolvedSet).total };
       }
 
       const authoritative = new Set(currentSolvedSet);
@@ -179,6 +155,7 @@ class SubmissionPipeline {
          WHERE team_id = $4`,
         [scoreIncrease, authoritative.size, newSolvedIds, teamId]
       );
+      await dbClient.query("INSERT INTO submission_history(contest_start_ms,team_internal_id,question_id,verdict) VALUES($1,$2,$3,$4)",[contestStart,internalId,pid,"success"]);
       await dbClient.query("COMMIT");
 
       return { newScore: lockRes.rows[0].score + scoreIncrease, bingoTotal };

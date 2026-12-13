@@ -93,11 +93,14 @@ class ContestSettings {
 
   async setMany(entries) {
     const allowed = ["contest_start_time", "contest_timezone", "contest_duration", "submission_rate_limit", "bingo_grid"];
-    for (const [key, value] of Object.entries(entries)) {
-      if (allowed.includes(key) && value !== undefined) {
-        await this.set(key, value);
-      }
-    }
+    const pairs=Object.entries(entries).filter(([key,value])=>allowed.includes(key)&&value!==undefined).map(([key,value])=>[key,String(value)]);
+    if(!pairs.length)return;
+    await this.db.query(
+      "INSERT INTO contest_settings(key,value,updated_at) SELECT k,v,NOW() FROM unnest($1::text[],$2::text[]) AS x(k,v) ON CONFLICT(key) DO UPDATE SET value=EXCLUDED.value,updated_at=NOW()",
+      [pairs.map(p=>p[0]),pairs.map(p=>p[1])]
+    );
+    this._applyRow(Object.fromEntries(pairs));
+    this._sanitize();
   }
 
   _applyRow(row) {

@@ -6,6 +6,11 @@ function makeFakeDB(initialData) {
     _teams: teams,
     _getScore(teamId) { return teams[teamId]?.score ?? 0; },
     async query(text, params) {
+      if(text.includes("SET last_attempt_at")){
+        const [id,now,cutoff]=params,team=teams[id];
+        if(!team||(team.lastAttempt&&team.lastAttempt>cutoff))return {rows:[]};
+        team.lastAttempt=now;return {rows:[{id:1}]};
+      }
       if (text.includes("test_input")) {
         const pid = params[0];
         // Return valid test data for any PID used in tests
@@ -135,7 +140,7 @@ describe("SubmissionPipeline", () => {
 
     // Second submission at same time — should be rate-limited
     const r2 = await pipeline.submit({ teamId: "team-1", pid: 2, code: "print(6)", languageId: 92 });
-    expect(r2.status).toBe("error");
+    expect(r2.status).toBe("rate_limited");
     expect(r2.stderr).toMatch(/Rate limit/);
   });
 
@@ -191,4 +196,16 @@ test("off-grid question cannot award points", async () => {
   const pipeline=new SubmissionPipeline({db,judge,settings:makeSettings(),bingoGrid:DEFAULT_GRID});
   expect((await pipeline.submit({teamId:"team-1",pid:999,code:"x",languageId:92})).status).toBe("error");
   expect(judge.callCount()).toBe(0);expect(db._getScore("team-1")).toBe(0);
+});
+
+test("judge infrastructure failures are not wrong answers",async()=>{
+ const db=makeFakeDB({"team-1":{score:0,solved:0,solved_ids:""}});
+ const p=new SubmissionPipeline({db,judge:makeFakeJudge([{status:{id:13}}]),settings:makeSettings(),bingoGrid:DEFAULT_GRID});
+ expect((await p.submit({teamId:"team-1",pid:1,code:"x",languageId:92})).status).toBe("judge_error");
+});
+test("rate limit survives pipeline restart",async()=>{
+ const db=makeFakeDB({"team-1":{score:0,solved:0,solved_ids:""}});
+ const args={db,judge:makeFakeJudge(),settings:makeSettings({rateLimit:5000,startTime:1}),bingoGrid:DEFAULT_GRID,now:()=>10000};
+ await new SubmissionPipeline(args).submit({teamId:"team-1",pid:1,code:"x",languageId:92});
+ expect((await new SubmissionPipeline(args).submit({teamId:"team-1",pid:2,code:"x",languageId:92})).status).toBe("rate_limited");
 });
