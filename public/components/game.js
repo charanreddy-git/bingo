@@ -126,8 +126,6 @@ export const Game = {
     const pid = this.gridIndices[index];
     if (this.correctAnswers.has(pid)) return;
 
-    this.activeCellIndex = index;
-
     // === OPTIMIZATION: lazy-load question data on first click, then serve from cache ===
     let bug = this.questionCache[pid];
     if (!bug) {
@@ -145,6 +143,7 @@ export const Game = {
       }
     }
 
+    this.activeCellIndex = index;
     document.getElementById('problem-title').textContent = bug.title;
 
     // Build structured problem view from competitive-programming fields
@@ -161,7 +160,7 @@ export const Game = {
       if (!content) return '';
       const body = preformatted
         ? `<pre class="sample-block">${content.replace(/</g, '&lt;')}</pre>`
-        : marked.parse(content);
+        : `<div style="white-space:pre-wrap">${content.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div>`;
       return `<div class="problem-section"><h4>${heading}</h4>${body}</div>`;
     }
 

@@ -8,7 +8,7 @@ const { handleAdmin } = require("./admin");
 
 // ── Contest Settings (live-reloadable from DB) ────────────────────────────────
 const settings = new ContestSettings({ db: pool });
-settings.load();
+
 // Non-blocking — falls back to defaults if DB isn't up yet
 
 const pipeline = new SubmissionPipeline({
@@ -39,7 +39,7 @@ async function warmManifestCache() {
   }
 }
 // Warm immediately on module load (server already has a DB pool by this point)
-warmManifestCache();
+async function initApi(){await settings.load();if(!settings._loaded)throw new Error("Settings unavailable");await warmManifestCache();if(!manifestCache)throw new Error("Question bank unavailable");}
 
 async function handleApiRequest(req, server) {
   const url = new URL(req.url);
@@ -73,7 +73,7 @@ async function handleApiRequest(req, server) {
   // ── Register / login ──────────────────────────────────────────────────────
   if (url.pathname === "/api/register" && req.method === "POST") {
     const { team_name, language } = await req.json();
-    if (!team_name || !language)
+    if (typeof team_name!=="string" || !team_name.trim() || !["python","c","cpp","java"].includes(language))
       return Response.json({ error: "Missing fields" }, { status: 400 });
     if (team_name.length > 50)
       return Response.json({ error: "Team name must be 50 characters or less" }, { status: 400 });
@@ -81,23 +81,13 @@ async function handleApiRequest(req, server) {
     const team_id = crypto.randomUUID();
 
     try {
-      const existing = await pool.query(
-        "SELECT team_id, solved_ids FROM teams WHERE LOWER(team_name) = LOWER($1)",
-        [team_name]
-      );
-      if (existing.rows.length > 0) {
-        const { team_id: existingId, solved_ids } = existing.rows[0];
-        const solvedArr = parseSolvedIds(solved_ids);
-        return Response.json({ status: "success", team_id: existingId, grid: settings.getBingoGrid() });
-      }
-
       await pool.query(
         "INSERT INTO teams (team_id, team_name, language) VALUES ($1, $2, $3)",
-        [team_id, team_name, language]
+        [team_id, team_name.trim(), language]
       );
       return Response.json({ status: "success", team_id, grid: settings.getBingoGrid() });
     } catch (err) {
-      return Response.json({ status: "error", error: err.message }, { status: 500 });
+      return Response.json({status:"error",error:err.code==="23505"?"Team name already taken. Use the original browser or contact the organizer.":"Registration failed"},{status:err.code==="23505"?409:500});
     }
   }
 
@@ -162,11 +152,11 @@ async function handleApiRequest(req, server) {
     if (!isAdmin && settings.startTime > 0 && Date.now() < settings.startTime) {
       return new Response("Contest has not started yet.", { status: 403 });
     }
-    if (manifestCache) return Response.json(manifestCache);
+    if (manifestCache) return Response.json(isAdmin?manifestCache:manifestCache.filter(q=>settings.getBingoGrid().includes(q.id)));
     // Fallback: cache not ready yet (rare race at startup)
     try {
       await warmManifestCache();
-      return Response.json(manifestCache || []);
+      return Response.json(isAdmin?(manifestCache||[]):(manifestCache||[]).filter(q=>settings.getBingoGrid().includes(q.id)));
     } catch (err) {
       return Response.json({ error: err.message }, { status: 500 });
     }
@@ -182,7 +172,7 @@ async function handleApiRequest(req, server) {
     const id = parseInt(idStr, 10);
     const language = url.searchParams.get("language") || "python";
 
-    if (!isNaN(id)) {
+    if (Number.isSafeInteger(id) && /^\d+$/.test(idStr) && id<=2147483647 && (isAdmin || settings.getBingoGrid().includes(id))) {
       try {
         const result = await pool.query(
           `SELECT
@@ -218,8 +208,8 @@ async function handleApiRequest(req, server) {
   if (url.pathname === "/api/judge/submit" && req.method === "POST") {
     const body = await req.json();
     const { code, language_id, team_id } = body;
-    const pid = parseInt(body.pid, 10);
-    if (!code || !language_id || isNaN(pid) || !team_id) {
+    const pid = body.pid;
+    if(typeof code!=="string"||!code.trim()||code.length>100000||![92,103,105,91].includes(language_id)||!Number.isSafeInteger(pid)||pid<0||pid>2147483647||typeof team_id!=="string"||!/^[0-9a-f-]{36}$/i.test(team_id)){
       return Response.json(
         { status: "error", stderr: "Missing required fields" },
         { status: 400 }
@@ -242,4 +232,4 @@ async function handleApiRequest(req, server) {
   return null; // Not handled by API
 }
 
-module.exports = { handleApiRequest, settings, reloadSettings: () => settings.reload() };
+module.exports = { initApi, handleApiRequest, settings, reloadSettings: () => settings.reload() };
