@@ -1,3 +1,4 @@
+const {QuestionError,detail,save,validateGrid}=require("./questions");
 function requireAdmin(req) {
   const key = req.headers.get("x-admin-key");
   if (!process.env.ADMIN_SECRET_KEY || key !== process.env.ADMIN_SECRET_KEY) {
@@ -9,111 +10,24 @@ function requireAdmin(req) {
 async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmManifestCache }) {
   const url = new URL(req.url);
 
-  // POST /api/admin/questions — create a new question
-  if (url.pathname === "/api/admin/questions" && req.method === "POST") {
-    const auth = requireAdmin(req);
-    if (!auth.authorized) return new Response("Unauthorized", { status: 401 });
-
-    try {
-      const body = await req.json();
-      if (!body.title || !body.problem_statement) {
-        return Response.json({ error: "title and problem_statement are required" }, { status: 400 });
+  if(!requireAdmin(req).authorized)return new Response("Unauthorized",{status:401});
+  const match=url.pathname.match(/^\/api\/admin\/questions(?:\/(\d+))?$/);
+  if(match){
+    try{
+      const id=match[1]===undefined?null:Number(match[1]);
+      if(id!==null&&(!Number.isSafeInteger(id)||id>2147483647))throw new QuestionError("Invalid ID");
+      if(req.method==="GET"){
+        if(id!==null)return Response.json(await detail(pool,id),{headers:{"Cache-Control":"no-store"}});
+        return Response.json((await pool.query("SELECT id,title,difficulty,is_active FROM questions ORDER BY id")).rows);
       }
-
-      // Auto-assign next ID
-      const maxRes = await pool.query("SELECT COALESCE(MAX(id), -1) + 1 AS next_id FROM questions");
-      const newId = maxRes.rows[0].next_id;
-
-      await pool.query(
-        `INSERT INTO questions (id, title, difficulty, is_active, problem_statement, input_format, output_format, constraints, sample_input, sample_output, explanation, note, test_input, expected_output)
-         VALUES ($1, $2, $3, TRUE, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)`,
-        [
-          newId,
-          body.title,
-          body.difficulty || "Medium",
-          body.problem_statement,
-          body.input_format || null,
-          body.output_format || null,
-          body.constraints || null,
-          body.sample_input || null,
-          body.sample_output || null,
-          body.explanation || null,
-          body.note || null,
-          body.test_input || body.sample_input || "",
-          body.expected_output || body.sample_output || "",
-        ]
-      );
-
-      // Insert starter code templates if provided
-      if (body.starter_code && typeof body.starter_code === "object") {
-        for (const [lang, code] of Object.entries(body.starter_code)) {
-          await pool.query(
-            `INSERT INTO question_templates (question_id, language, buggy_code)
-             VALUES ($1, $2, $3)
-             ON CONFLICT (question_id, language) DO UPDATE SET buggy_code = EXCLUDED.buggy_code`,
-            [newId, lang, code]
-          );
-        }
+      if((req.method==="POST"&&id===null)||(req.method==="PATCH"&&id!==null)){
+        if(settings.startTime>0&&Date.now()>=settings.startTime&&Date.now()<settings.startTime+settings.duration)throw new QuestionError("Question editing is locked during the contest",409);
+        const savedId=await save(pool,await req.json(),id,settings.getBingoGrid());
+        await warmManifestCache();return Response.json({success:true,id:savedId});
       }
-
-      await warmManifestCache();
-      return Response.json({ success: true, id: newId });
-    } catch (err) {
-      return Response.json({ error: err.message }, { status: 500 });
-    }
+      return new Response("Method not allowed",{status:405});
+    }catch(e){return Response.json({error:e instanceof QuestionError?e.message:"Question operation failed"},{status:e.status||500});}
   }
-
-  // PATCH /api/admin/questions/:id
-  if (url.pathname.match(/^\/api\/admin\/questions\/\d+$/) && req.method === "PATCH") {
-    const auth = requireAdmin(req);
-    if (!auth.authorized) return new Response("Unauthorized", { status: 401 });
-
-    const id = parseInt(url.pathname.split("/").pop(), 10);
-    if (isNaN(id)) return Response.json({ error: "Invalid ID" }, { status: 400 });
-
-    try {
-      const body = await req.json();
-      const allowed = ["title", "difficulty", "is_active", "problem_statement", "input_format",
-                       "output_format", "constraints", "sample_input", "sample_output",
-                       "explanation", "note", "test_input", "expected_output"];
-      const sets = [];
-      const vals = [];
-      for (const key of allowed) {
-        if (body[key] !== undefined) {
-          vals.push(body[key]);
-          sets.push(`${key} = $${vals.length}`);
-        }
-      }
-      if (sets.length === 0 && !body.starter_code)
-        return Response.json({ error: "No valid fields to update" }, { status: 400 });
-
-      if (sets.length > 0) {
-        vals.push(id);
-        await pool.query(
-          `UPDATE questions SET ${sets.join(", ")}, updated_at = NOW() WHERE id = $${vals.length}`,
-          vals
-        );
-      }
-
-      if (body.starter_code && typeof body.starter_code === 'object') {
-        for (const [lang, buggyCode] of Object.entries(body.starter_code)) {
-          await pool.query(
-            `INSERT INTO question_templates (question_id, language, buggy_code)
-             VALUES ($1, $2, $3)
-             ON CONFLICT (question_id, language) DO UPDATE SET
-               buggy_code = EXCLUDED.buggy_code`,
-            [id, lang, buggyCode]
-          );
-        }
-      }
-
-      await warmManifestCache();
-      return Response.json({ success: true, updated_id: id, fields: sets.map(s => s.split(" ")[0]) });
-    } catch (err) {
-      return Response.json({ error: err.message }, { status: 500 });
-    }
-  }
-
   // GET/POST /api/admin/settings
   if (url.pathname === "/api/admin/settings") {
     const auth = requireAdmin(req);
@@ -126,18 +40,31 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
         );
         return Response.json({ settings: res.rows, live: settings.getAll() });
       } catch (err) {
-        return Response.json({ error: err.message }, { status: 500 });
+        return Response.json({ error: err.message }, { status: err instanceof QuestionError ? err.status : 500 });
       }
     }
 
     if (req.method === "POST") {
       try {
         const body = await req.json();
+        if (!body || typeof body !== "object" || Array.isArray(body)) throw new QuestionError("Invalid settings");
+        if (Object.hasOwn(body,"bingo_grid")) throw new QuestionError("Use the grid editor");
+        if (settings.startTime > 0 && Date.now() >= settings.startTime && Date.now() < settings.startTime + settings.duration) throw new QuestionError("Settings are locked during a live contest",409);
+        for (const [key,min,max] of [["contest_duration",1,1440],["submission_rate_limit",1,600]]) {
+          if (Object.hasOwn(body,key) && (!Number.isInteger(Number(body[key])) || Number(body[key])<min || Number(body[key])>max)) throw new QuestionError("Invalid "+key);
+        }
+        if (Object.hasOwn(body,"contest_timezone") && !/^[+-](?:0[0-9]|1[0-4]):[0-5][0-9]$/.test(body.contest_timezone)) throw new QuestionError("Use a timezone offset such as +05:30");
+        if (body.contest_start_time) {
+          const m=String(body.contest_start_time).match(/^(\d{2})-(\d{2})-(\d{4})T(\d{2}:\d{2}:\d{2})$/);
+          const tz=body.contest_timezone||settings.timezone;
+          if(!m||!Number.isFinite(Date.parse(m[3]+"-"+m[2]+"-"+m[1]+"T"+m[4]+tz)))throw new QuestionError("Invalid start time");
+        }
+        if(body.contest_start_time) await validateGrid(pool,settings.getBingoGrid());
         await settings.setMany(body);
         await settings.reload();
         return Response.json({ success: true, live: settings.getAll() });
       } catch (err) {
-        return Response.json({ error: err.message }, { status: 500 });
+        return Response.json({ error: err.message }, { status: err instanceof QuestionError ? err.status : 500 });
       }
     }
   }
@@ -158,20 +85,20 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
 
         return Response.json({ grid, questions: questionsMap });
       } catch (err) {
-        return Response.json({ error: err.message }, { status: 500 });
+        return Response.json({ error: err.message }, { status: err instanceof QuestionError ? err.status : 500 });
       }
     }
 
     if (req.method === "POST") {
       try {
         const { grid } = await req.json();
-        if (!Array.isArray(grid) || grid.length !== 25) {
-          return Response.json({ error: "Grid must be an array of exactly 25 problem IDs" }, { status: 400 });
-        }
-        await settings.set("bingo_grid", grid.map(Number).join(","));
+        if(settings.startTime>0&&Date.now()>=settings.startTime&&Date.now()<settings.startTime+settings.duration)throw new QuestionError("Grid locked during contest",409);
+        await validateGrid(pool,grid);
+        await settings.set("bingo_grid",grid.join(","));
+        invalidateLeaderboard();
         return Response.json({ success: true, grid: settings.getBingoGrid() });
       } catch (err) {
-        return Response.json({ error: err.message }, { status: 500 });
+        return Response.json({ error: err.message }, { status: err instanceof QuestionError ? err.status : 500 });
       }
     }
   }
@@ -188,7 +115,7 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
       );
       return Response.json({ teams: res.rows, total: res.rowCount });
     } catch (err) {
-      return Response.json({ error: err.message }, { status: 500 });
+      return Response.json({ error: err.message }, { status: err instanceof QuestionError ? err.status : 500 });
     }
   }
 
@@ -209,7 +136,7 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
       invalidateLeaderboard();
       return Response.json({ success: true, reset: res.rows[0].team_name });
     } catch (err) {
-      return Response.json({ error: err.message }, { status: 500 });
+      return Response.json({ error: err.message }, { status: err instanceof QuestionError ? err.status : 500 });
     }
   }
 

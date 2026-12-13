@@ -8,7 +8,7 @@ export async function loadGridEditor() {
     const map = data.questions || {};
     let state = new Array(25).fill(-1);
     if (Array.isArray(data.grid) && data.grid.length === 25) {
-      state = data.grid.map(Number);
+      state = data.grid.map(Number).map(id=>Object.hasOwn(map,id)?id:-1);
     }
     setGridData(state, map);
     renderGridEditor();
@@ -32,12 +32,12 @@ function renderGridEditor() {
     cell.dataset.index = i;
     let inner = `<span class="cell-pos">${bingoLetters[col]}${row + 1}</span>`;
     if (q) {
-      const diffClass = `badge-${q.difficulty || 'Medium'}`;
+      const diffClass = `badge-${(['Easy','Medium','Hard'].includes(q.difficulty)?q.difficulty:'Medium')}`;
       inner += `<button class="cell-preview-btn" onclick="event.stopPropagation();window.__openPreview(${pid})" title="Preview">⊙</button>`;
       inner += `<button class="cell-remove-btn" onclick="event.stopPropagation();window.__removeGridCell(${i})" title="Remove">✕</button>`;
       inner += `<span class="cell-pid">PID ${pid}</span>`;
       inner += `<span class="cell-title">${escHtml(q.title || 'Untitled')}</span>`;
-      inner += `<span class="cell-diff ${diffClass}">${q.difficulty || 'Medium'}</span>`;
+      inner += `<span class="cell-diff ${diffClass}">${(['Easy','Medium','Hard'].includes(q.difficulty)?q.difficulty:'Medium')}</span>`;
     } else {
       inner += `<span class="cell-empty">Empty</span>`;
       inner += `<span style="font-size:0.65rem;color:var(--text-muted);">Drag here</span>`;
@@ -52,7 +52,7 @@ function renderGridEditor() {
       e.preventDefault();
       cell.classList.remove('drag-over');
       const draggedPid = Number(e.dataTransfer.getData('text/plain'));
-      if (!isNaN(draggedPid)) {
+      if (Object.hasOwn(gridQuestionsMap,draggedPid)) {
         const newState = [...gridState];
         const existingIdx = newState.indexOf(draggedPid);
         if (existingIdx !== -1) { newState[existingIdx] = newState[i]; }
@@ -86,7 +86,7 @@ function renderPoolList() {
   const elements = allPids.map(pid => {
     const q = gridQuestionsMap[pid];
     const used = usedPids.has(pid);
-    const diffClass = `badge-${q.difficulty || 'Medium'}`;
+    const diffClass = `badge-${(['Easy','Medium','Hard'].includes(q.difficulty)?q.difficulty:'Medium')}`;
     const item = document.createElement('div');
     item.className = `pool-question-item ${used ? 'used' : ''}`;
     item.draggable = !used;
@@ -94,7 +94,7 @@ function renderPoolList() {
     item.innerHTML = `
       <span class="pq-pid">#${pid}</span>
       <span class="pq-title">${escHtml(q.title || 'Untitled')}</span>
-      <span class="pq-diff badge-diff ${diffClass}">${q.difficulty || 'M'}</span>
+      <span class="pq-diff badge-diff ${diffClass}">${(['Easy','Medium','Hard'].includes(q.difficulty)?q.difficulty:'Medium')}</span>
       <button class="pq-preview" onclick="event.stopPropagation();window.__openPreview(${pid})" title="Preview question">⊙</button>
     `;
     item.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', pid); });
@@ -120,13 +120,12 @@ function renderPoolList() {
 export function wireGridButtons() {
   document.getElementById('randomize-grid-btn').addEventListener('click', () => {
     const allPids = Object.keys(gridQuestionsMap).map(Number);
-    const usedPids = new Set(gridState.filter(p => p >= 0));
-    const available = allPids.filter(p => !usedPids.has(p));
+    const available = [...allPids];
     for (let i = available.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [available[i], available[j]] = [available[j], available[i]];
     }
-    const newState = [...gridState];
+    const newState = new Array(25).fill(-1);
     let pIdx = 0;
     for (let i = 0; i < 25; i++) {
       if (newState[i] === -1 && pIdx < available.length) {
@@ -142,9 +141,9 @@ export function wireGridButtons() {
   document.getElementById('save-grid-btn').addEventListener('click', async () => {
     const emptyCount = gridState.filter(p => p < 0).length;
     if (emptyCount > 0) {
-      if (!confirm(`${emptyCount} cell(s) are empty. Save anyway?`)) return;
+      showToast('Fill all 25 cells before saving.','toast-err'); return;
     }
-    const gridToSave = gridState.map(p => p >= 0 ? p : 0);
+    const gridToSave = [...gridState];
     const btn = document.getElementById('save-grid-btn');
     btn.disabled = true;
     btn.textContent = 'Saving…';

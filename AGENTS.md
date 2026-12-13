@@ -12,8 +12,8 @@
 | `bun install` | Install deps |
 | `bun run dev` | Dev server with `--watch` hot reload on `:3001` |
 | `bun start` | Start production server |
-| `bun test` | Jest (no real DB/Judge needed — all mocks) |
-| `bun run scripts/sync_db.js` | Upsert problems from `qns/` into PostgreSQL |
+| `bun run test` | Jest (no real DB/Judge needed — all mocks) |
+| `bun run scripts/sync_db.js /path/to/private-question-bank` | Optional legacy import |
 
 No linter, formatter, or typecheck configured.
 
@@ -23,9 +23,9 @@ No linter, formatter, or typecheck configured.
 - Schema (`src/db.js:26-156`) auto-creates tables on boot. Idempotent.
 - Test dependencies: none — tests use fake DB/Judge objects injected through constructors.
 
-## Seeding Problems
+## Questions
 
-`qns/questions.json` + `qns/tests/{id}_input.txt` / `qns/tests/{id}_output.txt` → `bun run scripts/sync_db.js`. Upserts both `questions` and `question_templates` tables.
+PostgreSQL is the source of truth. Create/edit questions through `/admin`; optional private import is not required at startup. Never commit hidden tests.
 
 ## Judge0 Language IDs (from `public/data/languages.js`)
 
@@ -44,6 +44,7 @@ No linter, formatter, or typecheck configured.
 
 - `server.js` — entrypoint, static file server, API routing
 - `src/api.js` — public API routes (register, submit, leaderboard, questions…)
+- `src/questions.js` — validation and transactional question writes
 - `src/admin.js` — admin API routes (require `x-admin-key` header)
 - `src/db.js` — PostgreSQL pool + schema
 - `src/settings.js` — ContestSettings class (DB-backed key-value store)
