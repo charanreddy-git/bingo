@@ -18,7 +18,7 @@ await initApi();
 const CACHE_HEADERS = {
   html:    { "Cache-Control": "no-cache, must-revalidate" },
   json:    { "Cache-Control": "public, max-age=300, stale-while-revalidate=60" },
-  default: { "Cache-Control": "public, max-age=3600, stale-while-revalidate=86400" },
+  default: { "Cache-Control": "no-cache, must-revalidate" },
 };
 
 function getCacheHeaders(filePath) {
