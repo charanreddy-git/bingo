@@ -31,7 +31,7 @@ export const Game = {
     this.contestDuration = duration;
 
     try {
-      const res = await fetch(`/api/team_status?team_id=${teamId}`);
+      const res = await fetch("/api/team_status",{headers:{Authorization:"Bearer "+teamId}});
       if (!res.ok) return false;
       const data = await res.json();
       
@@ -267,13 +267,12 @@ export const Game = {
     try {
       const res = await fetch('/api/judge/submit', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json',Authorization:'Bearer '+this.teamId },
         body: JSON.stringify({
           code: userCode,
           language: this.currentLanguage,
           language_id: this.languageConfig.judge0Id,
           pid: pid,
-          team_id: this.teamId,
         })
       });
       const result = await res.json();
