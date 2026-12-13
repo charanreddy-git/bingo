@@ -8,7 +8,7 @@ let dbUrl = process.env.DATABASE_URL;
 
 if (!dbUrl) {
   console.warn("WARNING: DATABASE_URL is not set in environment variables!");
-  dbUrl = "postgres://postgres:postgres@localhost:5432/postgres"; // fallback for dev
+  throw new Error("Set DATABASE_URL before starting");
 }
 
 // Fix for the pg-connection-string v3.0.0 warning about sslmode=require
@@ -43,19 +43,6 @@ const initDB = async () => {
     // 2. Migrate existing installs: add solved_ids if missing
     await pool.query(`
       ALTER TABLE teams ADD COLUMN IF NOT EXISTS solved_ids TEXT DEFAULT '';
-    `);
-
-    // 3. Drop old heavy columns if they still exist (safe no-op if already gone)
-    await pool.query(`
-      ALTER TABLE teams DROP COLUMN IF EXISTS bingo_lines;
-      ALTER TABLE teams DROP COLUMN IF EXISTS diagonals;
-      ALTER TABLE teams DROP COLUMN IF EXISTS solved_bugs;
-    `);
-
-    // 4. Drop unused tables
-    await pool.query(`
-      DROP TABLE IF EXISTS team_solved_problems;
-      DROP TABLE IF EXISTS submission_queue;
     `);
 
     // 5. Indexes
@@ -99,8 +86,7 @@ const initDB = async () => {
       ALTER TABLE questions ADD COLUMN IF NOT EXISTS sample_output      TEXT;
       ALTER TABLE questions ADD COLUMN IF NOT EXISTS explanation        TEXT;
       ALTER TABLE questions ADD COLUMN IF NOT EXISTS note               TEXT;
-      -- Drop the old monolithic description column if it exists
-      ALTER TABLE questions DROP COLUMN IF EXISTS description;
+
 
       CREATE TABLE IF NOT EXISTS question_templates (
           id          SERIAL  PRIMARY KEY,
@@ -128,7 +114,7 @@ const initDB = async () => {
       { key: "contest_timezone",     value: "+05:30", label: "Timezone offset (e.g. +05:30)" },
       { key: "contest_duration",     value: "90",     label: "Duration (minutes)" },
       { key: "submission_rate_limit",value: "30",    label: "Rate limit (seconds between submissions)" },
-      { key: "bingo_grid", value: "8,0,7,1,9,10,12,11,2,3,13,14,4,16,17,5,18,19,21,22,20,6,23,24,15", label: "Bingo Grid Layout (25 comma-separated problem IDs)" },
+      { key: "bingo_grid", value: Array(25).fill(-1).join(","), label: "Bingo Grid Layout (25 comma-separated problem IDs)" },
     ];
     for (const d of defaults) {
       await pool.query(
@@ -151,7 +137,7 @@ const initDB = async () => {
 
     console.log("[DB] Schema ready.");
   } catch (err) {
-    console.error("Database initialization error:", err);
+    console.error("Database initialization failed:",err.message); throw err;
   }
 };
 

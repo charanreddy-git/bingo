@@ -1,13 +1,16 @@
 const path = require("path");
 
 const { initDB } = require("./src/db");
-const { handleApiRequest, settings } = require("./src/api");
+const { initApi, handleApiRequest, settings } = require("./src/api");
 
 // Cache the public directory path — avoids repeated process.cwd() calls per request
 const PUBLIC_DIR = path.join(process.cwd(), "public");
 
 // Initialize database schema (idempotent — safe to call on every boot)
-initDB();
+async function start(){
+if(!process.env.ADMIN_SECRET_KEY)throw new Error("Set ADMIN_SECRET_KEY before starting");
+await initDB();
+await initApi();
 
 // Cache-Control values
 // - HTML: no-cache so browsers always revalidate (gets fresh HTML on deploy)
@@ -26,6 +29,8 @@ function getCacheHeaders(filePath) {
 
 Bun.serve({
   port: process.env.PORT || 3001,
+  maxRequestBodySize: 32*1024*1024,
+  idleTimeout: 120,
   async fetch(req, server) {
     const url = new URL(req.url);
 
@@ -40,7 +45,8 @@ Bun.serve({
     if (url.pathname.startsWith("/api/")) {
       try {
         const apiResponse = await handleApiRequest(req, server);
-        if (apiResponse) return apiResponse;
+        if(apiResponse){apiResponse.headers.set("Cache-Control","no-store");return apiResponse;}
+        return Response.json({error:"Not found"},{status:404});
       } catch(err) {
         console.error("API Error:", err.message);
         return Response.json({ error: "Invalid payload or internal error" }, { status: 400 });
@@ -61,6 +67,7 @@ Bun.serve({
     if (targetFile === "/leaderboard") targetFile = "leaderboard.html";
 
     const filePath = path.join(PUBLIC_DIR, targetFile);
+    if(!filePath.startsWith(PUBLIC_DIR+path.sep))return new Response("Not found",{status:404});
     const file = Bun.file(filePath);
     if (await file.exists()) {
       return new Response(file, { headers: getCacheHeaders(filePath) });
@@ -73,3 +80,6 @@ Bun.serve({
 console.log(
   `Bug Bingo running at http://localhost:${process.env.PORT || 3001}`,
 );
+
+}
+start().catch(e=>{console.error("Startup failed:",e.message);process.exit(1);});

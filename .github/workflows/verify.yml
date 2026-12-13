@@ -1,0 +1,32 @@
+name: Verify
+on:
+  push:
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: bingo
+          POSTGRES_PASSWORD: bingo-test
+          POSTGRES_DB: bingo_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U bingo -d bingo_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      DATABASE_URL: postgresql://bingo:bingo-test@localhost:5432/bingo_test
+      ADMIN_SECRET_KEY: ci-only-secret
+    steps:
+      - uses: actions/checkout@v4
+      - uses: oven-sh/setup-bun@v2
+      - run: bun install
+      - run: bun run test --runInBand
+      - run: bun run scripts/smoke_db.js

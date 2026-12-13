@@ -11,7 +11,7 @@ export function openPreview(pid) {
   document.getElementById('preview-pid').textContent = `PID #${pid}`;
   const diffEl = document.getElementById('preview-diff');
   diffEl.textContent = q.difficulty || 'Medium';
-  diffEl.className = `badge-diff badge-${q.difficulty || 'Medium'}`;
+  diffEl.className = `badge-diff badge-${['Easy','Medium','Hard'].includes(q.difficulty)?q.difficulty:'Medium'}`;
   const body = document.getElementById('preview-body');
   function section(title, content, preformatted) {
     if (!content) return '';

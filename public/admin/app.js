@@ -17,7 +17,7 @@ document.getElementById('login-btn').addEventListener('click', async () => {
   document.getElementById('login-btn').textContent = 'Verifying…';
   try {
     const res = await fetch('/api/admin/settings', { headers: { 'x-admin-key': key } });
-    if (res.status === 401) throw new Error('Invalid ADMIN_SECRET_KEY');
+    if (!res.ok) throw new Error(res.status===401?'Invalid admin key':'Admin service unavailable');
     setAdminKey(key);
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('dashboard').style.display = 'flex';

@@ -93,4 +93,5 @@ function renderLeaderboard(data) {
 }
 
 fetchLeaderboard();
-setInterval(fetchLeaderboard, 300000);
+setInterval(fetchLeaderboard, 10000);
+setInterval(fetchContestStatus, 15000);

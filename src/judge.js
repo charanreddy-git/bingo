@@ -26,7 +26,8 @@ async function runTestCase(fullCode, languageId, stdin, expectedOutput, retries 
         source_code: fullCode,
         language_id: parseInt(languageId),
         stdin: stdin || "",
-        expected_output: expectedOutput || null,
+        expected_output: expectedOutput,
+        enable_network: false,
         cpu_time_limit: 5,
         memory_limit: 128000,
       }
