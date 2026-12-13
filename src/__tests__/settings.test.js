@@ -71,7 +71,7 @@ describe("ContestSettings", () => {
       async query(text, params) {
         if (text.includes("SELECT")) return { rows: [] };
         if (text.includes("INSERT") || text.includes("UPDATE")) {
-          saved[params[0]] = params[1];
+          params[0].forEach((key,i)=>{saved[key]=params[1][i];});
           return { rows: [] };
         }
         return { rows: [] };
