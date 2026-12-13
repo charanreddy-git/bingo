@@ -818,7 +818,7 @@
 
           <!-- Create Problem Form (hidden by default) -->
           <div id="create-q-form" style="display:none;margin-bottom:20px;padding:20px;background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-card);">
-            <h4 style="font-family:var(--font-display);font-size:0.82rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-secondary);margin-bottom:16px;">Create New Problem</h4>
+            <h4 style="font-family:var(--font-display);font-size:0.82rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-secondary);margin-bottom:16px;"><span id="cq-heading">Create New Problem</span></h4>
             <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
               <div class="field-group">
                 <label class="field-label">Title *</label>
@@ -861,6 +861,7 @@
                 <textarea id="cq-sample-output" class="admin-input" rows="3" placeholder="Sample output…" style="font-family:var(--font-mono);"></textarea>
               </div>
             </div>
+<div class="field-group" style="margin-top:14px"><label class="field-label" for="cq-explanation">Sample explanation</label><textarea id="cq-explanation" class="admin-input" rows="5"></textarea></div><div class="field-group" style="margin-top:14px"><label class="field-label" for="cq-note">Notes</label><textarea id="cq-note" class="admin-input" rows="5"></textarea></div><h4>Hidden judging data</h4><div class="field-group" style="margin-top:14px"><label class="field-label" for="cq-test-input">Hidden input</label><textarea id="cq-test-input" class="admin-input" rows="5"></textarea></div><input type="file" id="cq-test-input-file" accept=".txt,text/plain"><div class="field-group" style="margin-top:14px"><label class="field-label" for="cq-expected-output">Hidden expected output</label><textarea id="cq-expected-output" class="admin-input" rows="5"></textarea></div><input type="file" id="cq-expected-output-file" accept=".txt,text/plain"><h4>Buggy starter code</h4><div class="field-group" style="margin-top:14px"><label class="field-label" for="cq-code-python">python</label><textarea id="cq-code-python" class="admin-input" rows="5"></textarea></div><div class="field-group" style="margin-top:14px"><label class="field-label" for="cq-code-c">c</label><textarea id="cq-code-c" class="admin-input" rows="5"></textarea></div><div class="field-group" style="margin-top:14px"><label class="field-label" for="cq-code-cpp">cpp</label><textarea id="cq-code-cpp" class="admin-input" rows="5"></textarea></div><div class="field-group" style="margin-top:14px"><label class="field-label" for="cq-code-java">java</label><textarea id="cq-code-java" class="admin-input" rows="5"></textarea></div><label><input type="checkbox" id="cq-active"> Active (requires hidden output and four starter codes)</label><p>Save inactive while drafting.</p>
             <div style="margin-top:18px;display:flex;gap:10px;align-items:center;">
               <button id="cq-submit-btn" class="btn-ide-primary">Create Problem</button>
               <button id="cq-cancel-btn" class="btn-ide-danger">Cancel</button>

@@ -16,8 +16,10 @@ loadDotEnv();
 
 const { pool, initDB } = require("../src/db");
 
-const questionsJsonPath = path.join(__dirname, "../qns/questions.json");
-const testsDir          = path.join(__dirname, "../qns/tests");
+if (!process.argv[2]) { console.error("Usage: bun run scripts/sync_db.js /path/to/private-question-bank"); process.exit(1); }
+const source=path.resolve(process.argv[2]);
+const questionsJsonPath=path.join(source,"questions.json");
+const testsDir=path.join(source,"tests");
 
 async function syncQuestions() {
   console.log("[Sync] Initializing DB schema...");
@@ -41,8 +43,7 @@ async function syncQuestions() {
     const testInput      = fs.existsSync(inputFile)  ? fs.readFileSync(inputFile,  "utf8") : "";
     const expectedOutput = fs.existsSync(outputFile) ? fs.readFileSync(outputFile, "utf8") : "";
 
-    if (!testInput)      console.warn(`[Sync] WARNING: No test input found for problem #${pid}`);
-    if (!expectedOutput) console.warn(`[Sync] WARNING: No expected output found for problem #${pid}`);
+    if (!fs.existsSync(inputFile) || !expectedOutput.trim()) throw new Error("Missing judging data for problem "+pid);
 
     // ── Upsert into questions table ───────────────────────────────────────
     await pool.query(

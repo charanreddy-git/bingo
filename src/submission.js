@@ -29,6 +29,8 @@ class SubmissionPipeline {
     const contestGuard = this._checkContestActive(now);
     if (contestGuard) return contestGuard;
 
+    const grid=typeof this._bingoGrid==="function"?this._bingoGrid():this._bingoGrid;
+    if(!Number.isSafeInteger(pid)||pid<0||!grid.includes(pid))return {status:"error",stderr:"Question is not on the contest grid."};
     const rateGuard = this._checkRateLimit(teamId, now);
     if (rateGuard) return rateGuard;
 
@@ -50,7 +52,7 @@ class SubmissionPipeline {
       const { test_input: serverInput, expected_output: serverExpectedOutput } = qRes.rows[0];
 
       const teamResult = await this.db.query(
-        "SELECT score, solved, solved_ids FROM teams WHERE team_id = $1",
+        "SELECT score, solved, solved_ids, language FROM teams WHERE team_id = $1",
         [teamId]
       );
       if (teamResult.rows.length === 0) {
@@ -58,6 +60,8 @@ class SubmissionPipeline {
       }
 
       const team = teamResult.rows[0];
+      if(({python:92,c:103,cpp:105,java:91})[team.language]!==languageId)return {status:"error",stderr:"Language does not match team registration."};
+      if(!serverExpectedOutput?.trim())return {status:"error",stderr:"Question is missing judging data."};
       const solvedArr = parseSolvedIds(team.solved_ids);
       const solvedSet = new Set(solvedArr);
 
@@ -77,7 +81,7 @@ class SubmissionPipeline {
 
       return {
         status: "success",
-        output: serverExpectedOutput,
+        output: "",
         message: "Accepted",
         time: judgeResult.time ? `${judgeResult.time}s` : "0.00s",
         new_score: scoreResult.newScore,
@@ -121,14 +125,14 @@ class SubmissionPipeline {
       return { status: "compilation_error", output: stderr || compileOutput, message: "Compilation Error", time };
     }
     if (statusId >= 7 && statusId <= 12) {
-      return { status: "wrong_answer", output: stderr, message: "Wrong Answer", time };
+      return { status: "wrong_answer", output: "", message: "Wrong Answer", time };
     }
     if (statusId === 5) {
       return { status: "wrong_answer", output: "", message: "Time Limit Exceeded", time };
     }
     return {
       status: "wrong_answer",
-      output: stdout.length > 200 ? stdout.slice(0, 200) + "..." : stdout,
+      output: "",
       message: "Wrong Answer",
       time,
     };

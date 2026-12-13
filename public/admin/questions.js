@@ -1,115 +1,40 @@
-import { apiRequest, showToast } from './api.js';
-
-export async function loadQuestions() {
-  const container = document.getElementById('questions-list');
-  container.innerHTML = '<div style="color:var(--text-muted)">Loading problems…</div>';
-  try {
-    const qList = await apiRequest('/api/questions/manifest').then((r) => r.json());
-    container.innerHTML = qList.map((q) => `
-      <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 14px;background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-card);">
-        <div style="display:flex;align-items:center;gap:12px;">
-          <span style="font-family:var(--font-mono);color:var(--text-secondary);width:32px;">#${q.id}</span>
-          <strong style="color:var(--text-bright)">${q.title}</strong>
-          <span class="badge-diff badge-${q.difficulty}">${q.difficulty}</span>
-        </div>
-        <button class="btn-ide-danger" style="${q.is_active === false ? 'border-color:var(--danger);color:var(--danger)' : ''}"
-                onclick="toggleQuestionStatus(${q.id}, ${q.is_active !== false}, this)">
-          ${q.is_active === false ? 'Disabled' : 'Active'}
-        </button>
-      </div>
-    `).join('');
-  } catch (err) {
-    container.innerHTML = `<div style="color:var(--danger)">Failed to load problems: ${err.message}</div>`;
-  }
+import {apiRequest,showToast} from './api.js';
+const fields={title:'title',difficulty:'difficulty',problem_statement:'statement',input_format:'input-format',output_format:'output-format',constraints:'constraints',sample_input:'sample-input',sample_output:'sample-output',explanation:'explanation',note:'note',test_input:'test-input',expected_output:'expected-output'};
+const langs=['python','c','cpp','java'],el=id=>document.getElementById(id),input=id=>el('cq-'+id);
+let editing=null;
+async function json(url,options){const r=await apiRequest(url,options),d=await r.json();if(!r.ok)throw Error(d.error||'Request failed');return d;}
+function fill(q={}){
+  editing=q.id??null;
+  for(const [k,id] of Object.entries(fields))input(id).value=q[k]??(k==='difficulty'?'Medium':'');
+  for(const l of langs)input('code-'+l).value=q.starter_code?.[l]??'';
+  for(const f of ['test-input','expected-output'])input(f+'-file').value='';
+  input('active').checked=q.is_active===true;input('heading').textContent=editing===null?'Create New Problem':'Edit Problem #'+editing;
+  input('submit-btn').textContent='Save Problem';input('status').textContent='';el('create-q-form').style.display='block';
 }
-
-async function toggleQuestionStatus(id, currentlyActive, btn) {
-  try {
-    await apiRequest(`/api/admin/questions/${id}`, {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ is_active: !currentlyActive }),
-    });
-    showToast(`Problem #${id} ${!currentlyActive ? 'activated' : 'disabled'}`, 'toast-ok');
-    loadQuestions();
-  } catch (err) {
-    showToast('Update failed: ' + err.message, 'toast-err');
-  }
-}
-window.toggleQuestionStatus = toggleQuestionStatus;
-
-function clearCreateForm() {
-  ['cq-title', 'cq-difficulty', 'cq-statement', 'cq-input-format',
-   'cq-output-format', 'cq-constraints', 'cq-sample-input', 'cq-sample-output'].forEach(id => {
-    const el = document.getElementById(id);
-    if (el.tagName === 'SELECT') el.selectedIndex = 1;
-    else el.value = '';
-  });
-  document.getElementById('cq-status').textContent = '';
-}
-
-export function wireCreateForm() {
-  document.getElementById('create-q-btn').addEventListener('click', () => {
-    const form = document.getElementById('create-q-form');
-    form.style.display = form.style.display === 'none' ? 'block' : 'none';
-  });
-
-  document.getElementById('cq-cancel-btn').addEventListener('click', () => {
-    document.getElementById('create-q-form').style.display = 'none';
-    clearCreateForm();
-  });
-
-  document.getElementById('cq-submit-btn').addEventListener('click', async () => {
-    const btn = document.getElementById('cq-submit-btn');
-    const status = document.getElementById('cq-status');
-    const title = document.getElementById('cq-title').value.trim();
-    const statement = document.getElementById('cq-statement').value.trim();
-
-    if (!title || !statement) {
-      status.textContent = 'Title and Problem Statement are required';
-      status.style.color = 'var(--danger)';
-      return;
+export async function loadQuestions(){
+  const root=el('questions-list');root.textContent='Loading problems…';
+  try{
+    const qs=await json('/api/admin/questions');root.replaceChildren();
+    if(!qs.length)root.textContent='No questions yet. Create your first problem.';
+    for(const q of qs){
+      const row=document.createElement('div');row.style.cssText='display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border)';
+      const label=document.createElement('span');label.style.flex='1';label.textContent='#'+q.id+' · '+q.title+' · '+q.difficulty+' · '+(q.is_active?'Active':'Inactive');
+      const edit=document.createElement('button');edit.className='btn-ide-primary';edit.textContent='Edit';
+      edit.onclick=async()=>{edit.disabled=true;try{fill(await json('/api/admin/questions/'+q.id));el('create-q-form').scrollIntoView();}catch(e){showToast(e.message,'toast-err');}finally{edit.disabled=false;}};
+      const toggle=document.createElement('button');toggle.className='btn-ide-danger';toggle.textContent=q.is_active?'Disable':'Activate';
+      toggle.onclick=async()=>{toggle.disabled=true;try{await json('/api/admin/questions/'+q.id,{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({is_active:!q.is_active})});await loadQuestions();}catch(e){showToast(e.message,'toast-err');toggle.disabled=false;}};
+      row.append(label,edit,toggle);root.append(row);
     }
-
-      const payload = {
-        title,
-        difficulty: document.getElementById('cq-difficulty').value,
-        problem_statement: statement,
-        input_format: document.getElementById('cq-input-format').value.trim() || null,
-        output_format: document.getElementById('cq-output-format').value.trim() || null,
-        constraints: document.getElementById('cq-constraints').value.trim() || null,
-        sample_input: document.getElementById('cq-sample-input').value.trim() || null,
-        sample_output: document.getElementById('cq-sample-output').value.trim() || null,
-      };
-
-    btn.disabled = true;
-    btn.textContent = 'Creating…';
-    status.textContent = '';
-
-    try {
-      const res = await apiRequest('/api/admin/questions', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Creation failed');
-      }
-      const data = await res.json();
-      showToast(`Problem #${data.id} created successfully!`, 'toast-ok');
-      clearCreateForm();
-      document.getElementById('create-q-form').style.display = 'none';
-      loadQuestions();
-      const { loadGridEditor } = await import('./grid.js');
-      loadGridEditor();
-    } catch (err) {
-      status.textContent = err.message;
-      status.style.color = 'var(--danger)';
-      showToast(err.message, 'toast-err');
-    } finally {
-      btn.disabled = false;
-      btn.textContent = 'Create Problem';
-    }
-  });
+  }catch(e){root.textContent='Failed to load questions: '+e.message;}
+}
+export function wireCreateForm(){
+  el('create-q-btn').onclick=()=>fill();
+  input('cancel-btn').onclick=()=>{el('create-q-form').style.display='none';editing=null;};
+  for(const f of ['test-input','expected-output'])input(f+'-file').onchange=async e=>{const file=e.target.files[0];if(!file)return;if(file.size>24*1024*1024){showToast('File exceeds 24 MiB','toast-err');e.target.value='';return;}try{input(f).value=await file.text();}catch(e){showToast('File read failed','toast-err');}};
+  input('submit-btn').onclick=async()=>{const btn=input('submit-btn');btn.disabled=true;input('status').textContent='Saving…';
+    const data=Object.fromEntries(Object.entries(fields).map(([k,id])=>[k,input(id).value]));
+    data.starter_code=Object.fromEntries(langs.map(l=>[l,input('code-'+l).value]));data.is_active=input('active').checked;
+    try{const r=await json('/api/admin/questions'+(editing===null?'':'/'+editing),{method:editing===null?'POST':'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify(data)});showToast('Problem #'+r.id+' saved','toast-ok');el('create-q-form').style.display='none';editing=null;await loadQuestions();}
+    catch(e){input('status').textContent=e.message;showToast(e.message,'toast-err');}finally{btn.disabled=false;}
+  };
 }

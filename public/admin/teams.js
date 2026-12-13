@@ -1,4 +1,4 @@
-import { apiRequest, showToast } from './api.js';
+import { apiRequest, showToast, escHtml } from './api.js';
 
 export async function loadTeams() {
   const tbody = document.getElementById('teams-tbody');
@@ -12,14 +12,15 @@ export async function loadTeams() {
     tbody.innerHTML = data.teams.map((t, idx) => `
       <tr>
         <td style="font-family:var(--font-mono);color:var(--text-secondary)">#${idx + 1}</td>
-        <td style="font-weight:600;color:var(--text-bright)">${t.team_name}</td>
-        <td><span style="font-family:var(--font-mono);font-size:0.78rem;background:var(--bg-primary);padding:3px 8px;border:1px solid var(--border);border-radius:2px;">${t.language}</span></td>
+        <td style="font-weight:600;color:var(--text-bright)">${escHtml(t.team_name)}</td>
+        <td><span style="font-family:var(--font-mono);font-size:0.78rem;background:var(--bg-primary);padding:3px 8px;border:1px solid var(--border);border-radius:2px;">${escHtml(t.language)}</span></td>
         <td style="font-family:var(--font-mono);font-weight:600;color:var(--success)">${t.score}</td>
         <td style="font-family:var(--font-mono);">${t.solved} / 25</td>
         <td style="color:var(--text-secondary);font-size:0.8rem;">${t.last_submission ? new Date(t.last_submission).toLocaleTimeString() : '—'}</td>
-        <td><button class="btn-ide-danger" onclick="resetTeamScore('${t.team_name}')">Reset</button></td>
+        <td><button class="btn-ide-danger" data-reset-index="${idx}">Reset</button></td>
       </tr>
     `).join('');
+    tbody.querySelectorAll('[data-reset-index]').forEach(btn=>btn.onclick=()=>resetTeamScore(data.teams[Number(btn.dataset.resetIndex)].team_name));
   } catch (err) {
     tbody.innerHTML = `<tr><td colspan="7" style="color:var(--danger)">Error loading teams: ${err.message}</td></tr>`;
   }

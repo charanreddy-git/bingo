@@ -15,7 +15,7 @@ function makeFakeDB(initialData) {
         const teamId = params[0];
         const team = teams[teamId];
         if (!team) return { rows: [] };
-        return { rows: [{ score: team.score, solved: team.solved, solved_ids: team.solved_ids }] };
+        return { rows: [{ score: team.score, solved: team.solved, solved_ids: team.solved_ids, language: "python" }] };
       }
       return { rows: [] };
     },
@@ -89,6 +89,7 @@ describe("SubmissionPipeline", () => {
 
     expect(result.status).toBe("success");
     expect(result.new_score).toBe(50);
+    expect(result.output).toBe("");
     expect(db._getScore("team-1")).toBe(50);
   });
 

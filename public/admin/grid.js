@@ -8,7 +8,7 @@ export async function loadGridEditor() {
     const map = data.questions || {};
     let state = new Array(25).fill(-1);
     if (Array.isArray(data.grid) && data.grid.length === 25) {
-      state = data.grid.map(Number);
+      state = data.grid.map(Number).map(id=>Object.hasOwn(map,id)?id:-1);
     }
     setGridData(state, map);
     renderGridEditor();
@@ -121,12 +121,12 @@ export function wireGridButtons() {
   document.getElementById('randomize-grid-btn').addEventListener('click', () => {
     const allPids = Object.keys(gridQuestionsMap).map(Number);
     const usedPids = new Set(gridState.filter(p => p >= 0));
-    const available = allPids.filter(p => !usedPids.has(p));
+    const available = [...allPids];
     for (let i = available.length - 1; i > 0; i--) {
       const j = Math.floor(Math.random() * (i + 1));
       [available[i], available[j]] = [available[j], available[i]];
     }
-    const newState = [...gridState];
+    const newState = new Array(25).fill(-1);
     let pIdx = 0;
     for (let i = 0; i < 25; i++) {
       if (newState[i] === -1 && pIdx < available.length) {
@@ -142,9 +142,9 @@ export function wireGridButtons() {
   document.getElementById('save-grid-btn').addEventListener('click', async () => {
     const emptyCount = gridState.filter(p => p < 0).length;
     if (emptyCount > 0) {
-      if (!confirm(`${emptyCount} cell(s) are empty. Save anyway?`)) return;
+      showToast('Fill all 25 cells before saving.','toast-err'); return;
     }
-    const gridToSave = gridState.map(p => p >= 0 ? p : 0);
+    const gridToSave = [...gridState];
     const btn = document.getElementById('save-grid-btn');
     btn.disabled = true;
     btn.textContent = 'Saving…';
