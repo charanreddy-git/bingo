@@ -45,19 +45,6 @@ const initDB = async () => {
       ALTER TABLE teams ADD COLUMN IF NOT EXISTS solved_ids TEXT DEFAULT '';
     `);
 
-    // 3. Drop old heavy columns if they still exist (safe no-op if already gone)
-    await pool.query(`
-      ALTER TABLE teams DROP COLUMN IF EXISTS bingo_lines;
-      ALTER TABLE teams DROP COLUMN IF EXISTS diagonals;
-      ALTER TABLE teams DROP COLUMN IF EXISTS solved_bugs;
-    `);
-
-    // 4. Drop unused tables
-    await pool.query(`
-      DROP TABLE IF EXISTS team_solved_problems;
-      DROP TABLE IF EXISTS submission_queue;
-    `);
-
     // 5. Indexes
     await pool.query(`
       CREATE UNIQUE INDEX IF NOT EXISTS teams_lower_name_unique_idx
@@ -99,8 +86,7 @@ const initDB = async () => {
       ALTER TABLE questions ADD COLUMN IF NOT EXISTS sample_output      TEXT;
       ALTER TABLE questions ADD COLUMN IF NOT EXISTS explanation        TEXT;
       ALTER TABLE questions ADD COLUMN IF NOT EXISTS note               TEXT;
-      -- Drop the old monolithic description column if it exists
-      ALTER TABLE questions DROP COLUMN IF EXISTS description;
+
 
       CREATE TABLE IF NOT EXISTS question_templates (
           id          SERIAL  PRIMARY KEY,

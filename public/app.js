@@ -63,6 +63,12 @@ function formatTime(diff) {
 
 function updateCountdown() {
   const now  = Date.now();
+  if (!contestStartTime) {
+    if(countdownEl)countdownEl.textContent='Not scheduled';
+    if(countdownEl2)countdownEl2.textContent='Not scheduled';
+    if(enterNowBtn)enterNowBtn.style.display='none';
+    setTimeout(updateCountdown,1000);return;
+  }
   const diff = contestStartTime - now;
   const text = formatTime(diff);
   if (countdownEl)  countdownEl.textContent  = text;
@@ -108,14 +114,14 @@ showRegBtn?.addEventListener('click', () => showStep(3));
 backBtn2?.addEventListener('click', () => showStep(2));
 
 enterNowBtn?.addEventListener('click', async () => {
-  if (!teamId || contestEntered) return;
+  if (!teamId || contestEntered || !contestStartTime || Date.now()<contestStartTime) return;
   contestEntered = true;
   _setLoadingState('Entering Contest...');
   await enterContest(teamId, contestStartTime, contestDuration);
 });
 
 clearRegBtn?.addEventListener('click', () => {
-  if (confirm('Are you sure you want to clear your registration? You will need to register again.')) {
+  if (confirm('Clear your local registration? You cannot recover the same team without the original browser token.')) {
     localStorage.removeItem('team_id');
     teamId = null;
     contestEntered = false;
@@ -185,10 +191,9 @@ document.addEventListener('keydown', e => {
 async function enterContest(teamId, startTime, duration) {
   const success = await Game.start(teamId, startTime, duration);
   if (!success) {
-    localStorage.removeItem('team_id');
-    [step2, step3, step4].forEach(el => { if (el) el.style.display = 'none'; });
-    if (step1) step1.style.display = 'flex';
-    if (nextStepBtn) { nextStepBtn.textContent = 'View Instructions & Register'; nextStepBtn.disabled = false; }
+    contestEntered=false;
+    showStep(4);
+    if(enterNowBtn){enterNowBtn.textContent='Retry entering contest';enterNowBtn.disabled=false;enterNowBtn.style.display='block';}
     Toast.error('Failed to load contest data. Please refresh and try again.');
     return false;
   }

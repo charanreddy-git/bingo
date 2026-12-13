@@ -47,7 +47,18 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
     if (req.method === "POST") {
       try {
         const body = await req.json();
+        if (!body || typeof body !== "object" || Array.isArray(body)) throw new QuestionError("Invalid settings");
         if (Object.hasOwn(body,"bingo_grid")) throw new QuestionError("Use the grid editor");
+        if (settings.startTime > 0 && Date.now() >= settings.startTime && Date.now() < settings.startTime + settings.duration) throw new QuestionError("Settings are locked during a live contest",409);
+        for (const [key,min,max] of [["contest_duration",1,1440],["submission_rate_limit",1,600]]) {
+          if (Object.hasOwn(body,key) && (!Number.isInteger(Number(body[key])) || Number(body[key])<min || Number(body[key])>max)) throw new QuestionError("Invalid "+key);
+        }
+        if (Object.hasOwn(body,"contest_timezone") && !/^[+-](?:0[0-9]|1[0-4]):[0-5][0-9]$/.test(body.contest_timezone)) throw new QuestionError("Use a timezone offset such as +05:30");
+        if (body.contest_start_time) {
+          const m=String(body.contest_start_time).match(/^(\d{2})-(\d{2})-(\d{4})T(\d{2}:\d{2}:\d{2})$/);
+          const tz=body.contest_timezone||settings.timezone;
+          if(!m||!Number.isFinite(Date.parse(m[3]+"-"+m[2]+"-"+m[1]+"T"+m[4]+tz)))throw new QuestionError("Invalid start time");
+        }
         if(body.contest_start_time) await validateGrid(pool,settings.getBingoGrid());
         await settings.setMany(body);
         await settings.reload();

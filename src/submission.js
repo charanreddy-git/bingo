@@ -31,12 +31,10 @@ class SubmissionPipeline {
 
     const grid=typeof this._bingoGrid==="function"?this._bingoGrid():this._bingoGrid;
     if(!Number.isSafeInteger(pid)||pid<0||!grid.includes(pid))return {status:"error",stderr:"Question is not on the contest grid."};
-    const rateGuard = this._checkRateLimit(teamId, now);
-    if (rateGuard) return rateGuard;
 
-    const idempotencyKey = crypto.createHash("sha256").update(`${teamId}_${pid}`).digest("hex");
+    const idempotencyKey = teamId;
     if (this.activeSubmissions.has(idempotencyKey)) {
-      return { status: "error", stderr: "Submission already in progress for this cell." };
+      return { status: "error", stderr: "Submission already in progress for this team." };
     }
     this.activeSubmissions.add(idempotencyKey);
 
@@ -69,6 +67,8 @@ class SubmissionPipeline {
         return { status: "error", stderr: "Bug already solved." };
       }
 
+      const rateGuard = this._checkRateLimit(teamId, now);
+      if (rateGuard) return rateGuard;
       const judgeResult = await this.judge.runTestCase(code, languageId, serverInput, serverExpectedOutput);
       const statusId = judgeResult.status?.id || 0;
 
@@ -89,7 +89,7 @@ class SubmissionPipeline {
       };
     } catch (err) {
       console.error("[SubmissionPipeline] Error:", err.message);
-      return { status: "error", stderr: `Execution failed: ${err.message}` };
+      return { status: "error", stderr: "Execution failed. Try again." };
     } finally {
       this.activeSubmissions.delete(idempotencyKey);
     }
@@ -99,7 +99,7 @@ class SubmissionPipeline {
 
   _checkContestActive(now) {
     const { startTime, duration } = this.settings;
-    if (startTime > 0 && (now < startTime || now >= startTime + duration)) {
+    if (!startTime || now < startTime || now >= startTime + duration) {
       return { status: "error", stderr: "Contest is not active." };
     }
     return null;

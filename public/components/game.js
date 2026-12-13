@@ -22,6 +22,8 @@ export const Game = {
   lastSubmitTime: 0,
   contestFinished: false,
   isSubmitting: false,
+  selectionVersion: 0,
+  isLoadingQuestion: false,
 
   async start(teamId, startTime, duration) {
     this.teamId = teamId;
@@ -41,11 +43,13 @@ export const Game = {
       const langId = data.language;
       this.currentLanguage = langId;
       this.languageConfig = LANGUAGES[langId];
+      if(!this.languageConfig)throw new Error("Unsupported team language");
 
       // === Load lightweight question manifest from PostgreSQL API ===
       const manifestRes = await fetch(`/api/questions/manifest?language=${langId}`);
       if (!manifestRes.ok) throw new Error('Failed to load question manifest');
       this.bugManifest = await manifestRes.json();
+      if(this.gridIndices.length!==25||this.gridIndices.some(id=>!this.bugManifest.some(q=>q.id===id)))throw new Error("Contest grid is not ready");
       this.questionCache = {}; // reset per session
     } catch (e) {
       Toast.error('Failed to load contest data');
@@ -126,6 +130,9 @@ export const Game = {
     const pid = this.gridIndices[index];
     if (this.correctAnswers.has(pid)) return;
 
+    const version=++this.selectionVersion;
+    this.isLoadingQuestion=true;
+    this.activeCellIndex=-1;
     // === OPTIMIZATION: lazy-load question data on first click, then serve from cache ===
     let bug = this.questionCache[pid];
     if (!bug) {
@@ -138,11 +145,13 @@ export const Game = {
         bug = await res.json();
         this.questionCache[pid] = bug; // cache for subsequent clicks
       } catch (e) {
-        Toast.error('Failed to load question data.');
+        if(version===this.selectionVersion){this.isLoadingQuestion=false;Toast.error('Failed to load question data.');}
         return;
       }
     }
 
+    if(version!==this.selectionVersion)return;
+    this.isLoadingQuestion=false;
     this.activeCellIndex = index;
     document.getElementById('problem-title').textContent = bug.title;
 
@@ -218,6 +227,7 @@ export const Game = {
   },
 
   async runCode() {
+    if(this.isSubmitting||this.isLoadingQuestion)return;
     if (this.contestFinished) {
       Toast.warning('Contest is finished!');
       return;
@@ -267,7 +277,7 @@ export const Game = {
       } else if (res.status === 403) {
         Toast.error(result.stderr || 'Contest is not active.', 4000);
       } else if (result.status === 'compilation_error' || result.status === 'wrong_answer') {
-        Toast.error('Wrong Answer', 4000);
+        Toast.error(result.message || 'Wrong Answer', 4000);
       } else if (result.status === 'success') {
         Toast.success('Accepted', 4000);
         this.score = result.new_score;
