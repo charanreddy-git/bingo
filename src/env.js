@@ -1,7 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 
-function _parseFile(filePath, override) {
+function _parseFile(filePath) {
   if (!fs.existsSync(filePath)) return;
   const lines = fs.readFileSync(filePath, "utf-8").split("\n");
   for (const line of lines) {

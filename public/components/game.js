@@ -229,12 +229,9 @@ export const Game = {
 
     const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
 
-    function section(heading, content, preformatted = false) {
+    function section(heading, content) {
       if (!content) return '';
-      const body = preformatted
-        ? `<pre class="sample-block">${escapeHtml(content)}</pre>`
-        : `<div style="white-space:pre-wrap">${escapeHtml(content)}</div>`;
-      return `<div class="problem-section"><h4>${heading}</h4>${body}</div>`;
+      return `<div class="problem-section"><h4>${heading}</h4><div style="white-space:pre-wrap">${escapeHtml(content)}</div></div>`;
     }
 
     const sampleBlock = (si || so)
@@ -617,17 +614,8 @@ export const Game = {
 
   _updateMissionProgress() {
     const solved = this.correctAnswers.size;
-    const total = 25;
-    const percent = Math.round((solved / total) * 100);
-
-    const missionProgress = document.getElementById('mission-progress');
-    if (missionProgress) missionProgress.textContent = `${solved}/${total}`;
-
     const solvedCount = document.getElementById('solved-count');
-    if (solvedCount) solvedCount.textContent = `${solved} / ${total}`;
-
-    const missionFill = document.getElementById('mission-fill');
-    if (missionFill) missionFill.style.width = `${percent}%`;
+    if (solvedCount) solvedCount.textContent = `${solved} / 25`;
   },
 
   _updateScoreUI() {

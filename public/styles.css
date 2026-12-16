@@ -652,63 +652,6 @@ p { line-height: 1.5; }
   color: var(--text-secondary);
 }
 
-.problem-description h1 {
-  font-size: 1.3rem;
-  color: var(--text-primary);
-  margin-top: 0;
-  margin-bottom: 14px;
-  font-weight: 600;
-}
-
-.problem-description h2 {
-  font-size: 1rem;
-  color: var(--text-primary);
-  margin-top: 20px;
-  margin-bottom: 10px;
-  font-weight: 600;
-  border-bottom: 1px solid var(--border);
-  padding-bottom: 4px;
-}
-
-.problem-description h3 {
-  font-size: 0.9rem;
-  color: var(--text-primary);
-  margin-top: 16px;
-  margin-bottom: 8px;
-}
-
-.problem-description p { margin-bottom: 14px; }
-.problem-description ul, .problem-description ol { margin-bottom: 14px; padding-left: 18px; }
-.problem-description li { margin-bottom: 4px; }
-.problem-description strong { color: var(--text-primary); font-weight: 500; }
-.problem-description code {
-  font-family: var(--font-mono);
-  font-size: 0.85em;
-  color: var(--dauber-b);
-  background: var(--bg-secondary);
-  padding: 1px 5px;
-  border-radius: 3px;
-}
-.problem-description pre {
-  background: var(--bg-secondary);
-  padding: 14px;
-  border-radius: var(--radius-sm);
-  overflow-x: auto;
-  margin-bottom: 14px;
-  border: 1px solid var(--border);
-}
-.problem-description pre code {
-  color: var(--text-primary);
-  background: transparent;
-  padding: 0;
-}
-.problem-description blockquote {
-  border-left: 3px solid var(--border-strong);
-  padding-left: 12px;
-  color: var(--text-muted);
-  margin-bottom: 14px;
-}
-
 .problem-section { margin-bottom: 18px; }
 .problem-section h4 {
   font-size: 0.72rem;
@@ -963,8 +906,6 @@ p { line-height: 1.5; }
 }
 
 .toast-notification.show { transform: translateY(0) scale(1); opacity: 1; }
-
-.toast-icon { display: none; }
 
 .toast-message {
   font-family: var(--font-sans);

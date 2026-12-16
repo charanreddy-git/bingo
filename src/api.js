@@ -348,4 +348,4 @@ async function handleApiRequest(req, server) {
   return null; // Not handled by API
 }
 
-module.exports = { initApi, handleApiRequest, settings, reloadSettings: () => settings.reload() };
+module.exports = { initApi, handleApiRequest, settings };

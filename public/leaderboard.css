@@ -77,8 +77,6 @@ body {
   font-variant-numeric: tabular-nums;
 }
 
-.timer-icon { display: none; }
-
 /* Table Header */
 .table-header {
   display: flex;

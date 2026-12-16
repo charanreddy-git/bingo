@@ -36,7 +36,7 @@ export function openPreview(pid) {
 }
 window.__openPreview = openPreview;
 
-export function closePreview() {
+function closePreview() {
   document.getElementById('preview-overlay').classList.remove('open');
 }
 

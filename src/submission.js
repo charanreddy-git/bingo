@@ -184,4 +184,4 @@ class SubmissionPipeline {
   }
 }
 
-module.exports = { SubmissionPipeline, parseSolvedIds, serializeSolvedIds };
+module.exports = { SubmissionPipeline, parseSolvedIds };

@@ -112,10 +112,6 @@ export const EditorManager = {
     return this._changeListener;
   },
 
-  setReadOnly(flag) {
-    if (this._editor) this._editor.updateOptions({ readOnly: !!flag });
-  },
-
   dispose() {
     if (this._resizeRaf) {
       cancelAnimationFrame(this._resizeRaf);

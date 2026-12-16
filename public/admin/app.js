@@ -1,11 +1,28 @@
-import { setAdminKey } from './state.js';
+import { setAdminKey, resetGridCache } from './state.js';
 import { showToast } from './api.js';
-import { refreshDashboard } from './overview.js';
+import { refreshDashboard, stopOverviewTimer } from './overview.js';
 import { loadSettingsForm, wireSettingsSave } from './settings.js';
 import { loadQuestions, wireCreateForm, clearQuestionsUI } from './questions.js';
-import { loadTeams } from './teams.js';
+import { loadTeams, wireTeamsUI } from './teams.js';
 import { loadGridEditor, wireGridButtons } from './grid.js';
 import { wirePreview } from './preview.js';
+
+export function switchTab(panelName) {
+  const tabs = Array.from(document.querySelectorAll('.admin-tab'));
+  tabs.forEach((t) => {
+    const active = t.dataset.panel === panelName;
+    t.classList.toggle('active', active);
+    t.setAttribute('aria-selected', active ? 'true' : 'false');
+  });
+  document.querySelectorAll('.admin-panel').forEach((p) => {
+    p.classList.toggle('active', p.id === `panel-${panelName}`);
+  });
+  if (panelName === 'overview') refreshDashboard(false);
+  if (panelName === 'questions') loadQuestions();
+  if (panelName === 'teams') loadTeams();
+  if (panelName === 'settings') loadSettingsForm();
+  if (panelName === 'grid') loadGridEditor(false);
+}
 
 // Login
 document.getElementById('login-btn').addEventListener('click', async () => {
@@ -21,7 +38,7 @@ document.getElementById('login-btn').addEventListener('click', async () => {
     setAdminKey(key);
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('dashboard').style.display = 'flex';
-    await refreshDashboard();
+    await refreshDashboard(true);
   } catch (err) {
     document.getElementById('login-error').textContent = err.message;
   } finally {
@@ -34,35 +51,41 @@ document.getElementById('admin-key-input').addEventListener('keydown', (e) => {
 });
 
 document.getElementById('logout-btn').addEventListener('click', () => {
+  stopOverviewTimer();
   setAdminKey('');
+  resetGridCache();
   document.getElementById('admin-key-input').value = '';
   document.getElementById('login-error').textContent = '';
   clearQuestionsUI();
   document.getElementById('teams-tbody')?.replaceChildren();
   document.getElementById('grid-editor')?.replaceChildren();
   document.getElementById('grid-pool-list')?.replaceChildren();
+  document.getElementById('readiness-list')?.replaceChildren();
+  document.getElementById('overview-recent-submissions')?.replaceChildren();
+  const qSearch = document.getElementById('q-search'); if (qSearch) qSearch.value = '';
+  const tSearch = document.getElementById('teams-search'); if (tSearch) tSearch.value = '';
   document.getElementById('preview-overlay')?.classList.remove('open');
   document.getElementById('preview-body')?.replaceChildren();
   document.getElementById('dashboard').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
 });
 
-// Tab Navigation
-document.querySelectorAll('.admin-tab').forEach((tab) => {
-  tab.addEventListener('click', () => {
-    document.querySelectorAll('.admin-tab').forEach((t) => t.classList.remove('active'));
-    document.querySelectorAll('.admin-panel').forEach((p) => p.classList.remove('active'));
-    tab.classList.add('active');
-    document.getElementById(`panel-${tab.dataset.panel}`).classList.add('active');
-    if (tab.dataset.panel === 'overview') refreshDashboard();
-    if (tab.dataset.panel === 'questions') loadQuestions();
-    if (tab.dataset.panel === 'teams') loadTeams();
-    if (tab.dataset.panel === 'settings') loadSettingsForm();
-    if (tab.dataset.panel === 'grid') loadGridEditor();
+// Tab Navigation (click + ArrowLeft/ArrowRight keyboard support)
+const tabNodes = Array.from(document.querySelectorAll('.admin-tab'));
+tabNodes.forEach((tab, idx) => {
+  tab.addEventListener('click', () => switchTab(tab.dataset.panel));
+  tab.addEventListener('keydown', (e) => {
+    if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      e.preventDefault();
+      const next = tabNodes[(idx + (e.key === 'ArrowRight' ? 1 : -1) + tabNodes.length) % tabNodes.length];
+      next.focus();
+      switchTab(next.dataset.panel);
+    }
   });
 });
 
 wireSettingsSave();
 wireCreateForm();
 wireGridButtons();
+wireTeamsUI();
 wirePreview();
