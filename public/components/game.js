@@ -98,10 +98,30 @@ export const Game = {
     // Reset UI before _checkBingoUI(), which may remove problem/editor panels at 25/25
     const problemTitle = document.getElementById('problem-title');
     if (problemTitle) problemTitle.textContent = 'Select a Bug';
+    const problemDiff = document.getElementById('problem-difficulty');
+    if (problemDiff) { problemDiff.textContent = ''; problemDiff.style.display = 'none'; }
     const problemDescription = document.getElementById('problem-description');
-    if (problemDescription) problemDescription.innerHTML = 'Choose a bug card to view its details.';
+    if (problemDescription) {
+      problemDescription.innerHTML = 'Choose a bug card to view its details.';
+      if (!this._copyWired) {
+        this._copyWired = true;
+        problemDescription.addEventListener('click', async (e) => {
+          const btn = e.target.closest('.copy-sample-btn');
+          if (!btn) return;
+          const text = btn.parentElement?.nextElementSibling?.textContent ?? '';
+          try {
+            await navigator.clipboard?.writeText(text);
+            btn.textContent = 'Copied';
+            setTimeout(() => { btn.textContent = 'Copy'; }, 1500);
+          } catch {
+            Toast.error('Clipboard unavailable');
+          }
+        });
+      }
+    }
     const problemMeta = document.getElementById('problem-meta');
     if (problemMeta) problemMeta.innerHTML = `<span>Language: ${this.languageConfig.name}</span><span>Bug: —</span>`;
+    this._setVerdict('', 'neutral');
 
     this.clearCompilerOutput();
     this.closeDetail();
@@ -121,19 +141,16 @@ export const Game = {
       const row = Math.floor(i / 5);
       const col = i % 5;
       const pid = this.gridIndices[i];
-      const cell = document.createElement('div');
+      const cell = document.createElement('button');
+      cell.type = 'button';
       cell.className = 'grid-cell';
       cell.dataset.index = i;
       cell.dataset.row = row;
       cell.dataset.col = col;
-      
-      if(this.correctAnswers.has(pid)) {
-        cell.classList.add('correct');
-        cell.innerHTML = `<span class="cell-icon"></span><span class="cell-label">${i + 1}</span>`;
-      } else {
-        cell.innerHTML = `<span class="cell-icon"></span><span class="cell-label">${i + 1}</span>`;
-      }
-      
+      const solved = this.correctAnswers.has(pid);
+      cell.setAttribute('aria-label', solved ? `Bug #${i + 1} (Solved)` : `Bug #${i + 1}`);
+      if (solved) cell.classList.add('correct');
+      cell.innerHTML = `<span class="cell-icon" aria-hidden="true">${solved ? '✓' : ''}</span><span class="cell-label">${i + 1}</span>`;
       cell.addEventListener('click', () => this.selectCell(i));
       grid.appendChild(cell);
     }
@@ -188,6 +205,17 @@ export const Game = {
     this.isLoadingQuestion=false;
     this.activeCellIndex = index;
     document.getElementById('problem-title').textContent = bug.title;
+    const diffEl = document.getElementById('problem-difficulty');
+    if (diffEl) {
+      const diff = ['Easy', 'Medium', 'Hard'].includes(bug.difficulty) ? bug.difficulty : '';
+      if (diff) {
+        diffEl.textContent = diff;
+        diffEl.className = `problem-difficulty diff-${diff}`;
+        diffEl.style.display = 'inline-block';
+      } else {
+        diffEl.style.display = 'none';
+      }
+    }
 
     // Build structured problem view from competitive-programming fields
     const ps   = bug.problem_statement || '';
@@ -211,8 +239,8 @@ export const Game = {
 
     const sampleBlock = (si || so)
       ? `<div class="problem-section problem-samples">
-           ${si ? `<h4>Sample Input</h4><pre class="sample-block">${escapeHtml(si)}</pre>` : ''}
-           ${so ? `<h4>Sample Output</h4><pre class="sample-block">${escapeHtml(so)}</pre>` : ''}
+           ${si ? `<h4><span>Sample Input</span><button type="button" class="copy-sample-btn">Copy</button></h4><pre class="sample-block">${escapeHtml(si)}</pre>` : ''}
+           ${so ? `<h4><span>Sample Output</span><button type="button" class="copy-sample-btn">Copy</button></h4><pre class="sample-block">${escapeHtml(so)}</pre>` : ''}
          </div>`
       : '';
 
@@ -285,6 +313,37 @@ export const Game = {
     Toast.info('Code reset to original version.');
   },
 
+  _setVerdict(text, tone = 'neutral') {
+    this._lastVerdict = { text, tone };
+    const el = document.getElementById('submission-status');
+    if (!el) return;
+    el.textContent = text;
+    el.className = `submission-status status-${tone}`;
+  },
+
+  _startCooldownTimer(rateLimitMs) {
+    if (this.cooldownTimer) { clearInterval(this.cooldownTimer); this.cooldownTimer = null; }
+    if (!rateLimitMs || !this.lastSubmitTime) return;
+    const render = () => {
+      const rem = Math.ceil((rateLimitMs - (Date.now() - this.lastSubmitTime)) / 1000);
+      const el = document.getElementById('submission-status');
+      if (!el) { clearInterval(this.cooldownTimer); this.cooldownTimer = null; return; }
+      if (rem <= 0) {
+        clearInterval(this.cooldownTimer);
+        this.cooldownTimer = null;
+        if (this._lastVerdict) {
+          el.textContent = this._lastVerdict.text;
+          el.className = `submission-status status-${this._lastVerdict.tone}`;
+        }
+        return;
+      }
+      const prefix = this._lastVerdict?.text ? `${this._lastVerdict.text} · ` : '';
+      el.textContent = `${prefix}Wait ${rem}s`;
+    };
+    render();
+    this.cooldownTimer = setInterval(render, 1000);
+  },
+
   async runCode() {
     if(this.isSubmitting||this.isLoadingQuestion)return;
     if (this.contestFinished) {
@@ -322,6 +381,8 @@ export const Game = {
     runBtn.disabled = true;
     runBtn.innerHTML = '<span class="spinner"></span> Submitting...';
     this.isSubmitting = true;
+    if (this.cooldownTimer) { clearInterval(this.cooldownTimer); this.cooldownTimer = null; }
+    this._setVerdict('Judging…', 'pending');
 
     try {
       const res = await fetch('/api/judge/submit', {
@@ -342,12 +403,15 @@ export const Game = {
 
       if (res.status === 429) {
         this.clearCompilerOutput();
+        this._setVerdict('Cooldown active', 'warning');
         Toast.error(result.stderr || 'Rate limit exceeded.', 4000);
       } else if (res.status === 403) {
         this.clearCompilerOutput();
+        this._setVerdict('Contest inactive', 'error');
         Toast.error(result.stderr || 'Contest is not active.', 4000);
       } else if (['compilation_error','wrong_answer','timeout','runtime_error','judge_error'].includes(result.status)) {
         const detail = typeof result.output === 'string' ? result.output.trim() : '';
+        this._setVerdict(result.message || 'Judging failed', 'error');
         if (result.status === 'compilation_error' && detail) {
           this.showCompilerOutput(detail);
           const summary = detail.split(/\r?\n/).filter(Boolean).slice(0, 3).join('\n').slice(0, 240);
@@ -356,19 +420,25 @@ export const Game = {
           this.clearCompilerOutput();
           Toast.error(result.message || result.stderr || 'Judging failed', 4000);
         }
+        if (res.status !== 503 && result.status !== 'judge_error') this._startCooldownTimer(rateLimit);
       } else if (result.status === 'success') {
         this.clearCompilerOutput();
+        this._setVerdict('Accepted', 'success');
+        this._startCooldownTimer(rateLimit);
         Toast.success('Accepted', 4000);
         this.score = result.new_score;
         this._markCorrect(cellIndex, pid);
       } else if (result.status === 'queued') {
         this.clearCompilerOutput();
+        this._setVerdict('Queued', 'pending');
         Toast.info(result.message || 'Submission queued for judging.', 6000);
       } else {
         this.clearCompilerOutput();
+        this._setVerdict('Submission failed', 'error');
         Toast.error(result.stderr || result.message || 'Submission failed.', 6000);
       }
     } catch (err) {
+      this._setVerdict('Network error', 'error');
       Toast.error('Execution failed: ' + err.message, 6000);
     } finally {
       this.isSubmitting = false;
@@ -390,7 +460,8 @@ export const Game = {
     if (cell) {
       cell.classList.add('correct');
       cell.classList.remove('active');
-      cell.innerHTML = `<span class="cell-icon"></span><span class="cell-label">${index + 1}</span>`;
+      cell.setAttribute('aria-label', `Bug #${index + 1} (Solved)`);
+      cell.innerHTML = `<span class="cell-icon" aria-hidden="true">✓</span><span class="cell-label">${index + 1}</span>`;
     }
     this.activeCellIndex = -1;
     const resetBtn = document.getElementById('reset-btn');
@@ -429,9 +500,21 @@ export const Game = {
       [0,1,2,3,4].map(i => [i, 4 - i])
     ];
 
-    const completedCount = patterns.filter(p =>
+    const completedPatterns = patterns.filter(p =>
       p.every(([r, c]) => this.completedCells[r][c])
-    ).length;
+    );
+    const completedCount = completedPatterns.length;
+
+    const lineIndices = new Set();
+    completedPatterns.forEach(p => p.forEach(([r, c]) => lineIndices.add(r * 5 + c)));
+    document.querySelectorAll('#bingo-grid .grid-cell').forEach(el => {
+      el.classList.toggle('bingo-line-cell', lineIndices.has(Number(el.dataset.index)));
+    });
+
+    const linesCountEl = document.getElementById('lines-count');
+    if (linesCountEl) {
+      linesCountEl.textContent = completedCount >= 5 ? `${completedCount} lines ★` : `${completedCount} / 5`;
+    }
 
     const letters = document.querySelectorAll('.bingo-letter');
     const currentLetters = Array.from(letters).filter(l => l.classList.contains('completed')).length;
@@ -520,6 +603,10 @@ export const Game = {
       clearInterval(this.statusPollInterval);
       this.statusPollInterval = null;
     }
+    if (this.cooldownTimer) {
+      clearInterval(this.cooldownTimer);
+      this.cooldownTimer = null;
+    }
 
     const timerVal = document.getElementById('timer-value');
     if (timerVal) timerVal.textContent = "00:00";
@@ -558,6 +645,10 @@ export const Game = {
     if (this.statusPollInterval) {
       clearInterval(this.statusPollInterval);
       this.statusPollInterval = null;
+    }
+    if (this.cooldownTimer) {
+      clearInterval(this.cooldownTimer);
+      this.cooldownTimer = null;
     }
 
     const tick = () => {

@@ -7,13 +7,27 @@ const resizer2 = document.getElementById('resizer-2');
 let isResizing1 = false;
 let isResizing2 = false;
 let startX = 0;
-let startCol1 = 420;
+let startCol1 = 300;
 let startCol2 = 0;
 let startCol3 = 0;
 
-gameScreen.style.setProperty('--col-sidebar', '420px');
-gameScreen.style.setProperty('--col-problem', '1.1fr');
-gameScreen.style.setProperty('--col-editor', '1.2fr');
+const LAYOUT_KEY = 'bingo:layout';
+let savedLayout = null;
+try { savedLayout = JSON.parse(localStorage.getItem(LAYOUT_KEY) || 'null'); } catch {}
+
+gameScreen.style.setProperty('--col-sidebar', savedLayout?.sidebar || '300px');
+gameScreen.style.setProperty('--col-problem', savedLayout?.problem || '1.05fr');
+gameScreen.style.setProperty('--col-editor', savedLayout?.editor || '1.35fr');
+
+function saveLayout() {
+  try {
+    localStorage.setItem(LAYOUT_KEY, JSON.stringify({
+      sidebar: gameScreen.style.getPropertyValue('--col-sidebar') || '300px',
+      problem: gameScreen.style.getPropertyValue('--col-problem') || '1.05fr',
+      editor: gameScreen.style.getPropertyValue('--col-editor') || '1.35fr',
+    }));
+  } catch {}
+}
 
 resizer1.addEventListener('mousedown', (e) => {
   isResizing1 = true;
@@ -76,6 +90,7 @@ window.addEventListener('mouseup', () => {
     resizer1.classList.remove('active');
     resizer2.classList.remove('active');
     document.body.style.cursor = 'default';
+    saveLayout();
     requestAnimationFrame(() => EditorManager.layout());
   }
 });
