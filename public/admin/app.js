@@ -2,7 +2,7 @@ import { setAdminKey } from './state.js';
 import { showToast } from './api.js';
 import { refreshDashboard } from './overview.js';
 import { loadSettingsForm, wireSettingsSave } from './settings.js';
-import { loadQuestions, wireCreateForm } from './questions.js';
+import { loadQuestions, wireCreateForm, clearQuestionsUI } from './questions.js';
 import { loadTeams } from './teams.js';
 import { loadGridEditor, wireGridButtons } from './grid.js';
 import { wirePreview } from './preview.js';
@@ -17,7 +17,7 @@ document.getElementById('login-btn').addEventListener('click', async () => {
   document.getElementById('login-btn').textContent = 'Verifying…';
   try {
     const res = await fetch('/api/admin/settings', { headers: { 'x-admin-key': key } });
-    if (!res.ok) throw new Error(res.status===401?'Invalid admin key':'Admin service unavailable');
+    if (!res.ok) throw new Error(res.status===401?'Invalid admin key':(res.status===429?'Too many login attempts. Try again shortly.':'Admin service unavailable'));
     setAdminKey(key);
     document.getElementById('login-screen').style.display = 'none';
     document.getElementById('dashboard').style.display = 'flex';
@@ -35,6 +35,14 @@ document.getElementById('admin-key-input').addEventListener('keydown', (e) => {
 
 document.getElementById('logout-btn').addEventListener('click', () => {
   setAdminKey('');
+  document.getElementById('admin-key-input').value = '';
+  document.getElementById('login-error').textContent = '';
+  clearQuestionsUI();
+  document.getElementById('teams-tbody')?.replaceChildren();
+  document.getElementById('grid-editor')?.replaceChildren();
+  document.getElementById('grid-pool-list')?.replaceChildren();
+  document.getElementById('preview-overlay')?.classList.remove('open');
+  document.getElementById('preview-body')?.replaceChildren();
   document.getElementById('dashboard').style.display = 'none';
   document.getElementById('login-screen').style.display = 'flex';
 });
@@ -46,6 +54,7 @@ document.querySelectorAll('.admin-tab').forEach((tab) => {
     document.querySelectorAll('.admin-panel').forEach((p) => p.classList.remove('active'));
     tab.classList.add('active');
     document.getElementById(`panel-${tab.dataset.panel}`).classList.add('active');
+    if (tab.dataset.panel === 'overview') refreshDashboard();
     if (tab.dataset.panel === 'questions') loadQuestions();
     if (tab.dataset.panel === 'teams') loadTeams();
     if (tab.dataset.panel === 'settings') loadSettingsForm();

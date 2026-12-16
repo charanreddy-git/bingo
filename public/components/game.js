@@ -17,7 +17,13 @@ export const Game = {
   score: 0,
   contestStartTime: 0,
   contestDuration: 0,
+  clockOffset: 0,
   timerInterval: null,
+  statusPollInterval: null,
+
+  _now() {
+    return Date.now() + this.clockOffset;
+  },
   activeCellIndex: -1,
   lastSubmitTime: 0,
   contestFinished: false,
@@ -29,6 +35,8 @@ export const Game = {
     this.teamId = teamId;
     this.contestStartTime = startTime;
     this.contestDuration = duration;
+    this.clockOffset = typeof window.CONTEST_CLOCK_OFFSET === 'number' ? window.CONTEST_CLOCK_OFFSET : 0;
+    this.contestFinished = false;
 
     try {
       const res = await fetch("/api/team_status",{headers:{Authorization:"Bearer "+teamId}});
@@ -39,6 +47,9 @@ export const Game = {
       this.correctAnswers = new Set(data.solved_bugs || []);
       this.score = data.score || 0;
       this.teamName = data.team_name || '—';
+      if (data.team_name) {
+        try { localStorage.setItem('team_name', this.teamName); } catch {}
+      }
       
       const langId = data.language;
       this.currentLanguage = langId;
@@ -72,23 +83,32 @@ export const Game = {
     this._buildGrid();
     this._updateScoreUI();
     this._updateMissionProgress();
-    this._checkBingoUI();
-    this._startTimer();
     
     const teamNameDisplay = document.getElementById('team-name-display');
     if (teamNameDisplay) teamNameDisplay.textContent = this.teamName;
 
     EditorManager.setLanguage(this.languageConfig.monacoId);
-    EditorManager.onChange(()=>this.saveDraft());
+    EditorManager.onChange(()=>this.saveDraftDebounced());
+    if (!this._unloadWired) {
+      this._unloadWired = true;
+      window.addEventListener('beforeunload', () => this.saveDraft());
+    }
     EditorManager.setValue(`// Select a bug from the grid to start debugging...\n// Language: ${this.languageConfig.name}`);
 
-    // Reset UI
-    document.getElementById('problem-title').textContent = 'Select a Bug';
-    document.getElementById('problem-description').innerHTML = 'Choose a bug card to view its details.';
-    document.getElementById('problem-meta').innerHTML = `<span>Language: ${this.languageConfig.name}</span><span>Bug: —</span>`;
+    // Reset UI before _checkBingoUI(), which may remove problem/editor panels at 25/25
+    const problemTitle = document.getElementById('problem-title');
+    if (problemTitle) problemTitle.textContent = 'Select a Bug';
+    const problemDescription = document.getElementById('problem-description');
+    if (problemDescription) problemDescription.innerHTML = 'Choose a bug card to view its details.';
+    const problemMeta = document.getElementById('problem-meta');
+    if (problemMeta) problemMeta.innerHTML = `<span>Language: ${this.languageConfig.name}</span><span>Bug: —</span>`;
 
-
+    this.clearCompilerOutput();
     this.closeDetail();
+    this._checkBingoUI();
+    if (!this.contestFinished) {
+      this._startTimer();
+    }
 
     return true;
   },
@@ -120,7 +140,15 @@ export const Game = {
   },
 
   draftKey(pid){return "bingo:draft:"+this.teamId+":"+this.contestStartTime+":"+this.currentLanguage+":"+pid;},
-  saveDraft(){if(this.activeCellIndex<0||!EditorManager.isReady())return;try{localStorage.setItem(this.draftKey(this.gridIndices[this.activeCellIndex]),EditorManager.getValue());}catch(e){if(!this.draftWarning){this.draftWarning=true;Toast.warning("Local draft storage unavailable");}}},
+  saveDraft(){
+    if(this._draftTimer){clearTimeout(this._draftTimer);this._draftTimer=null;}
+    if(this.activeCellIndex<0||!EditorManager.isReady())return;
+    try{localStorage.setItem(this.draftKey(this.gridIndices[this.activeCellIndex]),EditorManager.getValue());}catch(e){if(!this.draftWarning){this.draftWarning=true;Toast.warning("Local draft storage unavailable");}}
+  },
+  saveDraftDebounced(){
+    if(this._draftTimer)clearTimeout(this._draftTimer);
+    this._draftTimer=setTimeout(()=>this.saveDraft(),400);
+  },
   readDraft(pid,fallback){try{return localStorage.getItem(this.draftKey(pid))??fallback;}catch{return fallback;}},
   async selectCell(index) {
     if (this.contestFinished) {
@@ -135,6 +163,7 @@ export const Game = {
     if (this.correctAnswers.has(pid)) return;
 
     this.saveDraft();
+    this.clearCompilerOutput();
     const version=++this.selectionVersion;
     this.isLoadingQuestion=true;
     this.activeCellIndex=-1;
@@ -170,23 +199,29 @@ export const Game = {
     const expl = bug.explanation       || '';
     const note = bug.note              || '';
 
+    const escapeHtml = (s) => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
     function section(heading, content, preformatted = false) {
       if (!content) return '';
       const body = preformatted
-        ? `<pre class="sample-block">${content.replace(/</g, '&lt;')}</pre>`
-        : `<div style="white-space:pre-wrap">${content.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;")}</div>`;
+        ? `<pre class="sample-block">${escapeHtml(content)}</pre>`
+        : `<div style="white-space:pre-wrap">${escapeHtml(content)}</div>`;
       return `<div class="problem-section"><h4>${heading}</h4>${body}</div>`;
     }
+
+    const sampleBlock = (si || so)
+      ? `<div class="problem-section problem-samples">
+           ${si ? `<h4>Sample Input</h4><pre class="sample-block">${escapeHtml(si)}</pre>` : ''}
+           ${so ? `<h4>Sample Output</h4><pre class="sample-block">${escapeHtml(so)}</pre>` : ''}
+         </div>`
+      : '';
 
     document.getElementById('problem-description').innerHTML = [
       section('Problem Statement', ps),
       section('Input Format',      inf),
       section('Output Format',     outf),
       section('Constraints',       cons),
-      si ? `<div class="problem-section problem-samples">
-              <h4>Sample Input</h4><pre class="sample-block">${si.replace(/</g, '&lt;')}</pre>
-              <h4>Sample Output</h4><pre class="sample-block">${so.replace(/</g, '&lt;')}</pre>
-            </div>` : '',
+      sampleBlock,
       section('Explanation', expl),
       section('Note',        note),
     ].filter(Boolean).join('');
@@ -212,7 +247,24 @@ export const Game = {
     Toast.info(`Bug #${index + 1} Selected`);
   },
 
+  showCompilerOutput(output) {
+    const panel = document.getElementById('compiler-output-panel');
+    const body = document.getElementById('compiler-output-body');
+    if (body) body.textContent = output;
+    if (panel) panel.style.display = 'flex';
+    requestAnimationFrame(() => EditorManager.layout());
+  },
+
+  clearCompilerOutput() {
+    const panel = document.getElementById('compiler-output-panel');
+    const body = document.getElementById('compiler-output-body');
+    if (body) body.textContent = '';
+    if (panel) panel.style.display = 'none';
+    requestAnimationFrame(() => EditorManager.layout());
+  },
+
   closeDetail() {
+    this.clearCompilerOutput();
     document.getElementById('game-screen')?.classList.remove('detail-open');
     const resetBtn = document.getElementById('reset-btn');
     if (resetBtn) resetBtn.style.display = 'none';
@@ -228,6 +280,7 @@ export const Game = {
     const bug = this.questionCache[pid];
     if (!bug) return;
     if(!confirm('Discard your edits and reset this question?'))return;
+    this.clearCompilerOutput();
     EditorManager.setValue(bug.code);
     Toast.info('Code reset to original version.');
   },
@@ -248,6 +301,13 @@ export const Game = {
       return;
     }
 
+    const userCode = EditorManager.getValue();
+    if (!userCode.trim()) {
+      Toast.warning('Code cannot be empty!');
+      return;
+    }
+    this.saveDraft();
+
     const now = Date.now();
     const rateLimit = window.CONTEST_RATE_LIMIT || 30000;
     if (this.lastSubmitTime && (now - this.lastSubmitTime < rateLimit)) {
@@ -255,9 +315,8 @@ export const Game = {
       Toast.warning(`You can submit only once every ${rateLimit/1000} seconds. Please wait ${waitTime}s.`);
       return;
     }
-    this.lastSubmitTime = now;
 
-    const userCode = EditorManager.getValue();
+    const cellIndex = this.activeCellIndex;
     const runBtn = document.getElementById('run-btn');
 
     runBtn.disabled = true;
@@ -277,26 +336,43 @@ export const Game = {
       });
       const result = await res.json();
 
+      if (res.status !== 503 && res.status !== 403 && result.status !== 'judge_error') {
+        this.lastSubmitTime = Date.now();
+      }
+
       if (res.status === 429) {
+        this.clearCompilerOutput();
         Toast.error(result.stderr || 'Rate limit exceeded.', 4000);
       } else if (res.status === 403) {
+        this.clearCompilerOutput();
         Toast.error(result.stderr || 'Contest is not active.', 4000);
       } else if (['compilation_error','wrong_answer','timeout','runtime_error','judge_error'].includes(result.status)) {
-        Toast.error(result.message || result.stderr || 'Judging failed', 4000);
+        const detail = typeof result.output === 'string' ? result.output.trim() : '';
+        if (result.status === 'compilation_error' && detail) {
+          this.showCompilerOutput(detail);
+          const summary = detail.split(/\r?\n/).filter(Boolean).slice(0, 3).join('\n').slice(0, 240);
+          Toast.error(`${result.message || 'Compilation Error'}\n${summary}`, 6000);
+        } else {
+          this.clearCompilerOutput();
+          Toast.error(result.message || result.stderr || 'Judging failed', 4000);
+        }
       } else if (result.status === 'success') {
+        this.clearCompilerOutput();
         Toast.success('Accepted', 4000);
         this.score = result.new_score;
-        this._markCorrect(this.activeCellIndex, pid);
+        this._markCorrect(cellIndex, pid);
       } else if (result.status === 'queued') {
+        this.clearCompilerOutput();
         Toast.info(result.message || 'Submission queued for judging.', 6000);
       } else {
+        this.clearCompilerOutput();
         Toast.error(result.stderr || result.message || 'Submission failed.', 6000);
       }
     } catch (err) {
       Toast.error('Execution failed: ' + err.message, 6000);
     } finally {
       this.isSubmitting = false;
-      runBtn.disabled = false;
+      runBtn.disabled = this.contestFinished;
       runBtn.innerHTML = 'Submit';
     }
   },
@@ -333,6 +409,9 @@ export const Game = {
     }
 
     this._checkBingoUI();
+    if (this.contestFinished) {
+      this._updateFinishStats();
+    }
     
     // Auto-close after a short delay so the user sees the confirmation
     setTimeout(() => {
@@ -392,14 +471,7 @@ export const Game = {
     }
   },
 
-  _finishContest() {
-    if (this.contestFinished) return; // guard — never run twice
-    this.contestFinished = true;
-    if (this.timerInterval) {
-      clearInterval(this.timerInterval);
-      this.timerInterval = null;
-    }
-    
+  _updateFinishStats() {
     let lines = 0;
     let diagonals = 0;
     // rows
@@ -427,12 +499,33 @@ export const Game = {
     }
     if (d2) diagonals++;
 
-    document.getElementById('timer-value').textContent = "00:00";
-    document.getElementById('final-team').textContent = this.teamName || '—';
-    document.getElementById('final-score').textContent = this.score;
-    document.getElementById('final-lines').textContent = lines;
-    document.getElementById('final-diagonals').textContent = diagonals;
-    document.getElementById('win-celebration').classList.add('active');
+    const finalTeam = document.getElementById('final-team');
+    if (finalTeam) finalTeam.textContent = this.teamName || '—';
+    const finalScore = document.getElementById('final-score');
+    if (finalScore) finalScore.textContent = this.score;
+    const finalLines = document.getElementById('final-lines');
+    if (finalLines) finalLines.textContent = lines;
+    const finalDiagonals = document.getElementById('final-diagonals');
+    if (finalDiagonals) finalDiagonals.textContent = diagonals;
+  },
+
+  _finishContest() {
+    if (this.contestFinished) return; // guard — never run twice
+    this.contestFinished = true;
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+    if (this.statusPollInterval) {
+      clearInterval(this.statusPollInterval);
+      this.statusPollInterval = null;
+    }
+
+    const timerVal = document.getElementById('timer-value');
+    if (timerVal) timerVal.textContent = "00:00";
+    this._updateFinishStats();
+    const overlay = document.getElementById('win-celebration');
+    if (overlay) overlay.classList.add('active');
   },
 
   _updateMissionProgress() {
@@ -458,40 +551,54 @@ export const Game = {
   },
 
   _startTimer() {
-    if (this.timerInterval) clearInterval(this.timerInterval);
-    
-    // Poll contest status every 30 seconds to catch admin updates
-    if (this.statusPollInterval) clearInterval(this.statusPollInterval);
+    if (this.timerInterval) {
+      clearInterval(this.timerInterval);
+      this.timerInterval = null;
+    }
+    if (this.statusPollInterval) {
+      clearInterval(this.statusPollInterval);
+      this.statusPollInterval = null;
+    }
+
+    const tick = () => {
+      const endTime = this.contestStartTime + this.contestDuration;
+      const now = this._now();
+      const diff = endTime - now;
+      if (diff <= 0) {
+        this._finishContest();
+        return false;
+      }
+      const h = Math.floor(diff / (1000 * 60 * 60));
+      const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
+      const s = Math.floor((diff % (1000 * 60)) / 1000).toString().padStart(2, '0');
+      const timerEl = document.getElementById('timer-value');
+      if (timerEl) timerEl.textContent = h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
+      return true;
+    };
+
+    if (!tick()) return;
+
+    // Poll contest status every 30 seconds while tab is visible to catch admin updates
     this.statusPollInterval = setInterval(async () => {
+      if (document.hidden || this.contestFinished) return;
       try {
         const res = await fetch('/api/contest_status');
         if (res.ok) {
           const data = await res.json();
           this.contestStartTime = data.startTime;
           this.contestDuration = data.duration;
+          if (typeof data.serverTime === 'number') {
+            this.clockOffset = data.serverTime - Date.now();
+            window.CONTEST_CLOCK_OFFSET = this.clockOffset;
+          }
           window.CONTEST_RATE_LIMIT = data.rateLimit || 30000;
         }
       } catch (e) {
         // ignore network errors for polling
       }
     }, 30000);
-    
-    this.timerInterval = setInterval(() => {
-      const endTime = this.contestStartTime + this.contestDuration;
-      const now = Date.now();
-      const diff = endTime - now;
-      if (diff <= 0) {
-        clearInterval(this.timerInterval); // stop the interval immediately
-        if (this.statusPollInterval) clearInterval(this.statusPollInterval);
-        this.timerInterval = null;
-        this._finishContest();
-        return;
-      }
-      const h = Math.floor(diff / (1000 * 60 * 60));
-      const m = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60)).toString().padStart(2, '0');
-      const s = Math.floor((diff % (1000 * 60)) / 1000).toString().padStart(2, '0');
-      document.getElementById('timer-value').textContent = h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
-    }, 1000);
+
+    this.timerInterval = setInterval(tick, 1000);
   },
 
 };

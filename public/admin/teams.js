@@ -22,7 +22,7 @@ export async function loadTeams() {
     `).join('');
     tbody.querySelectorAll('[data-reset-index]').forEach(btn=>btn.onclick=()=>resetTeamScore(data.teams[Number(btn.dataset.resetIndex)].team_name));
   } catch (err) {
-    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--danger)">Error loading teams: ${err.message}</td></tr>`;
+    tbody.innerHTML = `<tr><td colspan="7" style="color:var(--danger)">Error loading teams: ${escHtml(err.message)}</td></tr>`;
   }
 }
 

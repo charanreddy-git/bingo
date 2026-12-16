@@ -1,32 +1,58 @@
 # Bug Bingo
 
-Self-hostable 5×5 competitive debugging contest platform. Bun, PostgreSQL, Judge0, vanilla HTML/JS.
+Self-hostable 5×5 competitive debugging contest platform built with Bun, PostgreSQL, Judge0, and vanilla HTML/JS.
 
 ## Setup
 
-1. Install Bun and provision a PostgreSQL database and Judge0 CE instance.
-2. Run `bun install`, then `cp .env.example .env`. Set DATABASE_URL, ADMIN_SECRET_KEY (strong random secret), JUDGE0_HOST and any provider credentials. Never commit .env.
-3. Run `bun start`. Schema initializes automatically. Open http://localhost:3001/admin and sign in.
-4. In Question Bank, create or edit questions. Drafts are inactive. Provide title, statement, samples, hidden input and expected output (paste or upload text), and buggy Python/C/C++/Java templates. Activate when complete.
-5. Assign 25 distinct active questions in Grid Layout and save. Configure a start time and duration. Test the judge before the real contest.
+1. Install **Bun** and provision a **PostgreSQL** database and a **Judge0 CE** instance.
+2. Install dependencies and configure environment variables:
+   ```sh
+   bun install
+   cp .env.example .env
+   ```
+   Set `DATABASE_URL`, `ADMIN_SECRET_KEY` (use a strong random secret), `JUDGE0_HOST`, and any Judge0 provider credentials in `.env`. Never commit `.env`.
+3. Start the server (database tables are created automatically on boot):
+   ```sh
+   bun start
+   ```
+4. Open `http://localhost:3001/admin` and sign in with `ADMIN_SECRET_KEY`.
+5. In **Question Bank**, create or edit questions (new questions start as inactive drafts), validate reference solutions, and activate them.
+6. In **Grid Layout**, assign 25 distinct active questions and save.
+7. Set the contest start time, timezone, duration, and submission cooldown, then test Judge0 connectivity before the contest begins.
 
-Questions and hidden tests live in PostgreSQL. No seed file is required to start or author questions. Keep real contest test data private. The legacy repository question files were publicly exposed; do not reuse them as secret test cases. Back up the database before upgrading.
+## Questions & Validation
 
-Team IDs are bearer credentials stored in the original browser. Duplicate team names no longer return existing IDs. Contact the organizer if browser storage is lost. Use HTTPS in production. Run one server instance: active submission locks and settings caches are process-local. Submission cooldowns persist in PostgreSQL.
+- **PostgreSQL is the source of truth.** No seed file is required to start the server or author questions.
+- **Required fields:** Title, problem statement, sample input/output, hidden test input/expected output, and buggy starter code for all four languages (Python, C, C++, Java).
+- **Reference validation:** New questions and edits to judging data require accepted reference solutions in all four languages before activation. Validation is tied to a hash of the hidden tests and starter code; reference code is not stored. Existing active legacy questions remain usable until their judging data changes.
+- **Scope of validation:** Reference validation confirms solvability against the supplied tests, not test completeness or whether the buggy starter code fails.
+- **Keep test data private:** Do not commit hidden tests or reuse publicly exposed legacy question files as secret test cases. Back up the database before upgrading.
 
-## Legacy import
+## Contest Lifecycle & Recovery
 
-Optional: existing installations can import a PRIVATE copy of their legacy questions.json and tests directory via `bun run scripts/sync_db.js /absolute/path/to/private-question-bank`. This is an administrative migration, not a startup requirement. It upserts matching IDs; back up first.
+- **Team credentials & recovery:** Teams receive a `team_id` (stored in browser `localStorage` and sent as a `Bearer` token) plus a private random recovery code to restore their session on another browser or device. Duplicate team names do not return existing IDs. Existing teams can generate a replacement recovery code from the registered waiting screen.
+- **Local code drafts:** Editor drafts are saved in `localStorage` per team, contest start time, language, and question; they do not sync across devices.
+- **Registration controls:** Set `MAX_TEAMS` (default `1000`, enforced in PostgreSQL) and `REGISTRATION_CLOSED=true` in `.env` as needed.
+- **Resetting after a contest:** Use **Teams → Archive & reset** in `/admin` to snapshot final standings and clear team scores/solved state while keeping accounts and questions. Archives and recent submission metadata can be downloaded from the **Teams** tab.
+
+## Deployment & Security Notes
+
+- **Single server instance:** Run one server process. Active submission locks, admin mutation locks, and settings/manifest caches are process-local. Submission cooldowns (`last_attempt_at`) persist in PostgreSQL.
+- **HTTPS & rate limiting:** Use HTTPS in production and configure edge-level rate limits. Invalid `x-admin-key` attempts are throttled per observed client IP in memory (best-effort).
+- **Upgrading clients:** API authentication uses `Authorization: Bearer <team_id>` headers; reload open browser tabs after deploying updates.
+
+## Legacy Import
+
+Existing installations can optionally import a **private** copy of legacy `questions.json` and `tests/` data:
+
+```sh
+bun run scripts/sync_db.js /absolute/path/to/private-question-bank
+```
+
+This is a one-off administrative migration (not required at startup) that upserts matching question IDs—back up the database first.
 
 ## Tests
 
-`bun run test` runs Jest unit tests. Verify real PostgreSQL and Judge0 connectivity and end-to-end contest behavior before deployment.
-
-GitHub Actions runs the unit tests and a question-lifecycle smoke test against an isolated PostgreSQL service. The real Judge0 integration still requires a configured Judge0 instance.
-
-### Contest reuse and recovery
-New teams receive a private random recovery code. Save it outside the browser; it can restore the team on another device. Existing teams can generate a code from the registered waiting screen. API authentication now uses Bearer headers; reload old browser tabs after deploying. Set MAX_TEAMS (default 1000) and REGISTRATION_CLOSED=true to control registrations. After a contest ends, use Teams → Archive & reset to archive standings and clear scores while retaining accounts and questions. Download archives and recent submission metadata in the Teams tab. Code drafts are stored locally by team, contest start, language and question; they do not sync across devices.
-
-New questions and changes to judging data require accepted reference solutions in all four languages. Validation is tied to a hash of hidden tests and starter code; reference code is not stored. Existing active legacy questions remain compatible until their judging data changes. Reference validation checks solvability against the supplied tests, not completeness of the tests or whether buggy starter code fails.
-
-Invalid admin-key attempts are throttled by observed client IP (in-memory, best-effort). Configure HTTPS and edge-level rate limits for public deployment. The registration cap is serialized in PostgreSQL.
+- `bun run test` runs the Jest unit test suite (uses mocked DB and Judge0 dependencies).
+- GitHub Actions runs the unit tests and a question-lifecycle smoke test (`scripts/smoke_db.js`) against an isolated PostgreSQL service.
+- Verify real PostgreSQL and Judge0 connectivity end-to-end before a live contest.

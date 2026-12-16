@@ -209,3 +209,28 @@ test("rate limit survives pipeline restart",async()=>{
  await new SubmissionPipeline(args).submit({teamId:"team-1",pid:1,code:"x",languageId:92});
  expect((await new SubmissionPipeline(args).submit({teamId:"team-1",pid:2,code:"x",languageId:92})).status).toBe("rate_limited");
 });
+test("judge failure releases cooldown so team can retry",async()=>{
+ const db=makeFakeDB({"team-1":{score:0,solved:0,solved_ids:""}});
+ const judge=makeFakeJudge([{status:{id:13}},{status:{id:3},time:"0.02"}]);
+ const p=new SubmissionPipeline({db,judge,settings:makeSettings({rateLimit:5000,startTime:1}),bingoGrid:DEFAULT_GRID,now:()=>10000});
+ expect((await p.submit({teamId:"team-1",pid:1,code:"x",languageId:92})).status).toBe("judge_error");
+ expect((await p.submit({teamId:"team-1",pid:1,code:"x",languageId:92})).status).toBe("success");
+});
+test("uses cached question test data without querying questions table",async()=>{
+ const db=makeFakeDB({"team-1":{score:0,solved:0,solved_ids:""}});
+ const origQuery=db.query.bind(db);
+ const queries=[];
+ db.query=async(text,params)=>{queries.push(text);return origQuery(text,params);};
+ const runTestCase=jest.fn().mockResolvedValue({status:{id:3},time:"0.01"});
+ const p=new SubmissionPipeline({
+   db,
+   judge:{runTestCase},
+   settings:makeSettings(),
+   bingoGrid:DEFAULT_GRID,
+   getQuestionTestData:async()=>({test_input:"1\n",expected_output:"2\n",test_input_b64:"MQo=",expected_output_b64:"Mgo="}),
+ });
+ const res=await p.submit({teamId:"team-1",pid:1,code:"print(2)",languageId:92});
+ expect(res.status).toBe("success");
+ expect(queries.some(q=>q.includes("FROM questions"))).toBe(false);
+ expect(runTestCase.mock.calls[0][4]).toEqual({stdinB64:"MQo=",expectedB64:"Mgo="});
+});

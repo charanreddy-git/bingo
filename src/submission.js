@@ -10,13 +10,14 @@ function serializeSolvedIds(set) {
 }
 
 class SubmissionPipeline {
-  constructor({ db, judge, settings, bingoGrid, onAccepted, now }) {
+  constructor({ db, judge, settings, bingoGrid, onAccepted, now, getQuestionTestData }) {
     this.db = db;
     this.judge = judge;
     this.settings = settings;
     this._bingoGrid = bingoGrid;
     this.onAccepted = onAccepted || (() => {});
     this._now = now || (() => Date.now());
+    this._getQuestionTestData = getQuestionTestData || null;
 
     this.activeSubmissions = new Set();
   }
@@ -37,16 +38,21 @@ class SubmissionPipeline {
     }
     this.activeSubmissions.add(idempotencyKey);
 
+    let claimedAttempt = false;
     try {
-      const qRes = await this.db.query(
-        "SELECT test_input, expected_output FROM questions WHERE id = $1 AND is_active = TRUE",
-        [pid]
-      );
-      if (qRes.rows.length === 0) {
-        return { status: "error", stderr: "Problem test cases not found in DB." };
+      let qData = this._getQuestionTestData ? await this._getQuestionTestData(pid) : null;
+      if (!qData) {
+        const qRes = await this.db.query(
+          "SELECT test_input, expected_output FROM questions WHERE id = $1 AND is_active = TRUE",
+          [pid]
+        );
+        if (qRes.rows.length === 0) {
+          return { status: "error", stderr: "Problem test cases not found in DB." };
+        }
+        qData = qRes.rows[0];
       }
 
-      const { test_input: serverInput, expected_output: serverExpectedOutput } = qRes.rows[0];
+      const { test_input: serverInput, expected_output: serverExpectedOutput, test_input_b64, expected_output_b64 } = qData;
 
       const teamResult = await this.db.query(
         "SELECT score, solved, solved_ids, language FROM teams WHERE team_id = $1",
@@ -68,12 +74,19 @@ class SubmissionPipeline {
 
       const claim=await this.db.query("UPDATE teams SET last_attempt_at=$2 WHERE team_id=$1 AND (last_attempt_at IS NULL OR last_attempt_at <= $3) RETURNING id",[teamId,new Date(now),new Date(now-this.settings.rateLimit)]);
       if(!claim.rows.length)return {status:"rate_limited",stderr:"Rate limit exceeded. Wait before submitting again."};
+      claimedAttempt = true;
       const internalId=claim.rows[0].id;
-      const judgeResult = await this.judge.runTestCase(code, languageId, serverInput, serverExpectedOutput);
+      const judgeOpts = (test_input_b64 !== undefined && expected_output_b64 !== undefined)
+        ? { stdinB64: test_input_b64, expectedB64: expected_output_b64 }
+        : undefined;
+      const judgeResult = await this.judge.runTestCase(code, languageId, serverInput, serverExpectedOutput, judgeOpts);
       const statusId = judgeResult.status?.id || 0;
 
       if (statusId !== 3) {
         const verdict=this._judgeError(statusId,judgeResult);
+        if (verdict.status === "judge_error") {
+          await this.db.query("UPDATE teams SET last_attempt_at = NULL WHERE team_id = $1", [teamId]).catch(() => {});
+        }
         await this.db.query("INSERT INTO submission_history(contest_start_ms,team_internal_id,question_id,verdict) VALUES($1,$2,$3,$4)",[contestStart,internalId,pid,verdict.status]);
         return verdict;
       }
@@ -91,6 +104,9 @@ class SubmissionPipeline {
         new_bingo_lines: scoreResult.bingoTotal,
       };
     } catch (err) {
+      if (claimedAttempt) {
+        await this.db.query("UPDATE teams SET last_attempt_at = NULL WHERE team_id = $1", [teamId]).catch(() => {});
+      }
       console.error("[SubmissionPipeline] Error:", err.message);
       return { status: "judge_error", stderr: "Judging service failed. Check your score and retry." };
     } finally {
