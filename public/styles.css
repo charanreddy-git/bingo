@@ -321,9 +321,9 @@ p { line-height: 1.5; }
    GAME SCREEN
    ════════════════════════════════ */
 .game-screen {
-  --col-sidebar: 420px;
-  --col-problem: 1.1fr;
-  --col-editor: 1.2fr;
+  --col-sidebar: 300px;
+  --col-problem: 1.05fr;
+  --col-editor: 1.35fr;
   height: 100vh;
   display: grid;
   grid-template-rows: 44px minmax(0, 1fr);
@@ -386,8 +386,8 @@ p { line-height: 1.5; }
 
 .stat-label {
   font-family: var(--font-sans);
-  font-size: 0.6rem;
-  color: var(--text-muted);
+  font-size: 0.65rem;
+  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-weight: 600;
@@ -403,8 +403,8 @@ p { line-height: 1.5; }
 }
 
 .timer-label {
-  font-size: 0.6rem;
-  color: var(--text-muted);
+  font-size: 0.65rem;
+  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-weight: 600;
@@ -412,7 +412,28 @@ p { line-height: 1.5; }
 }
 
 #score-value { color: var(--dauber-n); font-weight: 600; }
-#team-name-display { color: var(--text-primary); }
+#team-name-display {
+  color: var(--text-primary);
+  max-width: 200px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.top-link {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 500;
+  padding: 4px 10px;
+  text-decoration: none;
+  cursor: pointer;
+  transition: color var(--transition-fast), border-color var(--transition-fast);
+}
+.top-link:hover { color: var(--text-primary); border-color: var(--dauber-b); }
 
 /* ════════════════════════════════
    SIDE PANEL (BINGO Board)
@@ -461,21 +482,29 @@ p { line-height: 1.5; }
   margin-top: 8px;
 }
 
+.mission-stats-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: 12px;
+}
+
 .mission-label {
-  font-size: 0.6rem;
-  color: var(--text-muted);
+  font-size: 0.65rem;
+  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-weight: 600;
 }
 
-.solved-count {
+.solved-count, .lines-count {
   font-family: var(--font-mono);
-  font-size: 1.4rem;
+  font-size: 1.25rem;
   color: var(--text-primary);
   font-weight: 400;
   font-variant-numeric: tabular-nums;
 }
+.lines-count { font-size: 1.05rem; color: var(--dauber-o); }
 
 .active-bug {
   font-size: 0.8rem;
@@ -496,11 +525,17 @@ p { line-height: 1.5; }
 .grid-cell {
   aspect-ratio: 1;
   background: var(--bg-primary);
+  border: none;
   display: flex; flex-direction: column; align-items: center; justify-content: center;
   cursor: pointer;
   transition: background var(--transition-fast), box-shadow var(--transition-fast), opacity var(--transition-fast);
   border-radius: 2px;
   position: relative;
+}
+
+.grid-cell:focus-visible {
+  outline: 2px solid var(--dauber-b);
+  outline-offset: -2px;
 }
 
 .grid-cell[data-col="0"] { --dauber: var(--dauber-b); }
@@ -525,6 +560,11 @@ p { line-height: 1.5; }
   cursor: default;
 }
 
+.grid-cell.bingo-line-cell {
+  background: color-mix(in srgb, var(--dauber) 24%, var(--bg-primary));
+  box-shadow: inset 0 0 0 1.5px var(--dauber);
+}
+
 .grid-cell.correct:hover { background: color-mix(in srgb, var(--dauber) 15%, var(--bg-primary)); }
 
 .cell-label {
@@ -538,7 +578,8 @@ p { line-height: 1.5; }
 .grid-cell.active .cell-label { color: var(--text-primary); font-weight: 500; }
 .grid-cell.correct .cell-label { color: var(--dauber); font-weight: 500; }
 
-.cell-icon { display: none; }
+.cell-icon { display: none; font-size: 0.7rem; line-height: 1; color: var(--dauber); }
+.grid-cell.correct .cell-icon { display: block; margin-bottom: 1px; }
 
 /* ════════════════════════════════
    PROBLEM PANEL
@@ -570,9 +611,21 @@ p { line-height: 1.5; }
   text-overflow: ellipsis;
 }
 
+.problem-difficulty {
+  font-family: var(--font-mono);
+  font-size: 0.68rem;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 3px;
+  flex-shrink: 0;
+}
+.problem-difficulty.diff-Easy { background: var(--success-soft); color: var(--dauber-n); }
+.problem-difficulty.diff-Medium { background: rgba(210, 153, 34, 0.15); color: var(--dauber-o); }
+.problem-difficulty.diff-Hard { background: rgba(248, 81, 73, 0.15); color: var(--color-error); }
+
 .panel-label {
-  font-size: 0.6rem;
-  color: var(--text-muted);
+  font-size: 0.65rem;
+  color: var(--text-secondary);
   text-transform: uppercase;
   letter-spacing: 0.08em;
   font-weight: 600;
@@ -658,15 +711,33 @@ p { line-height: 1.5; }
 
 .problem-section { margin-bottom: 18px; }
 .problem-section h4 {
-  font-size: 0.7rem;
+  font-size: 0.72rem;
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: var(--text-muted);
-  margin: 0 0 6px 0;
+  color: var(--text-secondary);
+  margin: 0 0 8px 0;
   padding-bottom: 4px;
   border-bottom: 1px solid var(--border);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
 }
+
+.copy-sample-btn {
+  background: transparent;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  color: var(--text-secondary);
+  font-family: var(--font-sans);
+  font-size: 0.65rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
+  padding: 2px 8px;
+  cursor: pointer;
+}
+.copy-sample-btn:hover { color: var(--text-primary); border-color: var(--dauber-b); }
 .problem-section > p:last-child,
 .problem-section > ul:last-child { margin-bottom: 0; }
 
@@ -701,7 +772,29 @@ p { line-height: 1.5; }
   display: flex; justify-content: space-between; align-items: center;
   border-bottom: 1px solid var(--border);
   min-height: 37px;
+  gap: 12px;
 }
+
+.editor-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+}
+
+.submission-status {
+  font-family: var(--font-mono);
+  font-size: 0.74rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 280px;
+}
+.submission-status.status-pending { color: var(--dauber-b); }
+.submission-status.status-success { color: var(--dauber-n); }
+.submission-status.status-error { color: var(--color-error); }
+.submission-status.status-warning { color: var(--dauber-o); }
 
 .monaco-container { flex: 1; min-height: 0; }
 
@@ -962,7 +1055,7 @@ p { line-height: 1.5; }
 /* ════════════════════════════════
    RESPONSIVE
    ════════════════════════════════ */
-@media (max-width: 1024px) {
+@media (max-width: 860px) {
   .game-screen {
     grid-template-columns: 1fr;
     grid-template-areas: "topbar" "sidebar";

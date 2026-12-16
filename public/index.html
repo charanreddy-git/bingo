@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=8">
+  <link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 
@@ -133,6 +133,8 @@
         <div class="stat timer-stat"><span class="timer-label">Time Left</span><span id="timer-value" class="stat-val">--:--</span></div>
       </div>
       <div class="top-bar-right">
+        <a href="/leaderboard" target="_blank" rel="noopener" class="top-link">Leaderboard ↗</a>
+        <button id="fullscreen-btn" type="button" class="top-link">Fullscreen</button>
         <div class="stat"><span class="stat-label">Team</span><span id="team-name-display" class="stat-val">—</span></div>
         <div class="stat"><span class="stat-label">Score</span><span id="score-value" class="stat-val">0</span></div>
       </div>
@@ -150,8 +152,16 @@
           <span class="bingo-letter" data-letter="O">O</span>
         </div>
         <div class="mission-card">
-          <p class="mission-label">Solved</p>
-          <strong id="solved-count" class="solved-count">0 / 25</strong>
+          <div class="mission-stats-row">
+            <div>
+              <p class="mission-label">Solved</p>
+              <strong id="solved-count" class="solved-count">0 / 25</strong>
+            </div>
+            <div style="text-align:right;">
+              <p class="mission-label">Bonus Lines</p>
+              <strong id="lines-count" class="lines-count">0 / 5</strong>
+            </div>
+          </div>
           <p id="active-bug" class="active-bug">Pick any bug to start</p>
         </div>
         <div id="bingo-grid" class="bingo-grid"></div>
@@ -190,6 +200,7 @@
         <div class="panel-header-left">
           <span class="panel-label">Problem</span>
           <span id="problem-title" class="problem-title"></span>
+          <span id="problem-difficulty" class="problem-difficulty" style="display:none;"></span>
         </div>
       </div>
       <div class="panel-body">
@@ -206,7 +217,8 @@
     <section class="editor-panel">
       <div class="panel-header editor-header">
         <span class="panel-label">Editor</span>
-        <div style="display: flex; gap: 8px;">
+        <div class="editor-actions">
+          <span id="submission-status" class="submission-status" aria-live="polite"></span>
           <button id="reset-btn" class="run-btn" style="background: transparent; color: #8B949E; border: none; display: none;" title="Reset Code">
             <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
@@ -240,6 +252,7 @@
         <div class="win-stat"><span class="ws-label">Lines</span><div><span id="final-lines" class="ws-val">0</span></div></div>
         <div class="win-stat"><span class="ws-label">Diagonals</span><div><span id="final-diagonals" class="ws-val">0</span></div></div>
       </div>
+      <a href="/leaderboard" target="_blank" rel="noopener" class="enter-btn primary-btn" style="display:inline-flex;width:auto;margin-top:2rem;text-decoration:none;">View Leaderboard ↗</a>
     </div>
   </div>
 

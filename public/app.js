@@ -273,6 +273,18 @@ document.getElementById('reset-btn')?.addEventListener('click', () => Game.reset
 document.getElementById('detail-close')?.addEventListener('click', () => Game.closeDetail());
 document.getElementById('compiler-output-close')?.addEventListener('click', () => Game.clearCompilerOutput());
 
+const fullscreenBtn = document.getElementById('fullscreen-btn');
+fullscreenBtn?.addEventListener('click', () => {
+  if (!document.fullscreenElement) {
+    document.documentElement.requestFullscreen?.().catch(() => {});
+  } else {
+    document.exitFullscreen?.().catch(() => {});
+  }
+});
+document.addEventListener('fullscreenchange', () => {
+  if (fullscreenBtn) fullscreenBtn.textContent = document.fullscreenElement ? 'Exit Fullscreen' : 'Fullscreen';
+});
+
 document.addEventListener('keydown', e => {
   if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
     const gameEl = document.getElementById('game-screen');
@@ -295,9 +307,6 @@ async function enterContest(teamId, startTime, duration) {
     return false;
   }
   if (configPollInterval) { clearInterval(configPollInterval); configPollInterval = null; }
-  if (!Game.contestFinished && document.documentElement.requestFullscreen) {
-    document.documentElement.requestFullscreen().catch(() => {});
-  }
   const landing = document.getElementById('landing-screen');
   const game    = document.getElementById('game-screen');
   landing.style.transition = 'opacity 0.3s ease';
