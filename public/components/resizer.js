@@ -37,18 +37,20 @@ resizer2.addEventListener('mousedown', (e) => {
   e.preventDefault();
 });
 
-window.addEventListener('mousemove', (e) => {
-  if (!isResizing1 && !isResizing2) return;
-  EditorManager.layout();
+let rafId = null;
+let lastClientX = 0;
+
+function applyResize() {
+  rafId = null;
   if (isResizing1) {
-    const dx = e.clientX - startX;
+    const dx = lastClientX - startX;
     let newCol1 = startCol1 + dx;
     if (newCol1 < 250) newCol1 = 250;
     if (newCol1 > 600) newCol1 = 600;
     gameScreen.style.setProperty('--col-sidebar', `${newCol1}px`);
   }
   if (isResizing2) {
-    const dx = e.clientX - startX;
+    const dx = lastClientX - startX;
     const totalWidth = startCol2 + startCol3;
     let newCol2 = startCol2 + dx;
     let newCol3 = startCol3 - dx;
@@ -57,10 +59,18 @@ window.addEventListener('mousemove', (e) => {
     gameScreen.style.setProperty('--col-problem', `${newCol2 / totalWidth}fr`);
     gameScreen.style.setProperty('--col-editor', `${newCol3 / totalWidth}fr`);
   }
+  EditorManager.layout();
+}
+
+window.addEventListener('mousemove', (e) => {
+  if (!isResizing1 && !isResizing2) return;
+  lastClientX = e.clientX;
+  if (!rafId) rafId = requestAnimationFrame(applyResize);
 });
 
 window.addEventListener('mouseup', () => {
   if (isResizing1 || isResizing2) {
+    if (rafId) { cancelAnimationFrame(rafId); rafId = null; }
     isResizing1 = false;
     isResizing2 = false;
     resizer1.classList.remove('active');

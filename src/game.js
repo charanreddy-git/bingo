@@ -4,16 +4,33 @@ function calculateBingoStats(grid, solvedSet) {
 
   // rows
   for (let r = 0; r < 5; r++) {
-    if (Array.from({ length: 5 }, (_, c) => grid[r * 5 + c]).every(p => solvedSet.has(p))) lines++;
+    const base = r * 5;
+    let ok = true;
+    for (let c = 0; c < 5; c++) {
+      if (!solvedSet.has(grid[base + c])) { ok = false; break; }
+    }
+    if (ok) lines++;
   }
   // cols
   for (let c = 0; c < 5; c++) {
-    if (Array.from({ length: 5 }, (_, r) => grid[r * 5 + c]).every(p => solvedSet.has(p))) lines++;
+    let ok = true;
+    for (let r = 0; r < 5; r++) {
+      if (!solvedSet.has(grid[r * 5 + c])) { ok = false; break; }
+    }
+    if (ok) lines++;
   }
   // main diagonal
-  if (Array.from({ length: 5 }, (_, i) => grid[i * 5 + i]).every(p => solvedSet.has(p))) diagonals++;
+  let d1 = true;
+  for (let i = 0; i < 5; i++) {
+    if (!solvedSet.has(grid[i * 5 + i])) { d1 = false; break; }
+  }
+  if (d1) diagonals++;
   // anti-diagonal
-  if (Array.from({ length: 5 }, (_, i) => grid[i * 5 + (4 - i)]).every(p => solvedSet.has(p))) diagonals++;
+  let d2 = true;
+  for (let i = 0; i < 5; i++) {
+    if (!solvedSet.has(grid[i * 5 + (4 - i)])) { d2 = false; break; }
+  }
+  if (d2) diagonals++;
 
   return { lines, diagonals, total: lines + diagonals };
 }

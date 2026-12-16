@@ -1,4 +1,5 @@
 const { ContestSettings } = require("../settings");
+const { handleAdmin } = require("../admin");
 
 function makeFakeDB(rows) {
   return {
@@ -108,5 +109,107 @@ describe("ContestSettings", () => {
     const grid = s.getBingoGrid();
     expect(grid).toHaveLength(25);
     expect(grid).toEqual(expect.arrayContaining([expect.any(Number)]));
+  });
+
+  it("parses numeric strings cleanly and falls back to defaults on empty or invalid values", async () => {
+    const s = new ContestSettings({ db: makeFakeDB([
+      { key: "contest_duration", value: "1e2" },
+      { key: "submission_rate_limit", value: "1e2" },
+    ]) });
+    await s.load();
+    expect(s.get("duration")).toBe(100 * 60 * 1000);
+    expect(s.get("rateLimit")).toBe(100 * 1000);
+
+    await s.setMany({ contest_duration: "", submission_rate_limit: "15abc" });
+    expect(s.get("duration")).toBe(90 * 60 * 1000);
+    expect(s.get("rateLimit")).toBe(30 * 1000);
+  });
+});
+
+describe("handleAdmin settings validation", () => {
+  const prevSecret = process.env.ADMIN_SECRET_KEY;
+
+  beforeEach(() => {
+    process.env.ADMIN_SECRET_KEY = "test-admin-secret";
+  });
+
+  afterEach(() => {
+    if (prevSecret === undefined) delete process.env.ADMIN_SECRET_KEY;
+    else process.env.ADMIN_SECRET_KEY = prevSecret;
+  });
+
+  function makeStatefulSettings() {
+    const store = new Map();
+    const db = {
+      async query(text, params) {
+        if (text.includes("SELECT key, value FROM contest_settings")) {
+          return { rows: Array.from(store, ([key, value]) => ({ key, value })) };
+        }
+        if (text.includes("INSERT INTO contest_settings")) {
+          params[0].forEach((key, i) => store.set(key, params[1][i]));
+          return { rows: [] };
+        }
+        return { rows: [] };
+      },
+    };
+    const settings = new ContestSettings({ db });
+    return { db, settings };
+  }
+
+  async function postSettings(settings, db, body) {
+    const req = new Request("http://localhost/api/admin/settings", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "x-admin-key": "test-admin-secret",
+      },
+      body: JSON.stringify(body),
+    });
+    return handleAdmin(req, {
+      pool: db,
+      settings,
+      invalidateLeaderboard: () => {},
+      warmManifestCache: async () => {},
+      pipeline: { activeSubmissions: new Set() },
+    });
+  }
+
+  it("rejects non-base-10 or non-integer values for rate limit and duration", async () => {
+    const { db, settings } = makeStatefulSettings();
+    await settings.load();
+
+    for (const bad of ["1e2", "0x10", "10.5", "", true]) {
+      const r1 = await postSettings(settings, db, { submission_rate_limit: bad });
+      expect(r1.status).toBe(400);
+
+      const r2 = await postSettings(settings, db, { contest_duration: bad });
+      expect(r2.status).toBe(400);
+    }
+  });
+
+  it("accepts integer string and number values and updates live settings", async () => {
+    const { db, settings } = makeStatefulSettings();
+    await settings.load();
+
+    const r1 = await postSettings(settings, db, { submission_rate_limit: "30", contest_duration: "45" });
+    expect(r1.status).toBe(200);
+    expect(settings.rateLimit).toBe(30000);
+    expect(settings.duration).toBe(45 * 60 * 1000);
+
+    const r2 = await postSettings(settings, db, { submission_rate_limit: 30, contest_duration: 60 });
+    expect(r2.status).toBe(200);
+    expect(settings.rateLimit).toBe(30000);
+    expect(settings.duration).toBe(60 * 60 * 1000);
+  });
+
+  it("rejects rolled-over invalid calendar dates such as Feb 31", async () => {
+    const { db, settings } = makeStatefulSettings();
+    await settings.load();
+
+    const r = await postSettings(settings, db, {
+      contest_start_time: "31-02-2026T10:00:00",
+      contest_timezone: "+05:30",
+    });
+    expect(r.status).toBe(400);
   });
 });

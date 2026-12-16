@@ -116,10 +116,14 @@ class ContestSettings {
       this._values.timezone = String(row.contest_timezone);
     }
     if (row.contest_duration !== undefined && row.contest_duration !== "contest_duration") {
-      this._values.duration = parseFloat(row.contest_duration) * 60 * 1000;
+      const raw = String(row.contest_duration).trim();
+      const minutes = raw === "" ? NaN : Number(raw);
+      this._values.duration = Number.isFinite(minutes) && minutes > 0 ? minutes * 60 * 1000 : NaN;
     }
     if (row.submission_rate_limit !== undefined && row.submission_rate_limit !== "submission_rate_limit") {
-      this._values.rateLimit = parseInt(row.submission_rate_limit, 10) * 1000;
+      const raw = String(row.submission_rate_limit).trim();
+      const seconds = raw === "" ? NaN : Number(raw);
+      this._values.rateLimit = Number.isFinite(seconds) && seconds >= 0 ? seconds * 1000 : NaN;
     }
     if (row.bingo_grid !== undefined) {
       this._values.bingoGrid = row.bingo_grid.toString();

@@ -28,6 +28,17 @@ export async function loadQuestions(){
     }
   }catch(e){root.textContent='Failed to load questions: '+e.message;}
 }
+export function clearQuestionsUI(){
+  editing=null;
+  const form=el('create-q-form');if(form)form.style.display='none';
+  for(const [k,id] of Object.entries(fields)){const node=input(id);if(node)node.value=k==='difficulty'?'Medium':'';}
+  for(const l of langs){for(const p of ['code-','ref-']){const node=input(p+l);if(node)node.value='';}}
+  for(const f of ['test-input','expected-output']){const node=input(f+'-file');if(node)node.value='';}
+  if(input('active'))input('active').checked=false;
+  if(input('status'))input('status').textContent='';
+  if(input('validation'))input('validation').textContent='';
+  el('questions-list')?.replaceChildren();
+}
 export function wireCreateForm(){
   el('create-q-btn').onclick=()=>fill();
   input('cancel-btn').onclick=()=>{el('create-q-form').style.display='none';editing=null;};

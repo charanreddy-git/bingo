@@ -2,6 +2,8 @@ export const EditorManager = {
   _editor: null,
   _currentLanguage: "python",
   _changeListener: null,
+  _resizeObserver: null,
+  _resizeRaf: null,
 
   async init(containerId) {
     return new Promise((resolve, reject) => {
@@ -28,7 +30,7 @@ export const EditorManager = {
               scrollBeyondLastLine: false,
               lineNumbers: "on",
               roundedSelection: true,
-              automaticLayout: true,
+              automaticLayout: false,
               padding: { top: 12, bottom: 12 },
               renderLineHighlight: "all",
               cursorBlinking: "smooth",
@@ -55,6 +57,15 @@ export const EditorManager = {
                 document.getElementById("run-btn")?.click();
               },
             );
+
+            if (typeof ResizeObserver !== "undefined") {
+              this._resizeObserver?.disconnect();
+              this._resizeObserver = new ResizeObserver(() => {
+                if (this._resizeRaf) cancelAnimationFrame(this._resizeRaf);
+                this._resizeRaf = requestAnimationFrame(() => this.layout());
+              });
+              this._resizeObserver.observe(container);
+            }
 
             resolve(this._editor);
           } catch (err) {
@@ -106,6 +117,14 @@ export const EditorManager = {
   },
 
   dispose() {
+    if (this._resizeRaf) {
+      cancelAnimationFrame(this._resizeRaf);
+      this._resizeRaf = null;
+    }
+    if (this._resizeObserver) {
+      this._resizeObserver.disconnect();
+      this._resizeObserver = null;
+    }
     if (this._changeListener) {
       this._changeListener.dispose();
       this._changeListener = null;

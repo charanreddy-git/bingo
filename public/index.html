@@ -8,7 +8,7 @@
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=6">
+  <link rel="stylesheet" href="styles.css?v=8">
 </head>
 <body>
 
@@ -61,14 +61,14 @@
       <div class="instructions-box">
         <strong class="instructions-title">Rules &amp; Instructions</strong>
         <ol class="instructions-list">
-          <li>Changing questions clears unsubmitted modifications.</li>
+          <li>Unsaved code drafts are saved locally in this browser.</li>
           <li>Java users: Do not modify the FastScanner class.</li>
           <li>Submissions are rate-limited to <span id="rate-limit-display">30</span> seconds.</li>
           <li>Points breakdown:
             <ul>
               <li><strong>+50</strong> per solved bug</li>
               <li><strong>+100</strong> per completed row, column, or diagonal</li>
-              <li><strong>+1000</strong> for a total blackout bingo</li>
+              <li><strong>+1000</strong> bonus for completing 5 BINGO lines (rows, columns, or diagonals)</li>
             </ul>
           </li>
           <li>Register using your exact team name.</li>
@@ -179,7 +179,7 @@
           </div>
           <div class="shortcut-item">
             <span class="points-badge">+1000 pts</span>
-            <span>Full blackout bonus</span>
+            <span>5-line BINGO bonus</span>
           </div>
         </div>
       </div>
@@ -189,7 +189,7 @@
       <div class="panel-header">
         <div class="panel-header-left">
           <span class="panel-label">Problem</span>
-          <span id="problem-title" style="display:none;"></span>
+          <span id="problem-title" class="problem-title"></span>
         </div>
       </div>
       <div class="panel-body">
@@ -218,6 +218,13 @@
         </div>
       </div>
       <div id="monaco-container" class="monaco-container"></div>
+      <div id="compiler-output-panel" class="compiler-output-panel" style="display:none;">
+        <div class="compiler-output-header">
+          <span>Compiler Output</span>
+          <button id="compiler-output-close" class="compiler-output-close" type="button" aria-label="Dismiss compiler output">✕</button>
+        </div>
+        <pre id="compiler-output-body" class="compiler-output-body"></pre>
+      </div>
     </section>
 
   </div>
@@ -237,9 +244,8 @@
   </div>
 
   <!-- Scripts -->
-  <script src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/marked@14.0.0/lib/marked.umd.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
+  <script defer src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
   <script type="module" src="app.js"></script>
 </body>
 </html>

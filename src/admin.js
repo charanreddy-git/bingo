@@ -55,10 +55,14 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
     return Response.json({success:true,archive_id:archiveId});
   }
   if(url.pathname==="/api/admin/contest/archives"&&req.method==="GET"){
-    return Response.json((await pool.query("SELECT id,archived_at,contest_start_ms,settings,standings FROM contest_archives ORDER BY id DESC LIMIT 100")).rows);
+    try{
+      return Response.json((await pool.query("SELECT id,archived_at,contest_start_ms,settings,standings FROM contest_archives ORDER BY id DESC LIMIT 100")).rows);
+    }catch{return Response.json({error:"Admin operation failed"},{status:500});}
   }
   if(url.pathname==="/api/admin/submissions"&&req.method==="GET"){
-    return Response.json((await pool.query("SELECT h.created_at,h.question_id,h.verdict,t.team_name FROM submission_history h JOIN teams t ON t.id=h.team_internal_id WHERE h.contest_start_ms=$1 ORDER BY h.id DESC LIMIT 200",[settings.startTime])).rows);
+    try{
+      return Response.json((await pool.query("SELECT h.created_at,h.question_id,h.verdict,t.team_name FROM submission_history h JOIN teams t ON t.id=h.team_internal_id WHERE h.contest_start_ms=COALESCE(NULLIF($1,0),(SELECT MAX(contest_start_ms) FROM submission_history)) ORDER BY h.id DESC LIMIT 200",[settings.startTime])).rows);
+    }catch{return Response.json({error:"Admin operation failed"},{status:500});}
   }
 
   // GET/POST /api/admin/settings
@@ -83,14 +87,34 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
         if (!body || typeof body !== "object" || Array.isArray(body)) throw new QuestionError("Invalid settings");
         if (Object.hasOwn(body,"bingo_grid")) throw new QuestionError("Use the grid editor");
         if (settings.startTime > 0 && Date.now() >= settings.startTime && Date.now() < settings.startTime + settings.duration) throw new QuestionError("Settings are locked during a live contest",409);
-        for (const [key,min,max] of [["contest_duration",1,1440],["submission_rate_limit",1,600]]) {
-          if (Object.hasOwn(body,key) && (!Number.isInteger(Number(body[key])) || Number(body[key])<min || Number(body[key])>max)) throw new QuestionError("Invalid "+key);
+        for (const [key, min, max] of [["contest_duration", 1, 1440], ["submission_rate_limit", 1, 600]]) {
+          if (Object.hasOwn(body, key)) {
+            const raw = typeof body[key] === "number"
+              ? String(body[key])
+              : (typeof body[key] === "string" ? body[key].trim() : "");
+            if (!/^\d+$/.test(raw)) throw new QuestionError("Invalid " + key);
+            const num = Number(raw);
+            if (!Number.isSafeInteger(num) || num < min || num > max) throw new QuestionError("Invalid " + key);
+            body[key] = raw;
+          }
         }
         if (Object.hasOwn(body,"contest_timezone") && !/^[+-](?:0[0-9]|1[0-4]):[0-5][0-9]$/.test(body.contest_timezone)) throw new QuestionError("Use a timezone offset such as +05:30");
         if (body.contest_start_time) {
-          const m=String(body.contest_start_time).match(/^(\d{2})-(\d{2})-(\d{4})T(\d{2}:\d{2}:\d{2})$/);
-          const tz=body.contest_timezone||settings.timezone;
-          if(!m||!Number.isFinite(Date.parse(m[3]+"-"+m[2]+"-"+m[1]+"T"+m[4]+tz)))throw new QuestionError("Invalid start time");
+          const m = String(body.contest_start_time).match(/^(\d{2})-(\d{2})-(\d{4})T(\d{2}):(\d{2}):(\d{2})$/);
+          const tz = body.contest_timezone || settings.timezone;
+          if (!m) throw new QuestionError("Invalid start time");
+          const [, dd, mm, yyyy, hh, min, ss] = m.map(Number);
+          const utcCheck = new Date(Date.UTC(yyyy, mm - 1, dd, hh, min, ss));
+          const validCalendar =
+            utcCheck.getUTCFullYear() === yyyy &&
+            utcCheck.getUTCMonth() === mm - 1 &&
+            utcCheck.getUTCDate() === dd &&
+            utcCheck.getUTCHours() === hh &&
+            utcCheck.getUTCMinutes() === min &&
+            utcCheck.getUTCSeconds() === ss;
+          if (!validCalendar || !Number.isFinite(Date.parse(`${m[3]}-${m[2]}-${m[1]}T${m[4]}:${m[5]}:${m[6]}${tz}`))) {
+            throw new QuestionError("Invalid start time");
+          }
         }
         if(settings.startTime&&Date.now()>=settings.startTime+settings.duration)throw new QuestionError("Archive and reset the ended contest before changing settings",409);
         if(body.contest_start_time) await validateGrid(pool,settings.getBingoGrid());
@@ -164,7 +188,7 @@ async function handleAdmin(req, { pool, settings, invalidateLeaderboard, warmMan
       const { team_name } = await req.json();
       if (!team_name) return Response.json({ error: "team_name required" }, { status: 400 });
       const res = await pool.query(
-        `UPDATE teams SET score = 0, solved = 0, solved_ids = '', last_submission = NULL
+        `UPDATE teams SET score = 0, solved = 0, solved_ids = '', last_submission = NULL, last_attempt_at = NULL
          WHERE LOWER(team_name) = LOWER($1) RETURNING team_name`,
         [team_name]
       );

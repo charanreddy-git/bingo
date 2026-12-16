@@ -44,6 +44,8 @@ function renderGridEditor() {
     }
     cell.innerHTML = inner;
     if (q) {
+      cell.draggable = true;
+      cell.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', String(pid)); });
       cell.addEventListener('click', () => openPreview(pid));
     }
     cell.addEventListener('dragover', (e) => { e.preventDefault(); cell.classList.add('drag-over'); });
@@ -51,7 +53,9 @@ function renderGridEditor() {
     cell.addEventListener('drop', (e) => {
       e.preventDefault();
       cell.classList.remove('drag-over');
-      const draggedPid = Number(e.dataTransfer.getData('text/plain'));
+      const rawPid = e.dataTransfer.getData('text/plain').trim();
+      if (!/^\d+$/.test(rawPid)) return;
+      const draggedPid = Number(rawPid);
       if (Object.hasOwn(gridQuestionsMap,draggedPid)) {
         const newState = [...gridState];
         const existingIdx = newState.indexOf(draggedPid);
