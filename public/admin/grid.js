@@ -69,6 +69,9 @@ function assignPidToCell(index, pid) {
   renderPoolList();
 }
 
+const EYE_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"></path><circle cx="12" cy="12" r="3"></circle></svg>';
+const CLOSE_ICON = '<svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18"></path><path d="m6 6 12 12"></path></svg>';
+
 function renderGridEditor() {
   const container = document.getElementById('grid-editor');
   const frag = document.createDocumentFragment();
@@ -85,8 +88,8 @@ function renderGridEditor() {
     let inner = `<span class="cell-pos">${bingoLetters[col]}${row + 1}</span>`;
     if (q) {
       const diffClass = `badge-${(['Easy','Medium','Hard'].includes(q.difficulty)?q.difficulty:'Medium')}`;
-      inner += `<button class="cell-preview-btn" onclick="event.stopPropagation();window.__openPreview(${pid})" title="Preview">⊙</button>`;
-      if (!locked) inner += `<button class="cell-remove-btn" onclick="event.stopPropagation();window.__removeGridCell(${i})" title="Remove">✕</button>`;
+      inner += `<button type="button" class="cell-preview-btn" onclick="event.stopPropagation();window.__openPreview(${pid})" title="Preview" aria-label="Preview question ${pid}">${EYE_ICON}</button>`;
+      if (!locked) inner += `<button type="button" class="cell-remove-btn" onclick="event.stopPropagation();window.__removeGridCell(${i})" title="Remove" aria-label="Remove from slot">${CLOSE_ICON}</button>`;
       inner += `<span class="cell-pid">PID ${pid}</span>`;
       inner += `<span class="cell-title">${escHtml(q.title || 'Untitled')}</span>`;
       inner += `<span class="cell-diff ${diffClass}">${(['Easy','Medium','Hard'].includes(q.difficulty)?q.difficulty:'Medium')}</span>`;
@@ -174,7 +177,7 @@ function renderPoolList() {
       <span class="pq-pid">#${pid}</span>
       <span class="pq-title">${escHtml(q.title || 'Untitled')}</span>
       <span class="pq-diff badge-diff ${diffClass}">${(['Easy','Medium','Hard'].includes(q.difficulty)?q.difficulty:'Medium')}</span>
-      <button class="pq-preview" onclick="event.stopPropagation();window.__openPreview(${pid})" title="Preview question">⊙</button>
+      <button type="button" class="pq-preview" onclick="event.stopPropagation();window.__openPreview(${pid})" title="Preview question" aria-label="Preview question ${pid}">${EYE_ICON}</button>
     `;
     item.addEventListener('dragstart', (e) => { e.dataTransfer.setData('text/plain', String(pid)); });
     item.addEventListener('click', () => {

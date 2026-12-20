@@ -3,147 +3,256 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>Bug Bingo — Contest</title>
-  <meta name="description" content="Bug Bingo: A debugging contest game. Identify bugs, fix them, and complete BINGO patterns.">
+  <title>Bug Bingo — Competitive Debugging Contest</title>
+  <meta name="description" content="Bug Bingo: A competitive debugging contest. Identify bugs, patch them under pressure, and complete BINGO lines.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="styles.css?v=9">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="tokens.css?v=10">
+  <link rel="stylesheet" href="styles.css?v=10">
 </head>
 <body>
 
   <!-- ===================== LANDING SCREEN ===================== -->
   <div id="landing-screen" class="landing-screen">
-
-    <!-- Decorative BINGO letters (watermark) -->
-    <div class="landing-decor" aria-hidden="true">
-      <div class="landing-decor-letters">
-        <span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>
+    <header class="landing-topbar">
+      <a href="/" class="brand-mark" aria-label="Bug Bingo Home">
+        <span class="brand-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span>Bug Bingo</span>
+      </a>
+      <div class="landing-topbar-right">
+        <span id="landing-status-pill" class="status-pill is-unscheduled">
+          <span class="status-dot" aria-hidden="true"></span>
+          <span id="landing-status-text">Checking</span>
+        </span>
+        <a href="/leaderboard" target="_blank" rel="noopener" class="top-link">Leaderboard ↗</a>
       </div>
-    </div>
+    </header>
 
-    <!-- STEP 1: Title + Countdown -->
-    <div class="landing-content" id="landing-step-1">
-      <h1 class="landing-title-main">
-        <span>B</span><span>U</span><span>G</span>
-        <span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>
-      </h1>
-      <p class="landing-desc-main">Identify bugs, fix them, and complete BINGO patterns.</p>
+    <main class="landing-main">
+      <!-- STEP 1: Overview & Countdown -->
+      <section class="landing-content" id="landing-step-1" aria-label="Contest overview">
+        <p class="landing-eyebrow">Competitive Debugging Arena</p>
+        <h1 class="landing-title-main">Bug <span class="title-accent">Bingo</span></h1>
+        <p class="landing-desc-main">Diagnose defective solutions across a 5×5 board, pass all hidden test cases, and claim BINGO lines for bonus points.</p>
 
-      <div class="countdown-section-main">
-        <div id="countdown-label" class="countdown-label">Contest Begins In</div>
-        <div id="landing-countdown" class="countdown-timer">--:--:--</div>
-      </div>
-
-      <button id="next-step-btn" class="enter-btn">View Instructions &amp; Register</button>
-    </div>
-
-    <!-- STEP 2: Instructions -->
-    <div class="landing-content" id="landing-step-2" style="display:none;">
-      <button id="back-btn" class="back-btn">← Back</button>
-      <h2 class="step-heading">Contest Details</h2>
-
-      <div class="contest-meta">
-        <div class="meta-box">
-          <span class="meta-label">Duration</span>
-          <span class="meta-value" id="duration-display">—</span>
+        <div class="countdown-card">
+          <div id="countdown-label" class="countdown-label">Contest Begins In</div>
+          <div id="landing-countdown" class="countdown-timer is-status-text">Syncing…</div>
+          <div class="countdown-meta-strip">
+            <span>5×5 Grid</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>25 Problems</span>
+            <span class="meta-sep" aria-hidden="true">·</span>
+            <span>C / C++ / Java / Python</span>
+          </div>
         </div>
-        <div class="meta-box">
-          <span class="meta-label">Problems</span>
-          <span class="meta-value">25 Bugs</span>
+
+        <div class="landing-cta-stack">
+          <button id="next-step-btn" type="button" class="enter-btn primary-btn">View Rules &amp; Register</button>
+          <button id="step1-recover-btn" type="button" class="text-link-btn">Already registered? Recover existing team</button>
         </div>
-        <div class="meta-box">
-          <span class="meta-label">Languages</span>
-          <span class="meta-value">C, C++, Java, Python</span>
+      </section>
+
+      <!-- STEP 2: Rules & Instructions -->
+      <section class="landing-content landing-content-wide" id="landing-step-2" style="display:none;" aria-label="Rules and instructions">
+        <nav class="step-progress" aria-label="Registration steps">
+          <span class="step-item is-done">1. Overview</span>
+          <span class="step-sep" aria-hidden="true"></span>
+          <span class="step-item is-active" aria-current="step">2. Rules</span>
+          <span class="step-sep" aria-hidden="true"></span>
+          <span class="step-item">3. Register</span>
+        </nav>
+
+        <button id="back-btn" type="button" class="back-btn">← Back to Overview</button>
+        <h2 class="step-heading">Contest Rules &amp; Format</h2>
+
+        <div class="contest-meta">
+          <div class="meta-box">
+            <span class="meta-label">Duration</span>
+            <span class="meta-value" id="duration-display">—</span>
+          </div>
+          <div class="meta-box">
+            <span class="meta-label">Format</span>
+            <span class="meta-value">25 Bugs (5×5)</span>
+          </div>
+          <div class="meta-box">
+            <span class="meta-label">Languages</span>
+            <span class="meta-value">C · C++ · Java · Python</span>
+          </div>
         </div>
-      </div>
 
-      <div class="instructions-box">
-        <strong class="instructions-title">Rules &amp; Instructions</strong>
-        <ol class="instructions-list">
-          <li>Unsaved code drafts are saved locally in this browser.</li>
-          <li>Java users: Do not modify the FastScanner class.</li>
-          <li>Submissions are rate-limited to <span id="rate-limit-display">30</span> seconds.</li>
-          <li>Points breakdown:
-            <ul>
-              <li><strong>+50</strong> per solved bug</li>
-              <li><strong>+100</strong> per completed row, column, or diagonal</li>
-              <li><strong>+1000</strong> bonus for completing 5 BINGO lines (rows, columns, or diagonals)</li>
-            </ul>
-          </li>
-          <li>Register using your exact team name.</li>
-          <li>The selected language <strong>cannot</strong> be changed after registration.</li>
-          <li class="rule-warning">Any misconduct, malpractice, or AI assistance may result in immediate disqualification.</li>
-        </ol>
-      </div>
-
-      <button id="show-register-btn" class="enter-btn">Proceed to Registration</button>
-    </div>
-
-    <!-- STEP 3: Registration form -->
-    <div class="landing-content" id="landing-step-3" style="display:none;">
-      <button id="back-btn-2" class="back-btn">← Back to Instructions</button>
-      <h2 class="step-heading">Register Your Team</h2>
-
-      <div class="registration-form">
-        <div class="form-group">
-          <label for="team-name">Team Name</label>
-          <input type="text" id="team-name" placeholder="Enter your team name" autocomplete="off" required>
+        <div class="scoring-strip">
+          <div class="scoring-item">
+            <span class="scoring-val">+50</span>
+            <span class="scoring-desc">Per solved bug</span>
+          </div>
+          <div class="scoring-item">
+            <span class="scoring-val">+100</span>
+            <span class="scoring-desc">Per BINGO line</span>
+          </div>
+          <div class="scoring-item is-bonus">
+            <span class="scoring-val">+1000</span>
+            <span class="scoring-desc">Bonus at 5+ lines</span>
+          </div>
         </div>
-        <div class="form-group">
-          <label for="team-language">Programming Language</label>
-          <select id="team-language">
-            <option value="python">Python</option>
-            <option value="c">C</option>
-            <option value="cpp">C++</option>
-            <option value="java">Java</option>
-          </select>
+
+        <div class="instructions-box">
+          <h3 class="instructions-title">Important Guidelines</h3>
+          <ol class="instructions-list">
+            <li>Code drafts are auto-saved locally in this browser between switches and refreshes.</li>
+            <li>Java participants: keep the provided <code>FastScanner</code> class unmodified.</li>
+            <li>Submissions are rate-limited to once every <strong><span id="rate-limit-display">30</span> seconds</strong> per team.</li>
+            <li>Register with your official team name — duplicate names are rejected.</li>
+            <li>Your selected programming language is <strong>locked</strong> immediately after registration.</li>
+          </ol>
+          <div class="rule-warning-box" role="note">
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 9v4"></path>
+              <path d="M12 17h.01"></path>
+              <path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0Z"></path>
+            </svg>
+            <span>Fair Play: Any misconduct, external collusion, or AI assistance may result in immediate disqualification.</span>
+          </div>
         </div>
-        <p class="form-note">⚠ Your language choice is permanent. Choose carefully.</p>
-        <button id="register-btn" class="enter-btn primary-btn">Register &amp; Enter Contest</button>
-        <button id="recover-team-btn" class="back-btn">Already registered? Recover team</button>
-      </div>
-    </div>
 
-    <!-- STEP 4: Registered — waiting for contest -->
-    <div class="landing-content" id="landing-step-4" style="display:none;">
-      <div class="registered-badge">✓ Registered</div>
-      <h2 class="step-heading" style="margin-bottom: 8px;">You're all set!</h2>
-      <p class="landing-desc-main">The contest will begin automatically when the timer hits zero.</p>
+        <button id="show-register-btn" type="button" class="enter-btn primary-btn">Continue to Registration</button>
+      </section>
 
-      <div class="countdown-section-main" style="margin-top: 1.5rem;">
-        <div id="countdown-label-2" class="countdown-label">Contest Begins In</div>
-        <div id="landing-countdown-2" class="countdown-timer">--:--:--</div>
-      </div>
+      <!-- STEP 3: Registration Form -->
+      <section class="landing-content" id="landing-step-3" style="display:none;" aria-label="Team registration">
+        <nav class="step-progress" aria-label="Registration steps">
+          <span class="step-item is-done">1. Overview</span>
+          <span class="step-sep" aria-hidden="true"></span>
+          <span class="step-item is-done">2. Rules</span>
+          <span class="step-sep" aria-hidden="true"></span>
+          <span class="step-item is-active" aria-current="step">3. Register</span>
+        </nav>
 
-      <button id="enter-now-btn" class="enter-btn primary-btn" style="display:none; margin-top: 1.5rem;">Enter Contest Now</button>
-      <button id="recovery-code-btn" class="back-btn">Generate new recovery code</button>
-      <button id="clear-registration-btn" class="back-btn" style="margin-top: 1rem;">✕ Clear Registration</button>
-    </div>
+        <button id="back-btn-2" type="button" class="back-btn">← Back to Rules</button>
+        <h2 class="step-heading">Register Your Team</h2>
 
+        <div class="registration-form">
+          <div class="form-group">
+            <label for="team-name">Team Name</label>
+            <input type="text" id="team-name" maxlength="50" placeholder="e.g. NullPointerException" autocomplete="off" required>
+            <span class="field-hint">Maximum 50 characters. Visible on the live leaderboard.</span>
+          </div>
+          <div class="form-group">
+            <label for="team-language">Programming Language</label>
+            <div class="select-wrap">
+              <select id="team-language">
+                <option value="python">Python 3</option>
+                <option value="c">C</option>
+                <option value="cpp">C++</option>
+                <option value="java">Java</option>
+              </select>
+            </div>
+          </div>
+          <div class="form-note-box">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"></circle>
+              <path d="M12 8v4"></path>
+              <path d="M12 16h.01"></path>
+            </svg>
+            <span>Your language choice is permanent and cannot be changed after registration.</span>
+          </div>
+          <button id="register-btn" type="button" class="enter-btn primary-btn">Register Team</button>
+          <div class="form-footer">
+            <button id="recover-team-btn" type="button" class="text-link-btn">Already registered? Recover with code</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- STEP 4: Registered Lobby -->
+      <section class="landing-content" id="landing-step-4" style="display:none;" aria-label="Registered lobby">
+        <div class="registered-badge">
+          <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5"></path>
+          </svg>
+          <span>Team Registered</span>
+        </div>
+        <h2 class="step-heading" id="step-4-heading">Ready for Contest</h2>
+        <p class="landing-desc-main">You will enter the workspace automatically when the countdown reaches zero.</p>
+
+        <div class="team-pass">
+          <div class="team-pass-field">
+            <span class="team-pass-label">Team</span>
+            <span class="team-pass-value" id="lobby-team-name">—</span>
+          </div>
+          <div class="team-pass-divider" aria-hidden="true"></div>
+          <div class="team-pass-field">
+            <span class="team-pass-label">Language</span>
+            <span class="team-pass-value mono" id="lobby-team-lang">—</span>
+          </div>
+        </div>
+
+        <div class="countdown-card">
+          <div id="countdown-label-2" class="countdown-label">Contest Begins In</div>
+          <div id="landing-countdown-2" class="countdown-timer is-status-text">Syncing…</div>
+        </div>
+
+        <button id="enter-now-btn" type="button" class="enter-btn primary-btn enter-now-btn" style="display:none;">Enter Contest Now</button>
+
+        <div class="lobby-actions">
+          <button id="recovery-code-btn" type="button" class="ghost-action-btn">New Recovery Code</button>
+          <button id="clear-registration-btn" type="button" class="ghost-action-btn is-danger">Clear Local Registration</button>
+        </div>
+      </section>
+    </main>
   </div>
 
   <!-- ===================== GAME SCREEN ===================== -->
   <div id="game-screen" class="game-screen" style="display:none;opacity:0">
     <header class="top-bar">
       <div class="top-bar-left">
-        <span class="top-title">Bug Bingo</span>
+        <span class="brand-mark">
+          <span class="brand-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span>Bug Bingo</span>
+        </span>
       </div>
       <div class="top-bar-center">
-        <div class="stat timer-stat"><span class="timer-label">Time Left</span><span id="timer-value" class="stat-val">--:--</span></div>
+        <div class="timer-pill" id="timer-pill">
+          <span class="timer-label">Time Left</span>
+          <span id="timer-value" class="stat-val">--:--</span>
+        </div>
       </div>
       <div class="top-bar-right">
         <a href="/leaderboard" target="_blank" rel="noopener" class="top-link">Leaderboard ↗</a>
         <button id="fullscreen-btn" type="button" class="top-link">Fullscreen</button>
-        <div class="stat"><span class="stat-label">Team</span><span id="team-name-display" class="stat-val">—</span></div>
-        <div class="stat"><span class="stat-label">Score</span><span id="score-value" class="stat-val">0</span></div>
+        <div class="header-divider" aria-hidden="true"></div>
+        <div class="stat team-stat">
+          <span class="stat-label">Team</span>
+          <span id="team-name-display" class="stat-val">—</span>
+          <span id="team-lang-badge" class="lang-chip" style="display:none;"></span>
+        </div>
+        <div class="stat score-stat">
+          <span class="stat-label">Score</span>
+          <span id="score-value" class="stat-val">0</span>
+        </div>
       </div>
     </header>
 
-    <button id="detail-close" class="detail-close" aria-label="Close bug detail">✕</button>
-
     <aside class="side-panel">
-      <div class="side-section">
+      <div class="mission-card">
+        <div class="mission-stats-row">
+          <div>
+            <p class="mission-label">Solved</p>
+            <strong id="solved-count" class="solved-count">0 / 25</strong>
+          </div>
+          <div class="mission-stat-right">
+            <p class="mission-label">Lines</p>
+            <strong id="lines-count" class="lines-count">0 / 5</strong>
+          </div>
+        </div>
+        <div class="progress-track" aria-hidden="true">
+          <div id="progress-bar-fill" class="progress-fill" style="width:0%"></div>
+        </div>
+        <p id="active-bug" class="active-bug">Select a cell to begin debugging.</p>
+      </div>
+
+      <div class="bingo-board-frame">
         <div class="bingo-letters" aria-hidden="true">
           <span class="bingo-letter" data-letter="B">B</span>
           <span class="bingo-letter" data-letter="I">I</span>
@@ -151,33 +260,21 @@
           <span class="bingo-letter" data-letter="G">G</span>
           <span class="bingo-letter" data-letter="O">O</span>
         </div>
-        <div class="mission-card">
-          <div class="mission-stats-row">
-            <div>
-              <p class="mission-label">Solved</p>
-              <strong id="solved-count" class="solved-count">0 / 25</strong>
-            </div>
-            <div style="text-align:right;">
-              <p class="mission-label">Bonus Lines</p>
-              <strong id="lines-count" class="lines-count">0 / 5</strong>
-            </div>
-          </div>
-          <p id="active-bug" class="active-bug">Pick any bug to start</p>
-        </div>
-        <div id="bingo-grid" class="bingo-grid"></div>
+        <div id="bingo-grid" class="bingo-grid" role="grid" aria-label="5 by 5 Bug Bingo problem grid"></div>
       </div>
     </aside>
 
-    <div id="resizer-1" class="resizer"></div>
+    <div id="resizer-1" class="resizer" role="separator" aria-orientation="vertical" aria-label="Resize board sidebar"></div>
 
     <div id="workspace-empty-state" class="workspace-empty-state">
-      <div class="empty-state-content">
-        <h2>Pick a Bug to Start</h2>
-        <p>Select any cell on the BINGO board to load the buggy code snippet. Fix it and submit to claim the cell!</p>
+      <div class="empty-state-card">
+        <p class="empty-state-eyebrow">Workspace Ready</p>
+        <h2>Select a Bug to Begin</h2>
+        <p class="empty-state-desc">Choose any cell on the 5×5 BINGO board to inspect the problem statement and load its buggy starter code.</p>
         <div class="shortcut-list">
           <div class="shortcut-item">
-            <kbd>Ctrl/Cmd</kbd> + <kbd>Enter</kbd>
-            <span>Submit instantly</span>
+            <span class="shortcut-key"><kbd>Ctrl/Cmd</kbd> + <kbd>Enter</kbd></span>
+            <span>Submit solution</span>
           </div>
           <div class="shortcut-item">
             <span class="points-badge">+50 pts</span>
@@ -185,79 +282,89 @@
           </div>
           <div class="shortcut-item">
             <span class="points-badge">+100 pts</span>
-            <span>Per BINGO pattern</span>
+            <span>Per completed line</span>
           </div>
           <div class="shortcut-item">
-            <span class="points-badge">+1000 pts</span>
-            <span>5-line BINGO bonus</span>
+            <span class="points-badge is-bonus">+1000 pts</span>
+            <span>Bonus for 5+ lines</span>
           </div>
         </div>
       </div>
     </div>
 
-    <section class="problem-panel">
+    <section class="problem-panel" aria-label="Problem statement">
       <div class="panel-header">
         <div class="panel-header-left">
+          <button id="detail-close" type="button" class="mobile-back-btn" aria-label="Back to board">← Board</button>
           <span class="panel-label">Problem</span>
           <span id="problem-title" class="problem-title"></span>
-          <span id="problem-difficulty" class="problem-difficulty" style="display:none;"></span>
+          <span id="problem-difficulty" class="diff-badge" style="display:none;"></span>
         </div>
       </div>
       <div class="panel-body">
-        <div id="problem-description" class="problem-description">Choose a bug card to view its details.</div>
         <div id="problem-meta" class="problem-meta">
           <span>Language: —</span>
-          <span>Bug: —</span>
+          <span>Cell: —</span>
         </div>
+        <div id="problem-description" class="problem-description">Choose a bug card to view its details.</div>
       </div>
     </section>
 
-    <div id="resizer-2" class="resizer"></div>
+    <div id="resizer-2" class="resizer" role="separator" aria-orientation="vertical" aria-label="Resize problem and editor panels"></div>
 
-    <section class="editor-panel">
+    <section class="editor-panel" aria-label="Code editor">
       <div class="panel-header editor-header">
-        <span class="panel-label">Editor</span>
+        <div class="panel-header-left">
+          <span class="panel-label">Editor</span>
+          <span id="editor-lang-pill" class="lang-chip" style="display:none;"></span>
+        </div>
         <div class="editor-actions">
           <span id="submission-status" class="submission-status" aria-live="polite"></span>
-          <button id="reset-btn" class="run-btn" style="background: transparent; color: #8B949E; border: none; display: none;" title="Reset Code">
-            <svg viewBox="0 0 24 24" width="14" height="14" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" style="margin-right: 4px; vertical-align: middle;">
+          <button id="reset-btn" type="button" class="btn-editor-reset" style="display:none;" title="Reset code to starter template">
+            <svg viewBox="0 0 24 24" width="13" height="13" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"></path>
               <path d="M3 3v5h5"></path>
             </svg>
-            <span style="vertical-align: middle;">Reset</span>
+            <span>Reset</span>
           </button>
-          <button id="run-btn" class="run-btn">Submit</button>
+          <button id="run-btn" type="button" class="run-btn">Submit</button>
         </div>
       </div>
       <div id="monaco-container" class="monaco-container"></div>
       <div id="compiler-output-panel" class="compiler-output-panel" style="display:none;">
         <div class="compiler-output-header">
           <span>Compiler Output</span>
-          <button id="compiler-output-close" class="compiler-output-close" type="button" aria-label="Dismiss compiler output">✕</button>
+          <button id="compiler-output-close" class="compiler-output-close" type="button" aria-label="Dismiss compiler output">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M18 6 6 18"></path>
+              <path d="m6 6 12 12"></path>
+            </svg>
+          </button>
         </div>
         <pre id="compiler-output-body" class="compiler-output-body"></pre>
       </div>
     </section>
-
   </div>
 
   <!-- ===================== WIN / FINISH OVERLAY ===================== -->
-  <div id="win-celebration" class="win-overlay">
+  <div id="win-celebration" class="win-overlay" role="dialog" aria-modal="true" aria-labelledby="win-heading">
     <div class="win-card">
-      <div class="win-heading">Contest Finished</div>
-      <p class="win-sub">The contest has ended. Thank you for participating!</p>
+      <p class="win-eyebrow">Contest Complete</p>
+      <h2 id="win-heading" class="win-heading">Final Summary</h2>
+      <p class="win-sub">The contest has ended. Your official results are recorded on the leaderboard.</p>
       <div class="win-stats">
-        <div class="win-stat"><span class="ws-label">Team</span><div><span id="final-team" class="ws-val">—</span></div></div>
-        <div class="win-stat"><span class="ws-label">Score</span><div><span id="final-score" class="ws-val">0</span></div></div>
-        <div class="win-stat"><span class="ws-label">Lines</span><div><span id="final-lines" class="ws-val">0</span></div></div>
-        <div class="win-stat"><span class="ws-label">Diagonals</span><div><span id="final-diagonals" class="ws-val">0</span></div></div>
+        <div class="win-stat"><span class="ws-label">Team</span><span id="final-team" class="ws-val">—</span></div>
+        <div class="win-stat"><span class="ws-label">Score</span><span id="final-score" class="ws-val is-score">0</span></div>
+        <div class="win-stat"><span class="ws-label">Lines</span><span id="final-lines" class="ws-val">0</span></div>
+        <div class="win-stat"><span class="ws-label">Diagonals</span><span id="final-diagonals" class="ws-val">0</span></div>
       </div>
-      <a href="/leaderboard" target="_blank" rel="noopener" class="enter-btn primary-btn" style="display:inline-flex;width:auto;margin-top:2rem;text-decoration:none;">View Leaderboard ↗</a>
+      <div class="win-actions">
+        <a href="/leaderboard" target="_blank" rel="noopener" class="enter-btn primary-btn win-cta">View Official Standings ↗</a>
+      </div>
     </div>
   </div>
 
   <!-- Scripts -->
-  <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
   <script defer src="https://cdn.jsdelivr.net/npm/monaco-editor@0.45.0/min/vs/loader.js"></script>
   <script type="module" src="app.js"></script>
 </body>

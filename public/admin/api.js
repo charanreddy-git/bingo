@@ -1,11 +1,25 @@
 import { adminKey } from './state.js';
 
 export function showToast(msg, type = 'toast-ok') {
+  const container = document.getElementById('admin-toast');
+  if (!container) return;
+  while (container.children.length >= 4) {
+    container.firstElementChild?.remove();
+  }
   const el = document.createElement('div');
   el.className = `toast-msg ${type}`;
   el.textContent = msg;
-  document.getElementById('admin-toast').appendChild(el);
-  setTimeout(() => el.remove(), 3500);
+  container.appendChild(el);
+  requestAnimationFrame(() => el.classList.add('show'));
+  const remove = () => {
+    el.classList.remove('show');
+    setTimeout(() => el.remove(), 260);
+  };
+  const timer = setTimeout(remove, 3400);
+  el.addEventListener('click', () => {
+    clearTimeout(timer);
+    remove();
+  });
 }
 
 export async function apiRequest(url, options = {}) {

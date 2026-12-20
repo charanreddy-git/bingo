@@ -19,10 +19,29 @@ export const EditorManager = {
             if (!container)
               throw new Error(`Container #${containerId} not found`);
 
+            monaco.editor.defineTheme("bug-bingo-dark", {
+              base: "vs-dark",
+              inherit: true,
+              rules: [],
+              colors: {
+                "editor.background": "#0B0F14",
+                "editor.lineHighlightBackground": "#131A24",
+                "editorGutter.background": "#0B0F14",
+                "editorLineNumber.foreground": "#485464",
+                "editorLineNumber.activeForeground": "#919DA9",
+                "editor.selectionBackground": "#264F7866",
+                "editorIndentGuide.background": "#1E2733",
+                "editorIndentGuide.activeBackground": "#303D4F",
+                "scrollbarSlider.background": "#303B4A66",
+                "scrollbarSlider.hoverBackground": "#44536788",
+                "scrollbarSlider.activeBackground": "#58A6FF66",
+              },
+            });
+
             this._editor = monaco.editor.create(container, {
               value: "// Select a bug to start debugging...",
               language: this._currentLanguage,
-              theme: "vs-dark",
+              theme: "bug-bingo-dark",
               fontSize: 14,
               fontFamily:
                 "'JetBrains Mono', 'Fira Code', 'Cascadia Code', Consolas, monospace",
@@ -31,7 +50,7 @@ export const EditorManager = {
               lineNumbers: "on",
               roundedSelection: true,
               automaticLayout: false,
-              padding: { top: 12, bottom: 12 },
+              padding: { top: 14, bottom: 14 },
               renderLineHighlight: "all",
               cursorBlinking: "smooth",
               cursorSmoothCaretAnimation: "on",

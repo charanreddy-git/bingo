@@ -1,56 +1,116 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Bug Bingo - Leaderboard</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="/leaderboard.css">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Bug Bingo — Leaderboard</title>
+  <meta name="description" content="Live standings for the Bug Bingo competitive debugging contest.">
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="tokens.css?v=10">
+  <link rel="stylesheet" href="leaderboard.css?v=10">
 </head>
 <body>
-    <main class="container">
-        <header class="header">
-            <div class="header-content">
-                <h1 class="title">Bug Bingo</h1>
-                <p class="subtitle">Live standings for the debugging contest.</p>
-            </div>
-            <div class="timer-container" id="timer-container">
-                <span class="timer-text" id="timer-text">00:00</span>
-            </div>
-        </header>
+  <header class="lb-topbar">
+    <div class="lb-topbar-left">
+      <a href="/" class="brand-mark" aria-label="Bug Bingo Home">
+        <span class="brand-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+        <span>Bug Bingo</span>
+      </a>
+      <span class="lb-page-tag">Standings</span>
+    </div>
+    <div class="lb-topbar-right">
+      <span id="lb-status-pill" class="status-pill is-unscheduled">
+        <span class="status-dot" aria-hidden="true"></span>
+        <span id="lb-status-text">Checking</span>
+      </span>
+      <div class="timer-container" id="timer-container">
+        <span class="timer-text" id="timer-text">--:--</span>
+      </div>
+      <a href="/" class="top-link">← Contest</a>
+    </div>
+  </header>
 
-        <div class="leaderboard-card">
-            <div class="table-header">
-                <div class="col rank">Rank</div>
-                <div class="col team">Team Name</div>
-                <div class="col score">Score</div>
-                <div class="col solved">Bugs</div>
-                <div class="col bingos">Lines</div>
-            </div>
+  <main class="container">
+    <section class="lb-header">
+      <div>
+        <h1 class="title">Live Leaderboard</h1>
+        <p class="subtitle">Rankings update automatically based on score, solved bugs, and last accepted submission time.</p>
+      </div>
+    </section>
 
-            <div class="table-body" id="leaderboard-body">
-                <div class="empty-state">Waiting for contest to begin...</div>
-            </div>
+    <section class="lb-summary" aria-label="Contest standings summary">
+      <div class="lb-kpi">
+        <span class="lb-kpi-label">Teams</span>
+        <strong class="lb-kpi-val" id="lb-stat-teams">0</strong>
+      </div>
+      <div class="lb-kpi">
+        <span class="lb-kpi-label">Total Solves</span>
+        <strong class="lb-kpi-val" id="lb-stat-solves">0</strong>
+      </div>
+      <div class="lb-kpi">
+        <span class="lb-kpi-label">Top Score</span>
+        <strong class="lb-kpi-val is-accent" id="lb-stat-top">0</strong>
+      </div>
+      <div class="lb-kpi">
+        <span class="lb-kpi-label">Last Updated</span>
+        <strong class="lb-kpi-val is-muted" id="lb-stat-updated">—</strong>
+      </div>
+    </section>
+
+    <section class="lb-controls" aria-label="Filter standings">
+      <div class="lb-search-wrap">
+        <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="11" cy="11" r="8"></circle>
+          <path d="m21 21-4.3-4.3"></path>
+        </svg>
+        <input id="lb-search" class="lb-input" type="search" placeholder="Search teams…" autocomplete="off" />
+      </div>
+      <select id="lb-lang-filter" class="lb-select" aria-label="Filter by language">
+        <option value="">All Languages</option>
+        <option value="python">Python</option>
+        <option value="c">C</option>
+        <option value="cpp">C++</option>
+        <option value="java">Java</option>
+      </select>
+    </section>
+
+    <div class="leaderboard-card">
+      <div class="table-header">
+        <div class="col rank">Rank</div>
+        <div class="col team">Team</div>
+        <div class="col score">Score</div>
+        <div class="col solved">Bugs</div>
+        <div class="col bingos">Lines</div>
+      </div>
+
+      <div class="table-body" id="leaderboard-body">
+        <div class="empty-state">Waiting for contest to begin…</div>
+      </div>
+    </div>
+  </main>
+
+  <template id="row-template">
+    <div class="row">
+      <div class="col rank">
+        <div class="rank-badge">1</div>
+      </div>
+      <div class="col team">
+        <div class="team-cell">
+          <div class="team-name-row">
+            <span class="team-name">Team Name</span>
+          </div>
+          <span class="team-language">Language</span>
         </div>
-    </main>
+      </div>
+      <div class="col score">0</div>
+      <div class="col solved">0</div>
+      <div class="col bingos">0</div>
+    </div>
+  </template>
 
-    <template id="row-template">
-        <div class="row">
-            <div class="col rank">
-                <div class="rank-badge">1</div>
-            </div>
-            <div class="col team">
-                <div class="team-name">Team Name</div>
-                <div class="team-language">Language</div>
-            </div>
-            <div class="col score">0</div>
-            <div class="col solved">0</div>
-            <div class="col bingos">0</div>
-        </div>
-    </template>
-
-    <script type="module" src="leaderboard.js"></script>
+  <script type="module" src="leaderboard.js"></script>
 </body>
 </html>
