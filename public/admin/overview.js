@@ -105,6 +105,14 @@ function renderReadiness(assignedCount, judgeOk, start) {
   root.replaceChildren(frag);
 }
 
+function verdictTone(verdict) {
+  const v = String(verdict || '').toLowerCase();
+  if (v.includes('accept') || v === 'success' || v === 'ac') return 'is-ac';
+  if (v.includes('queue') || v.includes('pending')) return 'is-pending';
+  if (v.includes('time') || v.includes('limit') || v.includes('rate')) return 'is-warn';
+  return 'is-err';
+}
+
 function renderRecentSubmissions(rows) {
   const el = document.getElementById('overview-recent-submissions');
   if (!el) return;
@@ -115,11 +123,26 @@ function renderRecentSubmissions(rows) {
   const frag = document.createDocumentFragment();
   rows.slice(0, 8).forEach((s) => {
     const line = document.createElement('div');
-    line.style.cssText = 'display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--border);';
-    const left = document.createElement('span');
-    left.innerHTML = `<strong>${escHtml(s.team_name)}</strong> · Q#${Number(s.question_id)} · <span style="font-family:var(--font-mono)">${escHtml(s.verdict)}</span>`;
+    line.className = 'verdict-row';
+    const left = document.createElement('div');
+    left.className = 'verdict-left';
+
+    const team = document.createElement('span');
+    team.className = 'verdict-team';
+    team.textContent = s.team_name || '—';
+
+    const qid = document.createElement('span');
+    qid.className = 'verdict-qid';
+    qid.textContent = `Q#${Number(s.question_id)}`;
+
+    const pill = document.createElement('span');
+    pill.className = `verdict-pill ${verdictTone(s.verdict)}`;
+    pill.textContent = s.verdict || 'Unknown';
+
+    left.append(team, qid, pill);
+
     const right = document.createElement('span');
-    right.style.color = 'var(--text-muted)';
+    right.className = 'verdict-time';
     right.textContent = s.created_at ? new Date(s.created_at).toLocaleTimeString() : '—';
     line.append(left, right);
     frag.appendChild(line);

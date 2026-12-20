@@ -82,25 +82,53 @@ function renderQuestionsList() {
   const frag = document.createDocumentFragment();
   for (const q of filtered) {
     const row = document.createElement('div');
-    row.style.cssText = 'display:flex;align-items:center;gap:12px;padding:12px;border:1px solid var(--border)';
-    const label = document.createElement('span');
-    label.style.flex = '1';
-    label.textContent = '#' + q.id + ' · ' + q.title + ' · ' + q.difficulty + ' · ' + (q.is_active ? 'Active' : 'Inactive') + ' · ' + (q.validated ? 'Validated' : 'Not validated');
+    row.className = 'q-row';
+
+    const idEl = document.createElement('span');
+    idEl.className = 'q-row-id';
+    idEl.textContent = `#${q.id}`;
+
+    const titleEl = document.createElement('span');
+    titleEl.className = 'q-row-title';
+    titleEl.textContent = q.title || 'Untitled';
+    titleEl.title = q.title || '';
+
+    const badges = document.createElement('div');
+    badges.className = 'q-row-badges';
+
+    const diff = ['Easy', 'Medium', 'Hard'].includes(q.difficulty) ? q.difficulty : 'Medium';
+    const diffBadge = document.createElement('span');
+    diffBadge.className = `badge-diff badge-${diff}`;
+    diffBadge.textContent = diff;
+
+    const activeBadge = document.createElement('span');
+    activeBadge.className = `status-chip${q.is_active ? ' is-active' : ''}`;
+    activeBadge.textContent = q.is_active ? 'Active' : 'Draft';
+
+    const valBadge = document.createElement('span');
+    valBadge.className = `status-chip${q.validated ? ' is-active' : ' is-warn'}`;
+    valBadge.textContent = q.validated ? 'Validated' : 'Unvalidated';
+
+    badges.append(diffBadge, activeBadge, valBadge);
+
+    const actions = document.createElement('div');
+    actions.className = 'q-row-actions';
+
     const edit = document.createElement('button');
     edit.type = 'button';
-    edit.className = 'btn-ide-primary';
+    edit.className = 'btn-ide-primary btn-sm';
     edit.textContent = 'Edit';
     edit.onclick = async () => {
       edit.disabled = true;
       try {
         fill(await json('/api/admin/questions/' + q.id));
-        el('create-q-form').scrollIntoView?.();
+        el('create-q-form').scrollIntoView?.({ behavior: 'smooth', block: 'start' });
       } catch (e) { showToast(e.message, 'toast-err'); }
       finally { edit.disabled = false; }
     };
     const toggle = document.createElement('button');
     toggle.type = 'button';
-    toggle.className = 'btn-ide-danger';
+    toggle.className = 'btn-ide-danger btn-sm';
     toggle.textContent = q.is_active ? 'Disable' : 'Activate';
     toggle.onclick = async () => {
       toggle.disabled = true;
@@ -116,7 +144,8 @@ function renderQuestionsList() {
         toggle.disabled = false;
       }
     };
-    row.append(label, edit, toggle);
+    actions.append(edit, toggle);
+    row.append(idEl, titleEl, badges, actions);
     frag.appendChild(row);
   }
   root.replaceChildren(frag);

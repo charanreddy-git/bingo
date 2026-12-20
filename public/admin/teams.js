@@ -1,4 +1,5 @@
 import { apiRequest, showToast, escHtml } from './api.js';
+import { Modal } from '../utils/modal.js';
 import { contestLifecycle } from './state.js';
 
 let cachedTeams = [];
@@ -75,7 +76,13 @@ export async function loadTeams() {
 }
 
 async function resetTeamScore(teamName) {
-  if (!confirm(`Reset score and solved history for team "${teamName}"?`)) return;
+  const confirmed = await Modal.confirm({
+    title: 'Reset Team Progress?',
+    message: `This will clear the score and solved history for "${teamName}". This action cannot be undone.`,
+    confirmLabel: 'Reset Team',
+    danger: true,
+  });
+  if (!confirmed) return;
   try {
     const res = await apiRequest('/api/admin/teams/reset', {
       method: 'POST',
@@ -113,7 +120,16 @@ export function wireTeamsUI() {
   document.getElementById('download-archives-btn')?.addEventListener('click', () => downloadJson('/api/admin/contest/archives', 'bingo-archives.json'));
   document.getElementById('download-submissions-btn')?.addEventListener('click', () => downloadJson('/api/admin/submissions', 'bingo-recent-submissions.json'));
   document.getElementById('archive-reset-btn')?.addEventListener('click', async (e) => {
-    if (prompt('This archives standings and clears scores for every team. Questions and accounts are kept. Type RESET CONTEST to confirm.') !== 'RESET CONTEST') return;
+    const confirmation = await Modal.prompt({
+      title: 'Archive & Reset Contest',
+      message: 'This archives final standings and clears scores for every team. Questions and team accounts are kept.',
+      label: 'Type RESET CONTEST to confirm',
+      placeholder: 'RESET CONTEST',
+      confirmLabel: 'Archive & Reset',
+      danger: true,
+      expectedText: 'RESET CONTEST',
+    });
+    if (confirmation !== 'RESET CONTEST') return;
     e.target.disabled = true;
     try {
       const res = await apiRequest('/api/admin/contest/reset', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ confirm: 'RESET CONTEST' }) });

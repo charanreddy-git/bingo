@@ -3,734 +3,63 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Bug Bingo — Admin Control Center</title>
+  <title>Bug Bingo — Admin</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;500;600;700&family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="styles.css?v=8" />
-  <style>
-    /* Admin specific layout matching IDE neutral dark theme */
-    body {
-      background: var(--bg-primary);
-      color: var(--text-primary);
-      overflow-y: auto;
-      font-family: var(--font-sans);
-      min-height: 100vh;
-      display: flex;
-      flex-direction: column;
-    }
-
-    /* ── Login Screen ── */
-    #login-screen {
-      flex: 1;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      background: radial-gradient(circle at 50% 20%, rgba(0, 122, 204, 0.1) 0%, transparent 60%);
-    }
-    .admin-login-box {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-card);
-      padding: 40px;
-      width: 100%;
-      max-width: 420px;
-      box-shadow: 0 16px 40px rgba(0, 0, 0, 0.45);
-    }
-    .admin-login-box h1 {
-      font-family: var(--font-display);
-      font-size: 1.5rem;
-      color: var(--text-bright);
-      margin-bottom: 6px;
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .admin-login-box p {
-      color: var(--text-secondary);
-      font-size: 0.88rem;
-      margin-bottom: 28px;
-    }
-    .field-label {
-      display: block;
-      font-size: 0.75rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-secondary);
-      margin-bottom: 8px;
-    }
-    .admin-input {
-      width: 100%;
-      background: var(--bg-primary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-input);
-      padding: 10px 14px;
-      color: var(--text-bright);
-      font-family: var(--font-mono);
-      font-size: 0.9rem;
-      outline: none;
-      transition: border-color var(--transition-hover);
-    }
-    .admin-input:focus {
-      border-color: var(--border-focus);
-    }
-
-    /* ── Dashboard Layout ── */
-    #dashboard {
-      display: none;
-      flex: 1;
-      flex-direction: column;
-    }
-
-    /* Top Bar matches game screen exactly */
-    .top-bar {
-      height: 48px;
-      background: var(--bg-secondary);
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 0 24px;
-      position: sticky;
-      top: 0;
-      z-index: 100;
-    }
-    .top-title {
-      font-family: var(--font-display);
-      font-weight: 600;
-      font-size: 1.05rem;
-      color: var(--text-bright);
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-    .live-dot {
-      width: 8px;
-      height: 8px;
-      border-radius: 50%;
-      background: var(--accent);
-      box-shadow: 0 0 8px var(--accent);
-    }
-    .live-dot.active {
-      background: var(--success);
-      box-shadow: 0 0 8px var(--success);
-    }
-
-    /* Tabs Bar */
-    .admin-nav {
-      background: var(--bg-secondary);
-      border-bottom: 1px solid var(--border);
-      padding: 0 24px;
-      display: flex;
-      gap: 4px;
-    }
-    .admin-tab {
-      background: transparent;
-      border: none;
-      border-bottom: 2px solid transparent;
-      padding: 12px 18px;
-      font-family: var(--font-sans);
-      font-size: 0.85rem;
-      font-weight: 500;
-      color: var(--text-secondary);
-      cursor: pointer;
-      transition: all var(--transition-hover);
-    }
-    .admin-tab:hover {
-      color: var(--text-bright);
-    }
-    .admin-tab:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: -2px;
-    }
-    .admin-tab.active {
-      color: var(--accent);
-      border-bottom-color: var(--accent);
-    }
-    .readiness-list { display: flex; flex-direction: column; gap: 10px; }
-    .readiness-item {
-      display: flex; align-items: center; justify-content: space-between; gap: 12px;
-      padding: 10px 14px; border-radius: 6px; border: 1px solid var(--border); background: var(--bg-primary);
-      font-size: 0.85rem;
-    }
-    .readiness-ok { color: var(--success); font-weight: 600; }
-    .readiness-warn { color: var(--warning); font-weight: 600; }
-    .lock-banner {
-      padding: 10px 14px; margin-bottom: 16px; border-radius: 6px;
-      background: rgba(210, 153, 34, 0.12); border: 1px solid var(--warning);
-      color: var(--warning); font-size: 0.84rem;
-    }
-    .schedule-preview {
-      margin-top: 16px; padding: 10px 14px; border-radius: 6px;
-      background: var(--bg-primary); border: 1px solid var(--border);
-      font-family: var(--font-mono); font-size: 0.8rem; color: var(--text-secondary);
-    }
-    .subtabs { display: flex; gap: 6px; margin-bottom: 16px; border-bottom: 1px solid var(--border); padding-bottom: 10px; flex-wrap: wrap; }
-    .subtab-btn {
-      background: transparent; border: 1px solid var(--border); border-radius: 4px;
-      color: var(--text-secondary); padding: 6px 12px; font-size: 0.8rem; cursor: pointer;
-    }
-    .subtab-btn.active { background: rgba(0, 122, 204, 0.15); border-color: var(--accent); color: var(--text-bright); }
-    .filter-bar { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 12px; align-items: center; }
-    .dirty-badge { font-size: 0.76rem; color: var(--warning); font-weight: 600; }
-    .pool-question-item.selected { border-color: var(--accent); background: rgba(0, 122, 204, 0.14); }
-    .btn-ide-primary:disabled, .btn-ide-danger:disabled { opacity: 0.45; cursor: not-allowed; }
-
-    /* Main Container */
-    .admin-content {
-      padding: 28px 24px;
-      max-width: 1150px;
-      width: 100%;
-      margin: 0 auto;
-      flex: 1;
-    }
-    .admin-panel {
-      display: none;
-    }
-    .admin-panel.active {
-      display: block;
-    }
-
-    /* Cards matching IDE panel style */
-    .ide-card {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-card);
-      padding: 24px;
-      margin-bottom: 20px;
-    }
-    .ide-card-header {
-      font-family: var(--font-display);
-      font-size: 0.82rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.08em;
-      color: var(--text-secondary);
-      margin-bottom: 18px;
-      padding-bottom: 10px;
-      border-bottom: 1px solid var(--border);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    /* Stats Grid */
-    .stats-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
-      gap: 14px;
-      margin-bottom: 24px;
-    }
-    .stat-box {
-      background: var(--bg-primary);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-card);
-      padding: 16px;
-    }
-    .stat-box .label {
-      font-size: 0.73rem;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-    }
-    .stat-box .val {
-      font-family: var(--font-mono);
-      font-size: 1.4rem;
-      font-weight: 600;
-      color: var(--text-bright);
-    }
-
-    /* Settings Form */
-    .settings-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 18px;
-    }
-    @media (max-width: 680px) {
-      .settings-grid { grid-template-columns: 1fr; }
-    }
-    .field-group {
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-    .field-hint {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    /* Tables */
-    .ide-table-wrapper {
-      overflow-x: auto;
-    }
-    .ide-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 0.86rem;
-    }
-    .ide-table th {
-      text-align: left;
-      padding: 10px 14px;
-      font-size: 0.72rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-secondary);
-      border-bottom: 1px solid var(--border-strong);
-      background: var(--bg-tertiary);
-    }
-    .ide-table td {
-      padding: 12px 14px;
-      border-bottom: 1px solid var(--border);
-      color: var(--text-primary);
-      vertical-align: middle;
-    }
-    .ide-table tr:hover td {
-      background: rgba(255, 255, 255, 0.03);
-    }
-
-    /* Badges & Buttons */
-    .btn-ide-primary {
-      background: var(--accent);
-      color: #fff;
-      border: none;
-      border-radius: var(--radius-btn);
-      padding: 9px 18px;
-      font-family: var(--font-sans);
-      font-size: 0.86rem;
-      font-weight: 500;
-      cursor: pointer;
-      transition: background var(--transition-hover);
-    }
-    .btn-ide-primary:hover {
-      background: var(--accent-hover);
-    }
-    .btn-ide-danger {
-      background: transparent;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-btn);
-      padding: 5px 12px;
-      color: var(--text-secondary);
-      font-size: 0.78rem;
-      cursor: pointer;
-      transition: all var(--transition-hover);
-    }
-    .btn-ide-danger:hover {
-      border-color: var(--danger);
-      color: var(--danger);
-    }
-
-    .badge-diff {
-      font-size: 0.73rem;
-      font-weight: 600;
-      padding: 2px 8px;
-      border-radius: 2px;
-      font-family: var(--font-mono);
-    }
-    .badge-Easy { background: var(--success-soft); color: var(--success); }
-    .badge-Medium { background: rgba(204, 167, 0, 0.15); color: var(--warning); }
-    .badge-Hard { background: rgba(241, 76, 76, 0.15); color: var(--danger); }
-
-    /* Toast */
-    #admin-toast {
-      position: fixed;
-      bottom: 24px;
-      right: 24px;
-      z-index: 1000;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .toast-msg {
-      background: var(--bg-elevated);
-      border: 1px solid var(--border-strong);
-      border-radius: var(--radius-toast);
-      padding: 12px 18px;
-      font-size: 0.86rem;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.5);
-    }
-    .toast-ok { border-left: 3px solid var(--success); color: var(--success); }
-    .toast-err { border-left: 3px solid var(--danger); color: var(--danger); }
-
-    /* ── Grid Layout Editor ── */
-    .grid-editor-wrapper {
-      display: flex;
-      gap: 28px;
-      align-items: flex-start;
-    }
-    @media (max-width: 900px) {
-      .grid-editor-wrapper { flex-direction: column; }
-    }
-    .grid-editor {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 6px;
-      flex-shrink: 0;
-      width: 100%;
-      max-width: 560px;
-    }
-    .grid-editor-cell {
-      position: relative;
-      background: var(--bg-primary);
-      border: 1.5px solid var(--border);
-      border-radius: 8px;
-      padding: 10px 8px 8px;
-      min-height: 88px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 4px;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      text-align: center;
-    }
-    .grid-editor-cell:hover {
-      border-color: var(--accent);
-      background: rgba(0, 122, 204, 0.06);
-      transform: translateY(-1px);
-      box-shadow: 0 4px 12px rgba(0, 122, 204, 0.15);
-    }
-    .grid-editor-cell.has-question {
-      border-color: var(--border-strong);
-    }
-    .grid-editor-cell .cell-pos {
-      position: absolute;
-      top: 4px;
-      left: 6px;
-      font-size: 0.62rem;
-      font-family: var(--font-mono);
-      color: var(--text-muted);
-      opacity: 0.7;
-    }
-    .grid-editor-cell .cell-pid {
-      font-family: var(--font-mono);
-      font-size: 0.9rem;
-      font-weight: 700;
-      color: var(--accent);
-    }
-    .grid-editor-cell .cell-title {
-      font-size: 0.68rem;
-      color: var(--text-secondary);
-      line-height: 1.3;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      max-width: 100%;
-    }
-    .grid-editor-cell .cell-diff {
-      font-size: 0.6rem;
-      font-weight: 600;
-      font-family: var(--font-mono);
-      padding: 1px 5px;
-      border-radius: 2px;
-    }
-    .grid-editor-cell .cell-empty {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      font-style: italic;
-    }
-    .grid-editor-cell.drag-over {
-      border-color: var(--accent);
-      background: rgba(0, 122, 204, 0.15);
-      transform: scale(1.02);
-    }
-    .grid-editor-cell .cell-preview-btn {
-      position: absolute;
-      top: 4px;
-      right: 28px;
-      font-size: 0.7rem;
-      width: 18px;
-      height: 18px;
-      border-radius: 4px;
-      background: rgba(255,255,255,0.05);
-      border: 1px solid var(--border);
-      color: var(--text-muted);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      transition: opacity 0.15s;
-    }
-    .grid-editor-cell:hover .cell-preview-btn {
-      opacity: 1;
-    }
-    .grid-editor-cell .cell-preview-btn:hover {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
-    .grid-editor-cell .cell-remove-btn {
-      position: absolute;
-      top: 4px;
-      right: 5px;
-      font-size: 0.7rem;
-      width: 18px;
-      height: 18px;
-      border-radius: 4px;
-      background: rgba(241, 76, 76, 0.05);
-      border: 1px solid var(--border);
-      color: var(--danger);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      opacity: 0;
-      transition: opacity 0.15s;
-    }
-    .grid-editor-cell:hover .cell-remove-btn {
-      opacity: 1;
-    }
-    .grid-editor-cell .cell-remove-btn:hover {
-      background: var(--danger);
-      color: #fff;
-      border-color: var(--danger);
-    }
-
-    /* Question Selector Sidebar */
-    .grid-question-pool {
-      flex: 1;
-      min-width: 0;
-    }
-    .grid-question-pool h4 {
-      font-family: var(--font-display);
-      font-size: 0.78rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--text-secondary);
-      margin-bottom: 12px;
-    }
-    .pool-question-item {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 8px 12px;
-      background: var(--bg-primary);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      margin-bottom: 5px;
-      font-size: 0.82rem;
-      cursor: grab;
-      transition: all 0.15s;
-    }
-    .pool-question-item:hover {
-      border-color: var(--accent);
-      background: rgba(0, 122, 204, 0.05);
-    }
-    .pool-question-item.used {
-      opacity: 0.35;
-      pointer-events: none;
-    }
-    .pool-question-item .pq-pid {
-      font-family: var(--font-mono);
-      font-weight: 600;
-      color: var(--accent);
-      min-width: 32px;
-    }
-    .pool-question-item .pq-title {
-      flex: 1;
-      color: var(--text-primary);
-      margin-left: 10px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-    .pool-question-item .pq-diff {
-      margin-left: 8px;
-    }
-    .pool-question-item .pq-preview {
-      margin-left: 8px;
-      width: 24px;
-      height: 24px;
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      background: transparent;
-      color: var(--text-muted);
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 0.78rem;
-      transition: all 0.15s;
-    }
-    .pool-question-item .pq-preview:hover {
-      background: var(--accent);
-      color: #fff;
-      border-color: var(--accent);
-    }
-
-    /* ── Question Preview Modal ── */
-    .preview-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.7);
-      backdrop-filter: blur(6px);
-      z-index: 2000;
-      display: none;
-      align-items: center;
-      justify-content: center;
-      padding: 24px;
-      animation: fadeIn 0.2s ease;
-    }
-    .preview-overlay.open {
-      display: flex;
-    }
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-    @keyframes slideUp {
-      from { opacity: 0; transform: translateY(24px) scale(0.97); }
-      to { opacity: 1; transform: translateY(0) scale(1); }
-    }
-    .preview-modal {
-      background: var(--bg-secondary);
-      border: 1px solid var(--border-strong);
-      border-radius: 16px;
-      width: 100%;
-      max-width: 720px;
-      max-height: 85vh;
-      overflow-y: auto;
-      box-shadow: 0 32px 80px rgba(0, 0, 0, 0.6);
-      animation: slideUp 0.25s ease;
-    }
-    .preview-header {
-      display: flex;
-      align-items: flex-start;
-      justify-content: space-between;
-      padding: 24px 28px 16px;
-      border-bottom: 1px solid var(--border);
-      position: sticky;
-      top: 0;
-      background: var(--bg-secondary);
-      border-radius: 16px 16px 0 0;
-      z-index: 1;
-    }
-    .preview-header-info {
-      flex: 1;
-      min-width: 0;
-    }
-    .preview-header-info h2 {
-      font-family: var(--font-display);
-      font-size: 1.15rem;
-      color: var(--text-bright);
-      margin: 0 0 6px;
-      line-height: 1.3;
-    }
-    .preview-header-meta {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      font-size: 0.78rem;
-    }
-    .preview-header-meta .pid-tag {
-      font-family: var(--font-mono);
-      font-weight: 600;
-      color: var(--accent);
-      background: rgba(0, 122, 204, 0.1);
-      padding: 2px 8px;
-      border-radius: 4px;
-    }
-    .preview-close {
-      width: 32px;
-      height: 32px;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: transparent;
-      color: var(--text-secondary);
-      font-size: 1.1rem;
-      cursor: pointer;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      flex-shrink: 0;
-      margin-left: 16px;
-      transition: all 0.15s;
-    }
-    .preview-close:hover {
-      background: var(--danger);
-      color: #fff;
-      border-color: var(--danger);
-    }
-    .preview-body {
-      padding: 20px 28px 28px;
-    }
-    .preview-body .p-section {
-      margin-bottom: 18px;
-    }
-    .preview-body .p-section h4 {
-      font-family: var(--font-display);
-      font-size: 0.76rem;
-      font-weight: 600;
-      text-transform: uppercase;
-      letter-spacing: 0.06em;
-      color: var(--accent);
-      margin-bottom: 8px;
-    }
-    .preview-body .p-section p,
-    .preview-body .p-section ul,
-    .preview-body .p-section ol {
-      font-size: 0.88rem;
-      color: var(--text-primary);
-      line-height: 1.65;
-    }
-    .preview-body .p-section pre {
-      background: var(--bg-primary);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 12px 16px;
-      font-family: var(--font-mono);
-      font-size: 0.82rem;
-      color: var(--text-bright);
-      overflow-x: auto;
-      white-space: pre;
-    }
-    .preview-body .p-section code {
-      font-family: var(--font-mono);
-      background: var(--bg-primary);
-      padding: 2px 6px;
-      border-radius: 3px;
-      font-size: 0.84em;
-    }
-  </style>
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wght@500;600;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="tokens.css?v=10" />
+  <link rel="stylesheet" href="admin.css?v=10" />
 </head>
 <body>
 
   <!-- ── Login Screen ── -->
   <div id="login-screen">
     <div class="admin-login-box">
-      <h1>⚙️ Admin Control Center</h1>
-      <p>Bug Bingo Contest Management Environment</p>
-      
+      <div class="login-brand-row">
+        <span class="brand-mark">
+          <span class="brand-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span>Bug Bingo</span>
+        </span>
+        <span class="admin-role-badge">Admin</span>
+      </div>
+      <h1>Admin Console</h1>
+      <p>Sign in with the contest administrator secret key to manage settings, problems, grid layout, and teams.</p>
+
       <label class="field-label" for="admin-key-input">Admin Secret Key</label>
       <input id="admin-key-input" class="admin-input" type="password" placeholder="Enter ADMIN_SECRET_KEY…" autocomplete="off" />
-      <div id="login-error" style="color:var(--danger);font-size:0.82rem;margin-top:8px;min-height:18px;"></div>
-      
-      <button id="login-btn" class="btn-ide-primary" style="width:100%;margin-top:16px;padding:12px;">Access Dashboard</button>
+      <div id="login-error" class="login-error"></div>
+
+      <button id="login-btn" type="button" class="btn-ide-primary login-submit-btn">Access Dashboard</button>
+
+      <div class="login-footer-links">
+        <a href="/">← Back to Contest</a>
+        <a href="/leaderboard" target="_blank" rel="noopener">Leaderboard ↗</a>
+      </div>
     </div>
   </div>
 
   <!-- ── Dashboard Screen ── -->
   <div id="dashboard">
-    <!-- Top Bar matching Contest IDE top-bar -->
     <header class="top-bar">
-      <div class="top-title">
-        <span id="status-indicator-dot" class="live-dot"></span>
-        Bug Bingo Admin Studio
+      <div class="top-bar-left">
+        <span class="brand-mark">
+          <span class="brand-dots" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span>Bug Bingo</span>
+        </span>
+        <span class="admin-role-badge">Admin</span>
       </div>
-      <div style="display:flex;align-items:center;gap:18px;">
-        <span id="topbar-contest-status" style="font-size:0.83rem;font-family:var(--font-mono);color:var(--text-secondary)">—</span>
-        <button id="logout-btn" class="btn-ide-danger">Sign Out</button>
+      <div class="top-bar-right">
+        <div class="top-status-wrap">
+          <span id="status-indicator-dot" class="live-dot" aria-hidden="true"></span>
+          <span id="topbar-contest-status">—</span>
+        </div>
+        <a href="/" target="_blank" rel="noopener" class="top-link">Contest ↗</a>
+        <a href="/leaderboard" target="_blank" rel="noopener" class="top-link">Leaderboard ↗</a>
+        <button id="logout-btn" type="button" class="btn-ide-danger">Sign Out</button>
       </div>
     </header>
 
-    <!-- Navigation Tabs -->
     <nav class="admin-nav" role="tablist" aria-label="Admin sections">
       <button type="button" class="admin-tab active" role="tab" aria-selected="true" data-panel="overview">Overview</button>
       <button type="button" class="admin-tab" role="tab" aria-selected="false" data-panel="settings">Contest Settings</button>
@@ -739,7 +68,6 @@
       <button type="button" class="admin-tab" role="tab" aria-selected="false" data-panel="teams">Registered Teams</button>
     </nav>
 
-    <!-- Main Content -->
     <main class="admin-content">
 
       <!-- ── Panel 1: Overview ── -->
@@ -751,7 +79,7 @@
           </div>
           <div class="stat-box">
             <div class="label">Start Time</div>
-            <div class="val" style="font-size:1.05rem;" id="stat-start">—</div>
+            <div class="val val-sm" id="stat-start">—</div>
           </div>
           <div class="stat-box">
             <div class="label">Duration</div>
@@ -774,22 +102,22 @@
         <div class="ide-card">
           <div class="ide-card-header">
             <span>Contest Readiness</span>
-            <div style="display:flex;align-items:center;gap:10px;">
-              <span id="overview-refreshed" style="font-size:0.75rem;color:var(--text-muted);text-transform:none;font-weight:400;">—</span>
-              <button id="refresh-overview-btn" type="button" class="btn-ide-danger" style="padding:4px 10px;font-size:0.75rem;">Refresh</button>
+            <div class="card-header-actions">
+              <span id="overview-refreshed" class="header-meta-text">—</span>
+              <button id="refresh-overview-btn" type="button" class="btn-ide-danger btn-sm">Refresh</button>
             </div>
           </div>
           <div id="readiness-list" class="readiness-list">
-            <div style="color:var(--text-muted);font-size:0.85rem;">Checking readiness…</div>
+            <div class="header-meta-text">Checking readiness…</div>
           </div>
         </div>
 
         <div class="ide-card">
           <div class="ide-card-header">
             <span>Live Status &amp; Recent Verdicts</span>
-            <span id="overview-countdown" style="font-family:var(--font-mono);font-size:0.82rem;color:var(--text-primary);text-transform:none;">—</span>
+            <span id="overview-countdown" class="overview-countdown">—</span>
           </div>
-          <div id="overview-recent-submissions" style="color:var(--text-secondary);font-size:0.84rem;">
+          <div id="overview-recent-submissions" class="overview-submissions">
             No submissions recorded yet for the active contest.
           </div>
         </div>
@@ -804,30 +132,30 @@
             <div class="field-group">
               <label class="field-label" for="f-start-time">Contest Start Time</label>
               <input id="f-start-time" class="admin-input" type="datetime-local" />
-              <span class="field-hint">Local date &amp; time — timezone offset below is applied on top</span>
+              <span class="field-hint">Local date &amp; time — timezone offset below is applied on top.</span>
             </div>
             <div class="field-group">
               <label class="field-label" for="f-timezone">Timezone Offset</label>
               <input id="f-timezone" class="admin-input" placeholder="+05:30" />
-              <span class="field-hint">UTC offset (e.g. +05:30 for IST, +00:00 for UTC)</span>
+              <span class="field-hint">UTC offset (e.g. +05:30 for IST, +00:00 for UTC).</span>
             </div>
             <div class="field-group">
               <label class="field-label" for="f-duration">Duration (minutes)</label>
               <input id="f-duration" class="admin-input" type="number" placeholder="90" />
-              <span class="field-hint">Contest length in minutes</span>
+              <span class="field-hint">Contest length in minutes.</span>
             </div>
             <div class="field-group">
               <label class="field-label" for="f-rate">Rate Limit (seconds)</label>
               <input id="f-rate" class="admin-input" type="number" placeholder="30" />
-              <span class="field-hint">Cooldown interval between submissions per team</span>
+              <span class="field-hint">Cooldown interval between submissions per team.</span>
             </div>
           </div>
 
           <div id="settings-schedule-preview" class="schedule-preview">Schedule preview: Not set</div>
 
-          <div style="margin-top:20px;display:flex;align-items:center;gap:14px;">
+          <div class="settings-actions">
             <button id="save-settings-btn" type="button" class="btn-ide-primary">Save &amp; Apply Instantly</button>
-            <span id="save-status-msg" style="font-size:0.84rem;"></span>
+            <span id="save-status-msg" class="save-status-msg"></span>
           </div>
         </div>
       </section>
@@ -837,55 +165,57 @@
         <div class="ide-card">
           <div class="ide-card-header">
             <span>Bingo Grid Layout</span>
-            <div style="display:flex;gap:8px;align-items:center;">
+            <div class="card-header-actions">
               <span id="grid-dirty-badge" class="dirty-badge" style="display:none;">Unsaved changes</span>
-              <button id="reload-grid-btn" type="button" class="btn-ide-danger" style="padding:6px 12px;font-size:0.8rem;">Discard</button>
-              <button id="randomize-grid-btn" type="button" class="btn-ide-danger" style="padding:6px 14px;font-size:0.8rem;">Randomize</button>
-              <button id="save-grid-btn" type="button" class="btn-ide-primary" style="padding:6px 14px;font-size:0.8rem;">Save Grid</button>
+              <button id="reload-grid-btn" type="button" class="btn-ide-danger btn-sm">Discard</button>
+              <button id="randomize-grid-btn" type="button" class="btn-ide-danger btn-sm">Randomize</button>
+              <button id="save-grid-btn" type="button" class="btn-ide-primary btn-sm">Save Grid</button>
             </div>
           </div>
           <div id="grid-lock-banner" class="lock-banner" style="display:none;"></div>
           <div class="grid-editor-wrapper">
-            <div id="grid-editor" class="grid-editor">
-              <!-- 25 cells rendered by JS -->
+            <div class="grid-editor-wrap">
+              <div class="grid-editor-headers" aria-hidden="true">
+                <span>B</span><span>I</span><span>N</span><span>G</span><span>O</span>
+              </div>
+              <div id="grid-editor" class="grid-editor"></div>
             </div>
             <div class="grid-question-pool">
               <h4>Available Questions</h4>
               <div class="filter-bar">
-                <input id="grid-pool-search" class="admin-input" style="flex:1;min-width:140px;padding:6px 10px;font-size:0.8rem;" placeholder="Search ID or title…" />
-                <select id="grid-pool-diff" class="admin-input" style="width:auto;padding:6px 10px;font-size:0.8rem;">
+                <input id="grid-pool-search" class="admin-input admin-input-compact" style="flex:1;min-width:140px;" placeholder="Search ID or title…" />
+                <select id="grid-pool-diff" class="admin-input admin-input-compact" style="width:auto;">
                   <option value="">All difficulties</option>
                   <option value="Easy">Easy</option>
                   <option value="Medium">Medium</option>
                   <option value="Hard">Hard</option>
                 </select>
-                <label style="font-size:0.78rem;color:var(--text-secondary);display:flex;align-items:center;gap:5px;cursor:pointer;">
+                <label class="q-checkbox-label" style="font-size:0.78rem;">
                   <input id="grid-pool-unassigned" type="checkbox" checked /> Unassigned only
                 </label>
               </div>
-              <div style="font-size:0.74rem;color:var(--text-muted);margin-bottom:8px;">Drag, double-click, or click a question then click an empty cell.</div>
-              <div id="grid-pool-list" style="max-height:440px;overflow-y:auto;">
-                <div style="color:var(--text-muted);padding:12px 0;">Loading…</div>
+              <div class="pool-hint">Drag, double-click, or click a question then select a cell.</div>
+              <div id="grid-pool-list" class="pool-list">
+                <div class="header-meta-text">Loading…</div>
               </div>
             </div>
           </div>
         </div>
       </section>
 
-      <!-- ── Panel 4: Questions ── -->
+      <!-- ── Panel 4: Question Bank ── -->
       <section id="panel-questions" class="admin-panel">
         <div class="ide-card">
           <div class="ide-card-header">
             <span>Problem Bank</span>
-            <div style="display:flex;gap:8px;align-items:center;">
-              <span style="font-weight:normal;text-transform:none;font-size:0.78rem;color:var(--text-muted);">Toggle to enable/disable</span>
-              <button id="create-q-btn" type="button" class="btn-ide-primary" style="padding:6px 14px;font-size:0.8rem;">+ New Problem</button>
+            <div class="card-header-actions">
+              <span class="header-meta-text">Toggle to enable or disable</span>
+              <button id="create-q-btn" type="button" class="btn-ide-primary btn-sm">+ New Problem</button>
             </div>
           </div>
 
-          <!-- Create Problem Form (hidden by default) -->
-          <div id="create-q-form" style="display:none;margin-bottom:20px;padding:20px;background:var(--bg-primary);border:1px solid var(--border);border-radius:var(--radius-card);">
-            <h4 style="font-family:var(--font-display);font-size:0.82rem;font-weight:600;text-transform:uppercase;letter-spacing:0.08em;color:var(--text-secondary);margin-bottom:12px;"><span id="cq-heading">Create New Problem</span></h4>
+          <div id="create-q-form" class="create-q-form">
+            <h4 class="create-q-heading"><span id="cq-heading">Create New Problem</span></h4>
             <div class="subtabs" role="tablist" aria-label="Problem editor sections">
               <button type="button" class="subtab-btn active" data-qtab="problem">1. Problem</button>
               <button type="button" class="subtab-btn" data-qtab="samples">2. Samples</button>
@@ -893,25 +223,25 @@
             </div>
 
             <div class="q-section" data-qsection="problem">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div class="q-grid-2">
                 <div class="field-group">
                   <label class="field-label" for="cq-title">Title *</label>
                   <input id="cq-title" class="admin-input" placeholder="Problem title" />
                 </div>
                 <div class="field-group">
                   <label class="field-label" for="cq-difficulty">Difficulty</label>
-                  <select id="cq-difficulty" class="admin-input" style="cursor:pointer;">
+                  <select id="cq-difficulty" class="admin-input">
                     <option value="Easy">Easy</option>
                     <option value="Medium" selected>Medium</option>
                     <option value="Hard">Hard</option>
                   </select>
                 </div>
               </div>
-              <div class="field-group" style="margin-top:14px;">
+              <div class="field-group q-mt">
                 <label class="field-label" for="cq-statement">Problem Statement *</label>
                 <textarea id="cq-statement" class="admin-input" rows="5" placeholder="Describe the problem…"></textarea>
               </div>
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:14px;">
+              <div class="q-grid-2 q-mt">
                 <div class="field-group">
                   <label class="field-label" for="cq-input-format">Input Format</label>
                   <textarea id="cq-input-format" class="admin-input" rows="3" placeholder="Describe the input format…"></textarea>
@@ -921,48 +251,48 @@
                   <textarea id="cq-output-format" class="admin-input" rows="3" placeholder="Describe the output format…"></textarea>
                 </div>
               </div>
-              <div class="field-group" style="margin-top:14px;">
+              <div class="field-group q-mt">
                 <label class="field-label" for="cq-constraints">Constraints</label>
                 <textarea id="cq-constraints" class="admin-input" rows="2" placeholder="Value ranges, limits, etc."></textarea>
               </div>
             </div>
 
             <div class="q-section" data-qsection="samples" style="display:none;">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div class="q-grid-2">
                 <div class="field-group">
                   <label class="field-label" for="cq-sample-input">Sample Input</label>
-                  <textarea id="cq-sample-input" class="admin-input" rows="4" placeholder="Sample input…" style="font-family:var(--font-mono);"></textarea>
+                  <textarea id="cq-sample-input" class="admin-input" rows="4" placeholder="Sample input…"></textarea>
                 </div>
                 <div class="field-group">
                   <label class="field-label" for="cq-sample-output">Sample Output</label>
-                  <textarea id="cq-sample-output" class="admin-input" rows="4" placeholder="Sample output…" style="font-family:var(--font-mono);"></textarea>
+                  <textarea id="cq-sample-output" class="admin-input" rows="4" placeholder="Sample output…"></textarea>
                 </div>
               </div>
-              <div class="field-group" style="margin-top:14px;">
+              <div class="field-group q-mt">
                 <label class="field-label" for="cq-explanation">Sample Explanation</label>
                 <textarea id="cq-explanation" class="admin-input" rows="3"></textarea>
               </div>
-              <div class="field-group" style="margin-top:14px;">
+              <div class="field-group q-mt">
                 <label class="field-label" for="cq-note">Notes</label>
                 <textarea id="cq-note" class="admin-input" rows="2"></textarea>
               </div>
             </div>
 
             <div class="q-section" data-qsection="judging" style="display:none;">
-              <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+              <div class="q-grid-2">
                 <div class="field-group">
                   <label class="field-label" for="cq-test-input">Hidden Input</label>
-                  <textarea id="cq-test-input" class="admin-input" rows="4" style="font-family:var(--font-mono);"></textarea>
+                  <textarea id="cq-test-input" class="admin-input" rows="4"></textarea>
                   <input type="file" id="cq-test-input-file" accept=".txt,text/plain" />
                 </div>
                 <div class="field-group">
                   <label class="field-label" for="cq-expected-output">Hidden Expected Output</label>
-                  <textarea id="cq-expected-output" class="admin-input" rows="4" style="font-family:var(--font-mono);"></textarea>
+                  <textarea id="cq-expected-output" class="admin-input" rows="4"></textarea>
                   <input type="file" id="cq-expected-output-file" accept=".txt,text/plain" />
                 </div>
               </div>
 
-              <div class="subtabs" style="margin-top:16px;" role="tablist" aria-label="Language code">
+              <div class="subtabs q-mt" role="tablist" aria-label="Language code">
                 <button type="button" class="subtab-btn active" data-qlang="python">Python</button>
                 <button type="button" class="subtab-btn" data-qlang="c">C</button>
                 <button type="button" class="subtab-btn" data-qlang="cpp">C++</button>
@@ -971,29 +301,29 @@
 
               <div class="q-lang-pane" data-qlang-pane="python">
                 <div class="field-group"><label class="field-label" for="cq-code-python">Python Buggy Starter Code</label><textarea id="cq-code-python" class="admin-input" rows="5"></textarea></div>
-                <div class="field-group" style="margin-top:10px;"><label class="field-label" for="cq-ref-python">Python Reference Solution (optional unless activating/changing tests)</label><textarea id="cq-ref-python" class="admin-input" rows="4"></textarea></div>
+                <div class="field-group q-mt-sm"><label class="field-label" for="cq-ref-python">Python Reference Solution (optional unless activating/changing tests)</label><textarea id="cq-ref-python" class="admin-input" rows="4"></textarea></div>
               </div>
               <div class="q-lang-pane" data-qlang-pane="c" style="display:none;">
                 <div class="field-group"><label class="field-label" for="cq-code-c">C Buggy Starter Code</label><textarea id="cq-code-c" class="admin-input" rows="5"></textarea></div>
-                <div class="field-group" style="margin-top:10px;"><label class="field-label" for="cq-ref-c">C Reference Solution</label><textarea id="cq-ref-c" class="admin-input" rows="4"></textarea></div>
+                <div class="field-group q-mt-sm"><label class="field-label" for="cq-ref-c">C Reference Solution</label><textarea id="cq-ref-c" class="admin-input" rows="4"></textarea></div>
               </div>
               <div class="q-lang-pane" data-qlang-pane="cpp" style="display:none;">
                 <div class="field-group"><label class="field-label" for="cq-code-cpp">C++ Buggy Starter Code</label><textarea id="cq-code-cpp" class="admin-input" rows="5"></textarea></div>
-                <div class="field-group" style="margin-top:10px;"><label class="field-label" for="cq-ref-cpp">C++ Reference Solution</label><textarea id="cq-ref-cpp" class="admin-input" rows="4"></textarea></div>
+                <div class="field-group q-mt-sm"><label class="field-label" for="cq-ref-cpp">C++ Reference Solution</label><textarea id="cq-ref-cpp" class="admin-input" rows="4"></textarea></div>
               </div>
               <div class="q-lang-pane" data-qlang-pane="java" style="display:none;">
                 <div class="field-group"><label class="field-label" for="cq-code-java">Java Buggy Starter Code</label><textarea id="cq-code-java" class="admin-input" rows="5"></textarea></div>
-                <div class="field-group" style="margin-top:10px;"><label class="field-label" for="cq-ref-java">Java Reference Solution</label><textarea id="cq-ref-java" class="admin-input" rows="4"></textarea></div>
+                <div class="field-group q-mt-sm"><label class="field-label" for="cq-ref-java">Java Reference Solution</label><textarea id="cq-ref-java" class="admin-input" rows="4"></textarea></div>
               </div>
-              <p id="cq-validation" style="color:var(--text-secondary);font-size:0.8rem;margin-top:10px;"></p>
+              <p id="cq-validation" class="field-hint q-mt-sm"></p>
             </div>
 
-            <div style="margin-top:16px;padding-top:14px;border-top:1px solid var(--border);display:flex;flex-wrap:wrap;gap:14px;align-items:center;justify-content:space-between;">
-              <label style="font-size:0.84rem;display:flex;align-items:center;gap:8px;cursor:pointer;">
+            <div class="q-form-footer">
+              <label class="q-checkbox-label">
                 <input type="checkbox" id="cq-active" /> Active (requires hidden output &amp; validated reference solutions)
               </label>
-              <div style="display:flex;gap:10px;align-items:center;">
-                <span id="cq-status" style="font-size:0.84rem;"></span>
+              <div class="card-header-actions">
+                <span id="cq-status" class="save-status-msg"></span>
                 <button id="cq-cancel-btn" type="button" class="btn-ide-danger">Cancel</button>
                 <button id="cq-submit-btn" type="button" class="btn-ide-primary">Save Problem</button>
               </div>
@@ -1001,8 +331,8 @@
           </div>
 
           <div class="filter-bar">
-            <input id="q-search" class="admin-input" style="flex:1;min-width:180px;padding:6px 10px;font-size:0.82rem;" placeholder="Search by ID or title…" />
-            <select id="q-status-filter" class="admin-input" style="width:auto;padding:6px 10px;font-size:0.82rem;">
+            <input id="q-search" class="admin-input admin-input-compact" style="flex:1;min-width:180px;" placeholder="Search by ID or title…" />
+            <select id="q-status-filter" class="admin-input admin-input-compact" style="width:auto;">
               <option value="all">All problems</option>
               <option value="active">Active</option>
               <option value="inactive">Drafts (Inactive)</option>
@@ -1010,22 +340,22 @@
             </select>
           </div>
 
-          <div id="questions-list" style="display:flex;flex-direction:column;gap:8px;">
-            <div style="color:var(--text-muted);padding:20px 0;">Loading problems…</div>
+          <div id="questions-list" class="questions-list">
+            <div class="header-meta-text">Loading problems…</div>
           </div>
         </div>
       </section>
 
-      <!-- ── Panel 4: Teams ── -->
+      <!-- ── Panel 5: Registered Teams ── -->
       <section id="panel-teams" class="admin-panel">
         <div class="ide-card">
-          <div class="ide-card-header">Registered Contenders &amp; Leaderboard</div>
-          <div style="display:flex;flex-wrap:wrap;gap:10px;padding:0 0 14px;align-items:center;">
-            <input id="teams-search" class="admin-input" style="flex:1;min-width:180px;max-width:260px;padding:6px 10px;font-size:0.82rem;" placeholder="Filter teams…" />
+          <div class="ide-card-header">Registered Contenders &amp; Standings</div>
+          <div class="teams-toolbar">
+            <input id="teams-search" class="admin-input admin-input-compact" style="flex:1;min-width:180px;max-width:260px;" placeholder="Filter teams…" />
             <button id="archive-reset-btn" type="button" class="btn-ide-danger">Archive &amp; reset ended contest</button>
-            <button id="download-archives-btn" type="button" class="btn-ide-primary">Download archives</button>
-            <button id="download-submissions-btn" type="button" class="btn-ide-primary">Download recent submissions</button>
-            <span id="teams-lock-note" style="font-size:0.78rem;color:var(--text-secondary);"></span>
+            <button id="download-archives-btn" type="button" class="btn-ide-primary btn-sm">Download archives</button>
+            <button id="download-submissions-btn" type="button" class="btn-ide-primary btn-sm">Download recent submissions</button>
+            <span id="teams-lock-note" class="header-meta-text"></span>
           </div>
           <div class="ide-table-wrapper">
             <table class="ide-table">
@@ -1053,7 +383,7 @@
 
   <!-- Question Preview Modal -->
   <div id="preview-overlay" class="preview-overlay">
-    <div class="preview-modal">
+    <div class="preview-modal" role="dialog" aria-modal="true" aria-labelledby="preview-title">
       <div class="preview-header">
         <div class="preview-header-info">
           <h2 id="preview-title">—</h2>
@@ -1062,7 +392,7 @@
             <span id="preview-diff" class="badge-diff badge-Medium">Medium</span>
           </div>
         </div>
-        <button id="preview-close-btn" class="preview-close" title="Close">×</button>
+        <button id="preview-close-btn" type="button" class="preview-close" title="Close" aria-label="Close preview">×</button>
       </div>
       <div id="preview-body" class="preview-body">
         <p style="color:var(--text-muted)">Loading…</p>
@@ -1070,7 +400,7 @@
     </div>
   </div>
 
-  <div id="admin-toast"></div>
+  <div id="admin-toast" role="status" aria-live="polite"></div>
 
   <script type="module" src="admin/app.js"></script>
 </body>

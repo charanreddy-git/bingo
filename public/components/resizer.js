@@ -35,7 +35,7 @@ resizer1.addEventListener('mousedown', (e) => {
   const sidebar = document.querySelector('.side-panel');
   startCol1 = sidebar.getBoundingClientRect().width;
   resizer1.classList.add('active');
-  document.body.style.cursor = 'col-resize';
+  document.body.classList.add('is-resizing');
   e.preventDefault();
 });
 
@@ -47,7 +47,7 @@ resizer2.addEventListener('mousedown', (e) => {
   startCol2 = problem.getBoundingClientRect().width;
   startCol3 = editor.getBoundingClientRect().width;
   resizer2.classList.add('active');
-  document.body.style.cursor = 'col-resize';
+  document.body.classList.add('is-resizing');
   e.preventDefault();
 });
 
@@ -89,7 +89,7 @@ window.addEventListener('mouseup', () => {
     isResizing2 = false;
     resizer1.classList.remove('active');
     resizer2.classList.remove('active');
-    document.body.style.cursor = 'default';
+    document.body.classList.remove('is-resizing');
     saveLayout();
     requestAnimationFrame(() => EditorManager.layout());
   }
