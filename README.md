@@ -59,5 +59,5 @@ Judge0 auth options: `JUDGE0_AUTH_TOKEN` or `RAPIDAPI_KEY` + `RAPIDAPI_HOST`. Ne
 |---|---|
 | `bun start` | Start production server |
 | `bun run dev` | Start dev server with `--watch` |
-| `bun run test` | Run Jest unit tests (mocked DB/Judge0) |
+| `bun run test` | Run unit tests (mocked DB/Judge0) |
 | `bun run scripts/sync_db.js <dir>` | Optional legacy import from a private `questions.json` + `tests/` directory |

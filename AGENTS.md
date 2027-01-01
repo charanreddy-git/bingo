@@ -12,7 +12,7 @@
 | `bun install` | Install deps |
 | `bun run dev` | Dev server with `--watch` hot reload on `:3001` |
 | `bun start` | Start production server |
-| `bun run test` | Jest (no real DB/Judge needed — all mocks) |
+| `bun run test` | `bun test` (no real DB/Judge needed — all mocks) |
 | `bun run scripts/sync_db.js /path/to/private-question-bank` | Optional legacy import |
 
 No linter, formatter, or typecheck configured.
